@@ -1285,4 +1285,12 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Выбранное место: подготовленное заклинание школы иллюзии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Выбранное место: подготовленное заклинание школы некромантии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Выбранное место: подготовленное заклинание школы преобразования достаёт врага</content>
+  <content contentuid="BG3AccessKeySignComma" version="1">запятая</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">точка с запятой</content>
+  <content contentuid="BG3AccessKeySignColon" version="1">двоеточие</content>
+  <content contentuid="BG3AccessKeySignExclamation" version="1">восклицательный знак</content>
+  <content contentuid="BG3AccessKeySignCaret" version="1">циркумфлекс</content>
+  <content contentuid="BG3AccessKeySignDollar" version="1">доллар</content>
+  <content contentuid="BG3AccessKeySignRightParen" version="1">закрывающая скобка</content>
+  <content contentuid="BG3AccessKeySignAsterisk" version="1">звёздочка</content>
 </contentList>

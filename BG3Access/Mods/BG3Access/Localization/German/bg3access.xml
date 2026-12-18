@@ -1285,4 +1285,12 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Illusion erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Nekromantie erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Verwandlung erreicht einen Feind</content>
+  <content contentuid="BG3AccessKeySignComma" version="1">Komma</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">Semikolon</content>
+  <content contentuid="BG3AccessKeySignColon" version="1">Doppelpunkt</content>
+  <content contentuid="BG3AccessKeySignExclamation" version="1">Ausrufezeichen</content>
+  <content contentuid="BG3AccessKeySignCaret" version="1">Zirkumflex</content>
+  <content contentuid="BG3AccessKeySignDollar" version="1">Dollar</content>
+  <content contentuid="BG3AccessKeySignRightParen" version="1">runde Klammer zu</content>
+  <content contentuid="BG3AccessKeySignAsterisk" version="1">Sternchen</content>
 </contentList>

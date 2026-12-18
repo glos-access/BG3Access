@@ -1233,7 +1233,7 @@ function M.new(host,keys,audio,combat,field)
         {key="sayLit",label="Say which lights are lit",boolean=true},
         {key="marks",label="Own marks",boolean=true},
         -- Keys are said as printed on this keyboard (a11y-lang keyboard layouts); "automatic"
-        -- takes the language's usual one (AZERTY in French, QWERTZ in German).
+        -- goes by the game's language (AZERTY in French, QWERTY otherwise).
         {key="keyboardLayout",label="Keyboard layout",values={"layoutAuto","qwerty","azerty","qwertz"}},
     }
     -- The mod settings: one model for both ways in, Ctrl+Shift+M here and the BG3Access tab the
