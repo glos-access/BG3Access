@@ -625,6 +625,7 @@
   <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Examiner la cible sous le curseur</content>
   <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Examiner la cible sélectionnée</content>
   <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Interagir au curseur</content>
+  <content contentuid="BG3AccessWorldBindingcastNow" version="1">Lancer avec les cibles choisies</content>
   <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Interagir avec la cible sélectionnée</content>
   <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Menu du jeu pour la cible sélectionnée</content>
   <content contentuid="BG3AccessWorldBindingleft" version="1">Déplacer le curseur à gauche</content>
@@ -814,6 +815,15 @@
   <content contentuid="BG3AccessCombatActions" version="1">[1] actions</content>
   <content contentuid="BG3AccessCombatAdvantageFrom" version="1">avantage : [1]</content>
   <content contentuid="BG3AccessCombatAiming" version="1">Visée : [1]</content>
+  <content contentuid="BG3AccessCombatAimingTargets" version="1">Visée : [1], cibles : [2]</content>
+  <content contentuid="BG3AccessCombatAimingPool" version="1">Visée : [1], cibles : jusqu'à [2], points de vie : [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosen" version="1">[1], cible [2] sur [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosenPool" version="1">[1], cible [2] sur [3], points de vie restants : [4]</content>
+  <content contentuid="BG3AccessCombatTargetsChosen" version="1">cibles choisies : [1] sur [2]</content>
+  <content contentuid="BG3AccessCombatPoolLeft" version="1">points de vie restants : [1]</content>
+  <content contentuid="BG3AccessCombatCastNow" version="1">Lancement : [1], cibles : [2]</content>
+  <content contentuid="BG3AccessCombatNoTargetsChosen" version="1">Aucune cible choisie pour l'instant</content>
+  <content contentuid="BG3AccessCombatOneTarget" version="1">[1] ne vise qu'une seule cible</content>
   <content contentuid="BG3AccessCombatAtLevel" version="1">au niveau [1]</content>
   <content contentuid="BG3AccessCombatBegins" version="1">Combat</content>
   <content contentuid="BG3AccessCombatBonusAction" version="1">action bonus</content>
