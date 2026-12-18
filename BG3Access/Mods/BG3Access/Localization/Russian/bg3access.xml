@@ -964,7 +964,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">путь через закрытую дверь, [1], до неё [2]</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">путь через запертую дверь, [1], до неё [2]</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Иду к закрытой двери на пути, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">У закрытой двери; M выбирает её, I — действие с ней</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">У закрытой двери; [1] выбирает её, I — действие с ней</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Самому проходить через проходы на пути</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">через проход: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">через проход</content>
@@ -982,11 +982,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; пролезет только маленький персонаж</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">; пролезет только крошечное существо</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">Дальше нужен прыжок на [1]; иду к краю, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">У края; место приземления под курсором, [1] впереди. Ctrl+Z — приготовить прыжок, Enter — прыгнуть</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">У края; место приземления под курсором, [1] впереди. Ctrl+[2] — приготовить прыжок, Enter — прыгнуть</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Самому прыгать через провалы на пути</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Прыгаю, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Прыжка не будет: [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">Прыжок не состоялся; место приземления под курсором. Ctrl+Z — приготовить прыжок, Enter — прыгнуть</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">Прыжок не состоялся; место приземления под курсором. Ctrl+[1] — приготовить прыжок, Enter — прыгнуть</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] лестница</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] лестницы</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] лестниц</content>
@@ -1063,7 +1063,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">переход к цели</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">цель в другой области</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">цель в области: [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Откройте карту клавишами Ctrl+M и переместитесь в эту точку</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Откройте карту клавишами Ctrl+[1] и переместитесь в эту точку</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Сражайтесь; когда станет тихо, появится цель</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Цели на карте нет</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">неисследованное место</content>

@@ -964,7 +964,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">droga przez zamknięte drzwi, [1], [2] do nich</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">droga przez zamknięte na klucz drzwi, [1], [2] do nich</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Idę do zamkniętych drzwi na drodze, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">Przy zamkniętych drzwiach; M je wybiera, I działa na nie</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">Przy zamkniętych drzwiach; [1] je wybiera, I działa na nie</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Przechodź przez przejścia na drodze</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">przez przejście: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">przez przejście</content>
@@ -982,11 +982,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; przejdzie tylko mała postać</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">; przejdzie tylko maleńka istota</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">Droga wymaga skoku na [1]; idę do krawędzi, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">Przy krawędzi; miejsce lądowania jest pod kursorem, [1] przed tobą. Ctrl+Z przygotowuje skok, Enter skacze</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">Przy krawędzi; miejsce lądowania jest pod kursorem, [1] przed tobą. Ctrl+[2] przygotowuje skok, Enter skacze</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Przeskakuj szczeliny na drodze</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Skaczę, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Skoku nie będzie: [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">Skok się nie udał; miejsce lądowania jest pod kursorem. Ctrl+Z przygotowuje skok, Enter skacze</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">Skok się nie udał; miejsce lądowania jest pod kursorem. Ctrl+[1] przygotowuje skok, Enter skacze</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] drabina</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] drabiny</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] drabin</content>
@@ -1063,7 +1063,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">przejście w stronę celu</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">cel w innym obszarze</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">cel w obszarze: [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Otwórz mapę skrótem Ctrl+M i przenieś się do tego punktu orientacyjnego</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Otwórz mapę skrótem Ctrl+[1] i przenieś się do tego punktu orientacyjnego</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Walcz; gdy zrobi się spokojnie, pojawi się cel</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Brak celu na mapie</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">niezbadane miejsce</content>

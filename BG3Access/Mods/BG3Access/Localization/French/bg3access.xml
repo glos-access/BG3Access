@@ -964,7 +964,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">itinéraire par une porte fermée, [1], à [2]</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">itinéraire par une porte verrouillée, [1], à [2]</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">En route vers la porte fermée sur le chemin, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">Devant la porte fermée ; M la sélectionne, I agit dessus</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">Devant la porte fermée ; [1] la sélectionne, I agit dessus</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Emprunter les passages en chemin</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">par [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">par un passage</content>
@@ -982,11 +982,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">, seul un petit personnage peut y passer</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">, seule une minuscule créature peut y passer</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">Le chemin demande un saut de [1] ; en route vers le bord, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">Au bord ; le point d'atterrissage est sous le curseur, à [1] devant. Ctrl+Z prépare le saut, Entrée saute</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">Au bord ; le point d'atterrissage est sous le curseur, à [1] devant. Ctrl+[2] prépare le saut, Entrée saute</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Sauter par-dessus les vides en chemin</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Saut en cours, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Le saut n'est pas effectué : [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">Le saut n'a pas eu lieu ; le point d'atterrissage est sous le curseur. Ctrl+Z prépare le saut, Entrée saute</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">Le saut n'a pas eu lieu ; le point d'atterrissage est sous le curseur. Ctrl+[1] prépare le saut, Entrée saute</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] échelle</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] échelles</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] échelles</content>
@@ -1063,7 +1063,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">passage vers la cible</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">cible dans une autre zone</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">cible dans la zone [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Ouvrez la carte avec Ctrl+M et voyagez jusqu'à ce point de passage</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Ouvrez la carte avec Ctrl+[1] et voyagez jusqu'à ce point de passage</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Combattez ; quand le calme reviendra, une cible apparaîtra</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Aucune cible sur la carte</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">lieu inexploré</content>
