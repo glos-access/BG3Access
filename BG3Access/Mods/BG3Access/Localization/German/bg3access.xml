@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> - </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, noch [1] m</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] Millionen</content>
   <content contentuid="BG3AccessTextBox" version="1">Eingabefeld</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Die Auswahl ist nicht abgeschlossen</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">Die Controller-Oberfläche ist nicht aktiv. Schließt einen Controller an und drückt eine Taste darauf; der Eingabemodus kann auf Automatisch bleiben</content>
@@ -885,11 +884,6 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">platzt, [1] m</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">leer</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Varianten</content>
-  <content contentuid="BG3AccessCombatEndTurn" version="1">Zug beenden</content>
-  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Zugende abbrechen</content>
-  <content contentuid="BG3AccessCombatFlee" version="1">Fliehen</content>
-  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Rundenbasierter Modus</content>
-  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Rundenbasierten Modus verlassen</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Zug beenden abgebrochen</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Erfahrung: je [1] für [2] Gruppenmitglieder</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] kann eine Stufe aufsteigen</content>
@@ -964,7 +958,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">Weg durch eine geschlossene Tür, [1], [2] bis dorthin</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">Weg durch eine verschlossene Tür, [1], [2] bis dorthin</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Gehe zur geschlossenen Tür auf dem Weg, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">An der geschlossenen Tür; M wählt sie, I handelt mit ihr</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">An der geschlossenen Tür; [1] wählt sie, I handelt mit ihr</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Durchgänge auf dem Weg selbst benutzen</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">durch den Durchgang: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">durch einen Durchgang</content>
@@ -982,11 +976,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; nur eine kleine Figur passt hindurch</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">; nur ein winziges Wesen passt hindurch</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">Der Weg braucht einen Sprung von [1]; gehe zur Kante, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">An der Kante; die Landestelle ist unter dem Cursor, [1] voraus. Strg+Z bereitet den Sprung vor, Enter springt</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">An der Kante; die Landestelle ist unter dem Cursor, [1] voraus. Strg+[2] bereitet den Sprung vor, Enter springt</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Über Lücken auf dem Weg selbst springen</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Springe, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Kein Sprung: [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">Der Sprung kam nicht zustande; der Landepunkt ist unter dem Cursor. Strg+Z bereitet den Sprung vor, Eingabe springt</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">Der Sprung kam nicht zustande; der Landepunkt ist unter dem Cursor. Strg+[1] bereitet den Sprung vor, Eingabe springt</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] Leiter</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] Leitern</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] Leitern</content>
@@ -1064,7 +1058,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">Durchgang in Richtung Ziel</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">Ziel in einem anderen Gebiet</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">Ziel in [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Öffnet die Karte mit Strg+M und reist zu diesem Wegpunkt</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Öffnet die Karte mit Strg+[1] und reist zu diesem Wegpunkt</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Kämpft; wenn es ruhig ist, erscheint ein Ziel</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Kein Ziel auf der Karte</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">unerforschter Ort</content>

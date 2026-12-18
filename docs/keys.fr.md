@@ -369,9 +369,11 @@ Navigation :
 - Sons des murs, Portée des sons des murs, Son de hauteur, Glisser le long des murs, Sonar,
   Portée du sonar, Volume audio de la navigation.
 - Garder la caméra orientée au nord (activé par défaut).
-- Disposition du clavier : automatique (AZERTY en français), QWERTY, AZERTY ou QWERTZ. Le mod
-  annonce les touches telles qu'elles sont imprimées sur votre clavier : le jeu les désigne par leur
-  place sur un clavier QWERTY, donc en AZERTY son Ctrl+Z (sauter) est annoncé, et se fait, Ctrl+W.
+- Disposition du clavier : automatique (selon la langue du jeu : AZERTY en français, QWERTY
+  sinon), QWERTY, AZERTY ou QWERTZ. Le mod annonce les touches telles qu'elles sont imprimées sur
+  votre clavier : le jeu les désigne par leur place sur un clavier QWERTY, donc en AZERTY son Ctrl+Z
+  (sauter) est annoncé, et se fait, Ctrl+W. Avec un clavier canadien (QWERTY) ou suisse (QWERTZ),
+  choisissez ici la disposition de votre clavier.
 - Combinaisons de la manette et Disposition de la manette (voir [Manette](#manette)).
 - Rétablir les réglages de navigation par défaut (les touches restent telles quelles).
 

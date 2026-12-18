@@ -61,7 +61,13 @@ local TAB = { CommonHotBar = "haf48b625gb2f0g449egb3aegfddfa1be81c2", ItemHotBar
 local TIP = { HotBarLevelUpButton = "he3ccedd0gceaeg4b1fg8e74g9dfc6da58cd2", LightSourceToggle = "h2e31637bgc0b9g498cg86fbg63290f36759d",
     ShortRestItem = "h199b711fg12f1g49c1ga68dg576a864a1fc2", LongRestItem = "h54a9edbag9cf2g4f2egb188g1431d56c3159",
     GoToCampItem = "hc7281314gd545g490fgbfc8g1be95db0df3b",
-    Cantrips = "h7d02199dg44ecg4a1egbcacg9cc1cec197b3" }
+    Cantrips = "h7d02199dg44ecg4a1egbcacg9cc1cec197b3",
+    -- The turn buttons' own words: End Turn and Cancel End Turn (their templates' titles), Flee
+    -- Combat (its tooltip's title); Enter and Leave Turn-Based Mode are the captions the game
+    -- gives those input events, kept for when an event comes without one.
+    EndTurnButton = "h917f2b48g8735g4f9fgb529ga520b53eb2ed", CancelEndTurnButton = "h22faeb36g83adg4a12g97d5g2dfe7deb4b35",
+    FleeButton = "h4f3e940eg341bg4f48gb10eg417fcfff1064", EnterFTBButton = "h937a48cegae79g4fcegb575g6c9e75a4542f",
+    ExitFTBButton = "hbacc1daegde24g4cf7g83a4g0b65c2c4bd6c" }
 -- Named controls whose visibility and IsEnabled the screen follows (the game hides what does
 -- not apply, e.g. End turn out of combat).
 local NAMED = { ClassIcon = true, HotBarLevelUpButton = true, MeleeWeapon = true, RangedWeapon = true, MeleeToggle = true, RangedToggle = true,
@@ -852,15 +858,15 @@ function M.new(ui)
         end
 
         -- Turn and rest.
-        -- The input event's caption when the game has it, else our own word: in turn-based mode
-        -- out of a fight neither End turn nor Leave turn-based mode was listed (live
-        -- 2026-12-17), so a keyboard player could not get out of it.
+        -- The input event's caption when the game has it, else the button's own game text: in
+        -- turn-based mode out of a fight neither End turn nor Leave turn-based mode was listed
+        -- (live 2026-12-17), so a keyboard player could not get out of it.
         local turn = {
-            { "EndTurnButton", caption("UIEndTurn") or T("CombatEndTurn", "End turn"), "EndTurn" },
-            { "CancelEndTurnButton", caption("UICancelEndTurn") or T("CombatCancelEndTurn", "Cancel end turn"), "CancelEndTurn" },
-            { "FleeButton", caption("UIFleeFromCombat") or T("CombatFlee", "Flee"), "Flee" },
-            { "EnterFTBButton", caption("UIEnterTurnBased") or T("CombatEnterTurnBased", "Turn-based mode"), "ToggleTurnBasedMode" },
-            { "ExitFTBButton", caption("UILeaveTurnBased") or T("CombatLeaveTurnBased", "Leave turn-based mode"), "ToggleTurnBasedMode" },
+            { "EndTurnButton", caption("UIEndTurn") or plain(TIP.EndTurnButton), "EndTurn" },
+            { "CancelEndTurnButton", caption("UICancelEndTurn") or plain(TIP.CancelEndTurnButton), "CancelEndTurn" },
+            { "FleeButton", caption("UIFleeFromCombat") or plain(TIP.FleeButton), "Flee" },
+            { "EnterFTBButton", caption("UIEnterTurnBased") or plain(TIP.EnterFTBButton), "ToggleTurnBasedMode" },
+            { "ExitFTBButton", caption("UILeaveTurnBased") or plain(TIP.ExitFTBButton), "ToggleTurnBasedMode" },
             { "ShortRestItem", plain(TIP.ShortRestItem), "ShortRest" },
             { "LongRestItem", plain(TIP.LongRestItem), "CampTravel" },
             { "GoToCampItem", plain(TIP.GoToCampItem), "GoToCamp" } }

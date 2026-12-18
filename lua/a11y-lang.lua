@@ -427,20 +427,26 @@ function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
 M.LAYOUTS = {
     azerty = {
         names = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", SEMICOLON = "M", COMMA = ";",
-            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")" },
+            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")",
+            BACKSLASH = "*" },
         printed = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", [";"] = "M", [","] = ";",
-            ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$" },
+            ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$", ["-"] = ")", ["\\"] = "*" },
     },
     qwertz = {
-        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß" },
-        printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü" },
+        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß",
+            SLASH = "-", RIGHTBRACKET = "+", BACKSLASH = "#", EQUALS = "´" },
+        printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü", ["-"] = "ß",
+            ["/"] = "-", ["]"] = "+", ["\\"] = "#", ["="] = "´" },
     },
 }
--- The layout setting (Ctrl+Shift+M, navigation); "auto" takes the usual one for the language.
-M.layout = "auto"
+-- The layout setting (Ctrl+Shift+M, navigation); "auto" goes by the game's language, not the
+-- keyboard. It is AZERTY in French only: German stays QWERTY until a German player confirms
+-- that the game names keys by their QWERTY place there too, as it does in French. Kept across a
+-- hot reload of this module, which runs while the old one is still the global Lang.
+M.layout = _G.Lang and _G.Lang.layout or "auto"
 function M.keyboardLayout()
     if M.LAYOUTS[M.layout] or M.layout == "qwerty" then return M.layout end
-    if M.lang == "fr" then return "azerty" elseif M.lang == "de" then return "qwertz" end
+    if M.lang == "fr" then return "azerty" end
     return "qwerty"
 end
 

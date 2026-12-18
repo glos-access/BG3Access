@@ -1672,7 +1672,9 @@ do
     ph.scene="TST_A/hero"; ph.markers={}
     local function rows(options,at)
         local out={}; ph.unexploredPlaces(out,{position=at or {-50,0,-50}},options or {})
-        local by={}; for _,item in ipairs(out) do by[item.id:match("[^/]+$")]=item end
+        -- A row behind a door is the door's (by.door1), the others are their place's (by.BIG).
+        local by={}
+        for _,item in ipairs(out) do by[(item.id:find("/door/",1,true) and "door" or "")..item.id:match("[^/]+$")]=item end
         return by,out
     end
     local by,out=rows()
@@ -1698,11 +1700,11 @@ do
             return routed and {first={30,0,30,490,0,490,1,2},firstIndex=1} or nil end,
         levelIndex=function() return {hatch={x=30,y=0,z=30,kind="hatch"}} end},{__index=nav})
     by=rows(nil,{10,0,10})
-    check(by.CAVE and by.CAVE.entrance and by.CAVE.position[1]==30 and by.CAVE.leads=="entrance",
-        "a place on another island is led to its door: "..tostring(by.CAVE and by.CAVE.leads))
+    check(by.door1 and by.door1.entrance and by.door1.position[1]==30 and by.door1.leads=="entrance",
+        "a place on another island is led to its door: "..tostring(by.door1 and by.door1.leads))
     ph.seenStore.rows.hatch=true
     by=rows(nil,{10,0,10})
-    check(by.CAVE.leads=="entrance: hatch","a door the party has seen is named by what it is: "..tostring(by.CAVE.leads))
+    check(by.door1.leads=="entrance: hatch","a door the party has seen is named by what it is: "..tostring(by.door1.leads))
     ph.placeVia={}; routed=false
     by=rows(nil,{10,0,10})
     check(by.CAVE and not by.CAVE.entrance and by.CAVE.leads=="no known way in",
@@ -1733,8 +1735,14 @@ do
     for _,item in ipairs(out) do if item.entrance then door=item elseif item.id:find("YARD") then yard=item end end
     check(#out==2 and door and yard and door.name=="2 unexplored places" and door.leads=="entrance",
         "two nameless places behind one door are one row: "..tostring(door and door.name).." of "..#out)
+    check(door and door.id=="place/TST_C/door/1","the row behind a door is keyed by the door: "..tostring(door and door.id))
     out={}; ph.unexploredPlaces(out,{position={-50,0,-50}},{placeNames=true})
     check(#out==3,"named, each place behind the door keeps its row: "..#out)
+    ph.placeVisited("place/TST_C/HALL")
+    out={}; ph.unexploredPlaces(out,{position={-50,0,-50}},{})
+    door=nil; for _,item in ipairs(out) do if item.entrance then door=item end end
+    check(door and door.id=="place/TST_C/door/1" and door.name=="Unexplored place",
+        "with one of its places explored the door's row keeps its id: "..tostring(door and door.id).." "..tostring(door and door.name))
     _G.PlaceData,_G.Nav=places,nav
 end
 -- A place's point is the floor nearest the place's own height, inside it; a place in a cave

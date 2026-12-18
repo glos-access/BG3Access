@@ -3278,7 +3278,9 @@ function M.new()
                 local first=item.door and not name and behind[item.door]
                 if first then first.behind=first.behind+1
                 else
-                    if item.door and not name then item.behind=1; behind[item.door]=item end
+                    -- The row is the door's: its id stays when its first place gets explored,
+                    -- so the scanner keeps its place.
+                    if item.door and not name then item.behind=1; behind[item.door]=item; item.id="place/"..level.."/door/"..item.door end
                     out[#out+1]=item; h.markers[item.id]=item
                 end
             end

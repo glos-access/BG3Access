@@ -327,9 +327,10 @@ Navigation:
 - Wall tones, Wall tone range, Slope tone, Slide along walls, Sonar, Sonar range, Navigation
   audio volume.
 - Keep the camera facing north (on by default).
-- Keyboard layout: automatic (AZERTY in French, QWERTZ in German, QWERTY otherwise), QWERTY,
-  AZERTY or QWERTZ. Keys are said as printed on your keyboard: the game names them by their QWERTY
-  place, so on AZERTY its Ctrl+Z (jump) is said, and pressed, as Ctrl+W.
+- Keyboard layout: automatic (by the game's language: AZERTY in French, QWERTY otherwise),
+  QWERTY, AZERTY or QWERTZ. Keys are said as printed on your keyboard: the game names them by their
+  QWERTY place, so on AZERTY its Ctrl+Z (jump) is said, and pressed, as Ctrl+W. A French game with
+  a Canadian (QWERTY) keyboard, or a German game with a QWERTZ one, picks its layout here.
 - Pad chords and Pad layout (see [Controller](#controller)).
 - Restore navigation defaults (the keys stay as they are).
 

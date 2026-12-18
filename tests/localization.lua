@@ -116,7 +116,19 @@ language.layout = "qwerty"
 check(language.keyLabel("CTRL + Z") == "CTRL + Z" and language.keyName("SEMICOLON") == "SEMICOLON", "the QWERTY setting keeps the game's names")
 language.layout = "qwertz"
 check(language.keyLabel("CTRL + Z") == "CTRL + Y", "QWERTZ swaps Y and Z")
+check(language.keyLabel("Shift+-") == "Shift+ß" and language.keyLabel("Ctrl+]") == "Ctrl++"
+    and language.keyName("BACKSLASH") == "#" and language.keyName("EQUALS") == "´" and language.keyName("SLASH") == "-",
+    "QWERTZ names its punctuation keys as printed")
+language.layout = "azerty"
+check(language.keyLabel("Shift+-") == "Shift+)" and language.keyName("BACKSLASH") == "*" and language.keyLabel("\\") == "*",
+    "AZERTY names its minus and backslash places as printed")
+-- A hot reload of a11y-lang keeps the player's layout: the old module is still the global Lang.
+local reloaded = assert(loadfile(root .. "/lua/a11y-lang.lua"))()
+check(reloaded.layout == "azerty", "a reload keeps the layout setting: " .. tostring(reloaded.layout))
 language.layout = "auto"
+language.lang = "de"
+check(language.keyboardLayout() == "qwerty", "German stays QWERTY by default until a German player confirms QWERTZ")
+language.lang = "fr"
 -- All executable source files are parsed using the same Lua dialect as SE.
 local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))
 local parsed = 0

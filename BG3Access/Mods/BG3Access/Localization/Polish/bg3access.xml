@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> — </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, zostało [1] m</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] mln</content>
   <content contentuid="BG3AccessTextBox" version="1">pole tekstowe</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Wybory nie są jeszcze zakończone</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">Interfejs kontrolera nie jest włączony. Podłącz kontroler i naciśnij na nim dowolny przycisk; tryb sterowania może zostać na „Automatyczny”</content>
@@ -885,11 +884,6 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">wybucha, [1] m</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">puste</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Warianty</content>
-  <content contentuid="BG3AccessCombatEndTurn" version="1">Zakończ turę</content>
-  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Anuluj zakończenie tury</content>
-  <content contentuid="BG3AccessCombatFlee" version="1">Ucieczka</content>
-  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Tryb turowy</content>
-  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Wyjdź z trybu turowego</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Anulowano koniec tury</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Doświadczenie: po [1] dla [2] członków drużyny</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] może awansować</content>
@@ -964,7 +958,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">droga przez zamknięte drzwi, [1], [2] do nich</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">droga przez zamknięte na klucz drzwi, [1], [2] do nich</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Idę do zamkniętych drzwi na drodze, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">Przy zamkniętych drzwiach; M je wybiera, I działa na nie</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">Przy zamkniętych drzwiach; [1] je wybiera, I działa na nie</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Przechodź przez przejścia na drodze</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">przez przejście: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">przez przejście</content>
@@ -982,11 +976,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; przejdzie tylko mała postać</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">; przejdzie tylko maleńka istota</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">Droga wymaga skoku na [1]; idę do krawędzi, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">Przy krawędzi; miejsce lądowania jest pod kursorem, [1] przed tobą. Ctrl+Z przygotowuje skok, Enter skacze</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">Przy krawędzi; miejsce lądowania jest pod kursorem, [1] przed tobą. Ctrl+[2] przygotowuje skok, Enter skacze</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Przeskakuj szczeliny na drodze</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Skaczę, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Skoku nie będzie: [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">Skok się nie udał; miejsce lądowania jest pod kursorem. Ctrl+Z przygotowuje skok, Enter skacze</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">Skok się nie udał; miejsce lądowania jest pod kursorem. Ctrl+[1] przygotowuje skok, Enter skacze</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] drabina</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] drabiny</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] drabin</content>
@@ -1064,7 +1058,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">przejście w stronę celu</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">cel w innym obszarze</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">cel w obszarze: [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Otwórz mapę skrótem Ctrl+M i przenieś się do tego punktu orientacyjnego</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Otwórz mapę skrótem Ctrl+[1] i przenieś się do tego punktu orientacyjnego</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Walcz; gdy zrobi się spokojnie, pojawi się cel</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Brak celu na mapie</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">niezbadane miejsce</content>
