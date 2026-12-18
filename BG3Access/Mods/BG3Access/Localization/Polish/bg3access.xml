@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> — </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, zostało [1] m</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] mln</content>
   <content contentuid="BG3AccessTextBox" version="1">pole tekstowe</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Wybory nie są jeszcze zakończone</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">Interfejs kontrolera nie jest włączony. Podłącz kontroler i naciśnij na nim dowolny przycisk; tryb sterowania może zostać na „Automatyczny”</content>

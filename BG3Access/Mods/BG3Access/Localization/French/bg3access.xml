@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> - </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] mètres</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, encore [1] mètres</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] million</content>
   <content contentuid="BG3AccessTextBox" version="1">zone de texte</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Les choix ne sont pas terminés</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">L'interface manette n'est pas active. Branchez une manette et appuyez sur l'un de ses boutons ; le mode de saisie peut rester sur Auto</content>

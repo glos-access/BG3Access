@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> - </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, noch [1] m</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] Millionen</content>
   <content contentuid="BG3AccessTextBox" version="1">Eingabefeld</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Die Auswahl ist nicht abgeschlossen</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">Die Controller-Oberfläche ist nicht aktiv. Schließt einen Controller an und drückt eine Taste darauf; der Eingabemodus kann auf Automatisch bleiben</content>

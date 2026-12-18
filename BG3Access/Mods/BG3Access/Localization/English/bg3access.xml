@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> - </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, [1] m left</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] million</content>
   <content contentuid="BG3AccessTextBox" version="1">text box</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">The choices are not finished</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">The controller interface is not on. Plug in a controller and press a button on it; the input mode can stay on Auto</content>

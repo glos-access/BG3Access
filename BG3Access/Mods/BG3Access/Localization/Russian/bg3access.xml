@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> — </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] м</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, осталось [1] м</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] млн</content>
   <content contentuid="BG3AccessTextBox" version="1">поле ввода</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Выбор ещё не завершён</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">Геймпадный интерфейс не включён. Подключите геймпад и нажмите на нём любую кнопку; режим ввода может оставаться «Авто»</content>
