@@ -74,6 +74,10 @@ What the installer puts in place:
   folder, with the Script Extender's runtime log switched on.
 - Windows crash dumps for the game (`bg3.exe` and `bg3_dx11.exe`), unless you have set them
   up yourself. They stay in `%LOCALAPPDATA%\CrashDumps` and go nowhere unless you send them.
+- Mods back on after a crash. After a crash the game switches every mod off without a word,
+  until a folder it leaves behind (`ModCrashSanityCheck`) is gone. The installer removes that
+  folder, and the Script Extender removes it on later crashes too, when the game reaches its
+  main menu: after a crash the mod is silent for one start, then speaks again.
 - The game's edge panning switched off (Options, Game): with keyboard and mouse the game slides
   the camera toward a screen edge the mouse pointer rests on, and a pointer left in a corner
   carried the camera away from your character. Removing the mod switches it back on if it was on.

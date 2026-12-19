@@ -91,6 +91,23 @@ Try-Run {
     }
 }
 
+Section 'player data folder'
+# What the game itself writes here, and when: playerprofiles8.lsf, profile8.lsf and
+# graphicSettings.lsx at its starts, config.lsf when a setting changes. Old times mean the game
+# has not used this folder lately. Folders too: ModCrashSanityCheck, left by a crash, makes the
+# game load no mod at all while it is there.
+Try-Run {
+    foreach ($d in $app, (Join-Path $app 'PlayerProfiles'), (Join-Path $app 'PlayerProfiles\Public')) {
+        if (-not (Test-Path -LiteralPath $d)) { W ('  missing: ' + $d); continue }
+        Get-ChildItem -LiteralPath $d | ForEach-Object {
+            $rel = $_.FullName.Substring($app.Length).TrimStart('\')
+            if ($_.PSIsContainer) { W ('  {0}\  folder, made {1:yyyy-MM-dd HH:mm}' -f $rel, $_.CreationTime) }
+            else { W ('  {0}  {1}  {2:yyyy-MM-dd HH:mm}' -f $rel, $_.Length, $_.LastWriteTime) }
+        }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $app 'ModCrashSanityCheck'))) { W '  no ModCrashSanityCheck' }
+}
+
 Section 'Script Extender folder'
 Try-Run {
     $se = Join-Path $app 'Script Extender'

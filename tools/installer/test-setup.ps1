@@ -119,6 +119,8 @@ Check (($log | Select-String 'ни разу не запускалась|never be
 Check (-not (Test-Path "$G\bin\BG3ScriptExtender.dll")) 'changes nothing'
 
 Write-Host 'install:'
+# A crash left the game's guard behind: with it there the game loads no mod.
+New-Item -ItemType Directory -Force "$app\ModCrashSanityCheck" | Out-Null
 $log = Invoke-Setup (@('/auto', "/source:$Zip") + $common)
 $record = Read-Text "$app\Script Extender\A11y\install.txt"
 Check (Test-Path "$G\bin\BG3ScriptExtender.dll") 'Script Extender in bin'
@@ -128,6 +130,7 @@ $cfg = Read-Text "$G\bin\ScriptExtenderUpdaterConfig.json" | ConvertFrom-Json
 Check ($cfg.DebugLoadSE -eq $true -and $cfg.DisableUpdates -eq $true -and $cfg.TargetVersion -eq '1.2.3') 'DebugLoadSE and DisableUpdates set, other options kept'
 $se = Read-Text "$G\bin\ScriptExtenderSettings.json" | ConvertFrom-Json
 Check ($se.DeveloperMode -eq $true -and $se.LogRuntime -eq $true -and $null -eq $se.EnableLogging) 'DeveloperMode and the runtime log set, the Osiris log left alone'
+Check ($se.InsanityCheck -eq $true -and -not (Test-Path "$app\ModCrashSanityCheck") -and ($log | Select-String 'crash guard: removed').Count -eq 1) "the game's crash guard removed, and InsanityCheck set to remove it after later crashes"
 $wer = Get-ItemProperty "HKCU:\$werKey\bg3_dx11.exe" -ErrorAction SilentlyContinue
 Check ($wer -and $wer.CustomDumpFlags -eq 0x141 -and $wer.DumpType -eq 0 -and (Get-Item "HKCU:\$werKey\bg3_dx11.exe").GetValue('DumpFolder', $null, 'DoNotExpandEnvironmentNames') -eq '%LOCALAPPDATA%\CrashDumps' -and (Test-Path "HKCU:\$werKey\bg3.exe")) 'Windows crash dumps on for both exes'
 Check (-not (Test-Path "$G\Data\Mods\GustavX")) 'old graft removed'
@@ -141,7 +144,7 @@ Check ($keys -match '"ToggleMap": \[ "ctrl\+key:m" \]' -and $keys -match '"UICop
 Check ($null -ne ($keys | ConvertFrom-Json)) 'inputconfig_p1.json parses'
 Check ($keys -match '"UIAccept": \[ "key:kp_enter", "key:return", "c:a" \]' -and $keys -match '"ToggleInfo": \[[^\]]*"c:dpad_Down"') 'the pad defaults kept beside the keyboard ones'
 Check ((Read-Text "$steam\userdata\123\config\localconfig.vdf") -match '"LaunchOptions"\s+"--skip-launcher"') 'Steam launch option --skip-launcher'
-Check ($record -match 'wer=bg3.exe' -and $record -match 'wer=bg3_dx11.exe' -and $record -match 'json=ScriptExtenderSettings.json\|LogRuntime\|\*') 'record holds the crash dumps and the log options'
+Check ($record -match 'wer=bg3.exe' -and $record -match 'wer=bg3_dx11.exe' -and $record -match 'json=ScriptExtenderSettings.json\|LogRuntime\|\*' -and $record -match 'json=ScriptExtenderSettings.json\|InsanityCheck\|\*') 'record holds the crash dumps, the log options and InsanityCheck'
 Check ($record -match 'steamlaunch=123\|' -and $record -match 'keysfile=created' -and $record -match 'json=ScriptExtenderUpdaterConfig.json\|DebugLoadSE\|false') 'record holds what to undo'
 $doc = Read-Config
 Check ((Config-Value $doc 'WasLarianModPolicyAccepted') -eq '1' -and (Config-Value $doc 'MusicVolume') -eq '50' -and (Config-Value $doc 'ShowFirstTimeSetup') -eq '0') "Larian's mod policy accepted in place, other settings kept"
@@ -172,6 +175,22 @@ for ($k = 0; $k -lt 5; $k++) {
 Fake "$G\bin\CrashDump - crash.dmp" $starts[0].AddMinutes(4)
 (Get-Item -LiteralPath "$G\bin\CrashDump - crash.dmp").LastWriteTimeUtc = $starts[0].AddMinutes(5)
 Fake "$a11y\rooms-WLD_Test.json" $starts[0] '{}'
+# A Windows dump of a start that died 4 seconds in, before the Script Extender began its log:
+# no session's, though the newest session started before it. Only its MiscInfo stream (15),
+# which names the process's start.
+function Fake-WerDump([string]$path, [DateTime]$processStart, [DateTime]$written) {
+    $ms = New-Object IO.MemoryStream
+    $w = New-Object IO.BinaryWriter($ms)
+    foreach ($v in 0x504D444D, 0xA793, 1, 32, 0, 0, 0, 0) { $w.Write([uint32]$v) }  # header: one stream, directory at 32
+    foreach ($v in 15, 24, 44) { $w.Write([uint32]$v) }                          # MiscInfo, 24 bytes at 44
+    $start = ([DateTimeOffset]$processStart).ToUnixTimeSeconds()
+    foreach ($v in 24, 2, 1234, $start, 0, 0) { $w.Write([uint32]$v) }           # process times valid
+    [IO.File]::WriteAllBytes($path, $ms.ToArray())
+    (Get-Item -LiteralPath $path).LastWriteTimeUtc = $written
+}
+New-Item -ItemType Directory -Force "$T\local\CrashDumps" | Out-Null
+Fake-WerDump "$T\local\CrashDumps\bg3_dx11.exe.1234.dmp" $now.AddMinutes(-5) $now.AddMinutes(-5).AddSeconds(4)
+New-Item -ItemType Directory -Force "$app\ModCrashSanityCheck" | Out-Null
 $out = Join-Path $T 'bundle'
 New-Item -ItemType Directory -Force $out, "$T\temp", "$T\local" | Out-Null
 # The bundle also looks in %TEMP% and %LOCALAPPDATA%\CrashDumps: the sandbox's, not this machine's.
@@ -192,8 +211,9 @@ if ($bundleZip) {
     $info = Read-Text "$out\x\system-info.txt"
     Check ($info -match 'crashed: dump-CrashDump - crash\.dmp' -and $info -match 'rooms-WLD_Test.json \(1 KB\): map data' -and $info -match 'LogRuntime true') 'system-info pairs the crash and names what was left out'
     Check ($info -match "Larian's mod policy: accepted") 'system-info says the mod policy is accepted'
-}
-Remove-Item -LiteralPath "$G\bin\CrashDump - crash.dmp", $seLogs -Recurse -Force
+    Check ($info -match 'dump-bg3_dx11\.exe\.1234\.dmp: no Script Extender log of that session; the game crashed 4 s after its start' -and $info -notmatch 'crashed: dump-bg3_dx11') 'a dump of a start that died early belongs to no session'
+    Check ($info -match 'Mods switched off after a crash: yes, ModCrashSanityCheck made') "system-info says the game's crash guard is there"}
+Remove-Item -LiteralPath "$G\bin\CrashDump - crash.dmp", $seLogs, "$T\local\CrashDumps", "$app\ModCrashSanityCheck" -Recurse -Force
 
 Write-Host 'Trials of Tav set:'
 # Small paks made with LSLib, each holding only a meta.lsx with the set's UUIDs, packed as

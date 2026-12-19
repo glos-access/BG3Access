@@ -22,9 +22,10 @@
 // (modsettings.lsx); removes what the old installer (releases 0.1-0.6) left (the GustavX
 // graft, the speech companion); copies the files, backing up any foreign file in bin as
 // <name>.before-bg3access; sets DebugLoadSE and DisableUpdates in
-// bin\ScriptExtenderUpdaterConfig.json and DeveloperMode and LogRuntime in
-// ScriptExtenderSettings.json (the Script Extender's runtime log, which a bug report needs);
-// keeps Windows crash dumps of bg3.exe and bg3_dx11.exe (Windows Error Reporting LocalDumps,
+// bin\ScriptExtenderUpdaterConfig.json and DeveloperMode, LogRuntime and InsanityCheck in
+// ScriptExtenderSettings.json (the Script Extender's runtime log, which a bug report needs, and
+// the removal of the game's crash guard, which loads no mod after one crash); removes that
+// guard's folder if a crash left it; keeps Windows crash dumps of bg3.exe and bg3_dx11.exe (Windows Error Reporting LocalDumps,
 // unless the player has set them up already); switches the mod on in modsettings.lsx; asks to
 // accept Larian's mod policy in PlayerProfiles\Public\config.lsf (the game loads no mod
 // without it) and switches off the game's edge panning there (a mouse pointer left at a screen
@@ -74,7 +75,7 @@
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "uuid.lib")
 
-static const wchar_t kSetupVersion[] = L"1.8";
+static const wchar_t kSetupVersion[] = L"1.9";
 #ifdef BG3ACCESS_REPO
 static const wchar_t kDefaultRepo[] = BG3ACCESS_REPO;
 #else
@@ -2686,6 +2687,32 @@ static bool SetOption(const Paths& p, const Record& old, const char* file, const
     return WriteText(path, s, err);
 }
 
+// The game's crash guard: after an unclean exit the game leaves the folder ModCrashSanityCheck
+// in the per-user folder, and while it is there the game loads no mod at all. Nothing says so:
+// modsettings.lsx keeps the mod, the Script Extender starts, and the mod never does. So it went
+// for a player on 2026-12-19: ten crashes at start, then eight starts without the mod, a
+// reinstall among them; deleting the folder brought the mod back. BG3 Mod Manager removes the folder by default since its 1.0.12.3; the
+// Script Extender does with InsanityCheck (set below), when the game reaches the main menu,
+// but by then the game has chosen that start's mods, so one start after each crash stays
+// silent. The installer runs with the game closed and removes a folder left behind at once.
+static std::wstring CrashGuardDir(const Paths& p) { return p.appData + L"\\ModCrashSanityCheck"; }
+
+static void ClearCrashGuard(const Paths& p, std::wstring& report) {
+    std::wstring dir = CrashGuardDir(p);
+    if (!DirExists(dir)) { Log(L"crash guard: no " + dir); return; }
+    DeleteTree(dir);
+    if (DirExists(dir)) {
+        Log(L"crash guard: FAILED to remove " + dir + L": " + ErrText(GetLastError()));
+        report += T(L"\n- после вылета игра выключила все моды, и установщик не смог включить их снова. Удалите папку ",
+                    L"\n- after a crash the game switched every mod off, and the installer could not switch them back on. Delete the folder ") +
+                  dir;
+        return;
+    }
+    Log(L"crash guard: removed " + dir);
+    report += T(L"\n- после вылета игра выключила все моды: они снова включены",
+                L"\n- after a crash the game had switched every mod off: they are on again");
+}
+
 static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
     ok = false;
     std::wstring head = std::wstring(kMod) + L" " + pkg.version + L":\n";
@@ -2797,7 +2824,11 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
         // in its default folder Script Extender Logs beside Mods. Off by default, and without
         // it a bug report has nothing of the layer's own lines. EnableLogging stays as it is:
         // it adds the Osiris story trace, some 80 MB a session that the layer never needs.
-        !SetOption(p, old, "ScriptExtenderSettings.json", "LogRuntime", "true", record, err)) {
+        !SetOption(p, old, "ScriptExtenderSettings.json", "LogRuntime", "true", record, err) ||
+        // The Script Extender removes the game's crash guard on its way to the main menu (see
+        // ClearCrashGuard): after a crash the next start is still without mods, the one after
+        // it is not.
+        !SetOption(p, old, "ScriptExtenderSettings.json", "InsanityCheck", "true", record, err)) {
         WriteText(p.record, record, err);
         return head + T(L"не удалось изменить настройки Script Extender: ", L"could not change the Script Extender settings: ") + err;
     }
@@ -2832,8 +2863,9 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
         report += T(L"\n- мод включён в списке модов игры", L"\n- the mod is switched on in the game's mod list");
     }
 
-    // Larian's mod policy: without it the game loads no mod.
+    // Larian's mod policy: without it the game loads no mod; nor after a crash.
     LarianModPolicy(p, old, record, report);
+    ClearCrashGuard(p, report);
     // The camera stays on the character whatever edge the mouse pointer was left on.
     EdgePanning(p, old, record, report);
 
@@ -3367,12 +3399,31 @@ struct Span {
 // of each kind, and the newest game sessions besides those the dumps crashed in.
 static const size_t kDumpsPerKind = 3, kRecentSessions = 3;
 
+// When the crashed process started, as FILETIME ticks, from the dump's MiscInfo stream (15:
+// ProcessCreateTime, a time_t, valid with MINIDUMP_MISC1_PROCESS_TIMES); 0 when it does not say.
+static ULONGLONG DumpProcessStart(const std::string& in) {
+    if (in.size() < 16 || U32(in, 0) != 0x504D444D) return 0;
+    uint32_t streams = U32(in, 8), dir = U32(in, 12);
+    for (uint32_t i = 0; i < streams; ++i) {
+        size_t e = dir + (size_t)i * 12;
+        if (e + 12 > in.size()) return 0;
+        if (U32(in, e) != 15) continue;
+        uint32_t size = U32(in, e + 4), rva = U32(in, e + 8);
+        if (size < 24 || (size_t)rva + 24 > in.size() || !(U32(in, rva + 4) & 2)) return 0;
+        return (ULONGLONG)U32(in, rva + 12) * kSecond + 116444736000000000ULL;  // 1970 in FILETIME
+    }
+    return 0;
+}
+
 // A dump into the bundle, made smaller where it can be (StripDump); otherwise as it is.
-static bool TakeDump(Bundle& b, const LogFile& f, const std::wstring& name, std::wstring& note) {
+// started: when the crashed process started, or 0.
+static bool TakeDump(Bundle& b, const LogFile& f, const std::wstring& name, std::wstring& note, ULONGLONG& started) {
     std::string in, out;
     std::wstring why, err;
+    started = 0;
     if (!ReadAll(f.path, in)) why = L"not read: " + ErrText(GetLastError());
-    else if (!StripDump(in, out, why)) {}
+    else started = DumpProcessStart(in);
+    if (!why.empty() || !StripDump(in, out, why)) {}
     else if (out.size() >= in.size()) return Take(b, f.path, name);  // nothing of a driver in it: the dumps the game and the Script Extender write
     else if (WriteText(b.staging + L"\\" + name, out, err)) {
         note = L", made smaller from " + SizeText(in.size()) + L" to " + SizeText(out.size());
@@ -3439,6 +3490,14 @@ static bool CollectWork(void* arg) {
         policy = state == 1 ? L"accepted" : state == 0 ? L"not accepted" : L"config.lsf not understood: " + err;
     }
     Info(b, L"Larian's mod policy: " + policy);
+    // The game's crash guard (ClearCrashGuard): while its folder is there, no mod loads.
+    WIN32_FILE_ATTRIBUTE_DATA guardFa;
+    std::wstring guardDir = CrashGuardDir(p);
+    if (GetFileAttributesExW(guardDir.c_str(), GetFileExInfoStandard, &guardFa) && (guardFa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        Info(b, L"Mods switched off after a crash: yes, ModCrashSanityCheck made " + UtcText(Ticks(guardFa.ftCreationTime)) +
+                    L"; the game loads no mod while it is there");
+    else
+        Info(b, L"Mods switched off after a crash: no ModCrashSanityCheck");
 
     // Crash dumps: every one found is listed, the newest of each kind is taken.
     std::wstring werDir = Env(L"LOCALAPPDATA") + L"\\CrashDumps";
@@ -3451,7 +3510,7 @@ static bool CollectWork(void* arg) {
     for (const wchar_t* exe : kGameExes)
         for (const LogFile& f : FilesIn(werDir, (std::wstring(exe) + L".*.dmp").c_str())) kinds[2].files.push_back(f);
     std::sort(kinds[2].files.begin(), kinds[2].files.end(), [](const LogFile& a, const LogFile& c) { return a.written > c.written; });
-    struct Crash { ULONGLONG when; std::wstring name; };
+    struct Crash { ULONGLONG when, started; std::wstring name; };  // started: the process's start, or 0
     std::vector<Crash> crashes;
     Info(b, L"");
     Info(b, L"Crash dumps in the bundle (the newest " + std::to_wstring(kDumpsPerKind) + L" of each kind):");
@@ -3461,12 +3520,13 @@ static bool CollectWork(void* arg) {
         for (size_t i = 0; i < k.files.size(); ++i) {
             const LogFile& f = k.files[i];
             std::wstring note;
-            bool take = i < kDumpsPerKind && !g_cancel && TakeDump(b, f, L"dump-" + f.name, note);
+            ULONGLONG started = 0;
+            bool take = i < kDumpsPerKind && !g_cancel && TakeDump(b, f, L"dump-" + f.name, note, started);
             if (take) {
                 ++b.dumps;
-                crashes.push_back({f.written, L"dump-" + f.name});
-                Info(b, std::wstring(L"  from ") + k.what + L": dump-" + f.name + L", written " + UtcText(f.written) + L", " +
-                            SizeText(f.size) + note);
+                crashes.push_back({f.written, started, L"dump-" + f.name});
+                Info(b, std::wstring(L"  from ") + k.what + L": dump-" + f.name + L", written " + UtcText(f.written) +
+                            (started ? L", the game started " + UtcText(started) : L"") + L", " + SizeText(f.size) + note);
             }
             Detail(b, L"    " + UtcText(f.written) + L"  " + SizeText(f.size) + L"  " + f.path + (take ? L"  [in the bundle]" : L""));
         }
@@ -3492,16 +3552,25 @@ static bool CollectWork(void* arg) {
             if (s.from == from) { s.why += L", " + why; return; }
         spans.push_back({from, se.After(from), why});
     };
-    // A dump belongs to the session started last before it, if that session's runtime log was
-    // still being written then (a crash stops the log a moment before the dump is written);
-    // otherwise the session that crashed left no log (the runtime log was off then).
-    auto sessionOf = [&](ULONGLONG when) -> ULONGLONG {
-        ULONGLONG s = se.At(when);
+    // A dump that names its process's start belongs to the session whose runtime log the
+    // Script Extender began within seconds of it; none such, and the game crashed before the
+    // log began (a player's bundle of 2026-12-19: two starts died in 4 seconds, and the rule
+    // below gave each dump the session before it). Without that start, a dump belongs to the
+    // session started last before it, if that session's runtime log was still being written
+    // then (a crash stops the log a moment before the dump is written); otherwise the session
+    // that crashed left no log (the runtime log was off then).
+    auto sessionOf = [&](const Crash& c) -> ULONGLONG {
+        if (c.started) {
+            for (ULONGLONG s : se.starts)
+                if (s + 10 * kSecond >= c.started && s <= c.started + 120 * kSecond) return s;
+            return 0;
+        }
+        ULONGLONG s = se.At(c.when);
         for (const LogFile& f : seLogs)
-            if (f.created == s && when > f.written + 15 * 60 * kSecond) return 0;
+            if (f.created == s && c.when > f.written + 15 * 60 * kSecond) return 0;
         return s;
     };
-    for (const Crash& c : crashes) addSpan(sessionOf(c.when), L"crashed: " + c.name);
+    for (const Crash& c : crashes) addSpan(sessionOf(c), L"crashed: " + c.name);
     for (size_t i = 0; i < kRecentSessions && i < se.starts.size(); ++i)
         addSpan(se.starts[se.starts.size() - 1 - i], i == 0 ? L"the newest" : L"recent");
     std::sort(spans.begin(), spans.end(), [](const Span& x, const Span& y) { return x.from > y.from; });
@@ -3544,7 +3613,11 @@ static bool CollectWork(void* arg) {
     Info(b, L"Game sessions in the bundle, newest first (the Script Extender's log of each, and the mod's logs that started in it):");
     for (const Span& s : spans) Info(b, L"  started " + UtcText(s.from) + L": " + s.why);
     for (const Crash& c : crashes)
-        if (!sessionOf(c.when)) Info(b, L"  " + c.name + L": no Script Extender log of that session");
+        if (!sessionOf(c))
+            Info(b, L"  " + c.name + L": no Script Extender log of that session" +
+                        (c.started && c.when >= c.started
+                             ? L"; the game crashed " + std::to_wstring((c.when - c.started) / kSecond) + L" s after its start"
+                             : L""));
     if (spans.empty()) Info(b, L"  none: no Script Extender log in " + seDir + L" (is LogRuntime on?)");
     Detail(b, L"");
     Detail(b, L"Script Extender logs found in " + seDir + L": " + std::to_wstring(seLogs.size()) + L" files, " +
