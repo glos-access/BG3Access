@@ -1012,7 +1012,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Repères personnels</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Placer ou retirer un repère</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1] : [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Or</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Marchandises du marchand</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Votre offre</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Offre du marchand</content>
@@ -1073,7 +1072,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Aucun point de passage découvert</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Voyage rapide impossible pour le moment</content>
   <content contentuid="BG3AccessReward" version="1">Récompense</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Quête</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Vous recevez</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Choisissez-en une</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Pour [1]</content>

@@ -86,10 +86,11 @@ function M.new(host)
 
     local function popup(widget)
         local root = widget.object
-        local snapshot = { key = "SaveName", entries = {}, stopTitles = {},
+        -- Each time it comes up it opens in the name (openFresh), not where the last one was left.
+        local snapshot = { key = "SaveName", entries = {}, stopTitles = {}, openFresh = true,
             context = "SaveName:" .. id(root) .. ":" .. id(read(root, "DataContext")) }
         local bindings, field, feedback = {}, nil, nil
-        local buttons = {}
+        local buttons, cancel = {}, nil
         walk(root, function(object)
             local kind, name = class(object), read(object, "Name")
             if name == "TitleContainer" then snapshot.title = host.renderedText(object); return true end
@@ -135,11 +136,15 @@ function M.new(host)
                     row.value = host.promptValue(button.object)
                     whole[#whole + 1] = host.promptLine(label, row.value)
                 end
-                snapshot.entries[#snapshot.entries + 1] = row
+                -- On the keyboard the answer that saves comes first, so Tab from the name lands on
+                -- it; Cancel, which Escape presses, was first and Save a Down further (2026-12-18).
+                if controller or button.name ~= "CloseBtn" then snapshot.entries[#snapshot.entries + 1] = row
+                else cancel = row end
                 bindings[key] = { control = button.object }
                 if button.name == "CloseBtn" then snapshot.back = key end
             end
         end
+        if cancel then snapshot.entries[#snapshot.entries + 1] = cancel end
         -- Nobody arrows through a box the game drives: say it all when it opens. The name is the
         -- cursor only while the game's focus is in the TextBox (the host's FocusedElement).
         if controller then snapshot.title = table.concat(whole, ". ") else snapshot.initialKey = "name" end
@@ -223,7 +228,7 @@ function M.new(host)
                 saves = host.translate("SaveList", "Saves") },
             -- Selection, scrolling and expansion change the tree, not the screen.
             context = widget.name .. ":" .. id(root) .. ":" .. id(model) }
-        local bindings, actionButton, firstHeader = {}, nil, nil
+        local bindings, actionButton, firstHeader, newInList = {}, nil, nil, false
         -- On a controller twin the game's cursor: a character while SelectedPlaythrough is set,
         -- else the selected save.
         local followed = { playthrough = controller and read(model, "SelectedPlaythrough") or nil }
@@ -238,10 +243,13 @@ function M.new(host)
         end
         for _, button in ipairs(buttons) do
             if button.name == "NewSaveBtn" then
+                -- The keyboard's New save is the first row of the list of saves, where the
+                -- screen opens: no stop holds the one button alone (2026-12-18).
                 add({ key = "button/NewSaveBtn", label = host.label(button.object) or text(NEW_SAVE) or "New save",
-                    stop = "new", activate = true, enabled = read(button.object, "IsEnabled") ~= false },
+                    stop = "saves", speechPosition = false, activate = true,
+                    enabled = read(button.object, "IsEnabled") ~= false },
                     { control = button.object })
-                snapshot.stopTitles.new = text(NEW_SAVE)
+                newInList = true
             end
         end
         if newSave then
@@ -261,7 +269,9 @@ function M.new(host)
             local expanded = header.expander ~= nil and read(header.expander, "IsExpanded") == true
             local headerKey = "playthrough/" .. ident
             add({ key = headerKey, label = name, stop = "saves", region = region, expandable = true,
-                expanded = expanded, activate = header.button ~= nil },
+                expanded = expanded, activate = header.button ~= nil,
+                -- Counted among the characters, not with the New save row above them.
+                position = newInList and { index = p, count = #playthroughs } or nil },
                 { header = true, playthrough = playthrough, owner = model, expander = header.expander,
                   toggle = header.toggle, control = header.button, list = holder })
             firstHeader = firstHeader or headerKey
@@ -317,9 +327,12 @@ function M.new(host)
                             -- A prompt is pressed on the pad, never by the graph: name the button.
                             row.value = host.promptValue(button.object, HOLD[button.name])
                         end
-                        add(row, { control = button.object })
-                        if read(button.object, "CommandParameter") == "CloseWidget"
-                            or (controller and button.name == "BackBtn") then snapshot.back = key end
+                        local closes = read(button.object, "CommandParameter") == "CloseWidget"
+                        -- Close on the keyboard: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+                        -- On the pad it is a prompt, with its button.
+                        if closes and not controller then bindings[key] = { control = button.object }
+                        else add(row, { control = button.object }) end
+                        if closes or (controller and button.name == "BackBtn") then snapshot.back = key end
                     end
                 end
             end

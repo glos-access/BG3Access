@@ -79,7 +79,13 @@ canvas.children = { hotbar, reaction }
 check(Host.snapshot() == nil, "a hidden reaction prompt claims nothing")
 popup.props.Visibility = "Visible"
 local s = assert(Host.snapshot())
-check(s.key == "Reaction" and s.modal and s.title == "Choose a reaction.", "the prompt is a modal screen titled by the game")
+check(s.key == "Reaction" and s.modal and s.title == "Imp attacks Shadowheart: 14 to hit. Choose a reaction.",
+    "the prompt is a modal screen that says what happens, then the game's call to choose: " .. tostring(s.title))
+do
+    local stops = {}
+    for _, row in ipairs(s.entries) do stops[row.stop] = true end
+    check(stops.choices and not stops.event and not stops.actions, "the keyboard prompt is one stop, with no Tab between choosing and confirming")
+end
 check(labels(s):find("Imp attacks Shadowheart: 14 to hit.", 1, true) == 1, "the event's own sentence comes first")
 local shieldKey, rebukeKey = "react/1/1/Shield", "react/1/1/Rebuke"
 check(entry(s, shieldKey).label == "Shadowheart: Shield" and entry(s, shieldKey).value == "1st level slot",
@@ -147,22 +153,71 @@ canvas.children = { hotbar, tradeWidget }
 s = assert(Host.snapshot())
 check(s.key == "Trade" and s.initialKey == "trader/sw", "trade opens on the trader's goods")
 check(entry(s, "trader/sw").label == "Longsword, 30 gold", "a trader's item says its price")
-check(entry(s, "gold/party").label == "Party gold: 120" and entry(s, "prices").label == "Prices: 110%",
-    "gold and the price modifier are read from the model")
-check(entry(s, "party/1/po").label == "Potion of Healing, quantity 2, 50 gold" and s.stopTitles["party/1"] == "Tav",
+check(s.title:find("Party gold: 120", 1, true) and s.title:find("Prices: 110%", 1, true)
+    and not entry(s, "gold/party") and not entry(s, "prices") and not entry(s, "mode"),
+    "gold and the price modifier are said as the window opens, and are no stop of text: " .. tostring(s.title))
+check(entry(s, "party/1/po").label == "Potion of Healing, quantity 2, 50 gold" and s.stopTitles["party/1"] == "Tav, Party gold: 120",
     "each party member's goods are their own stop")
+-- The game's model for a member (CharacterSheetTemplates_k): the name on OwnerObject, the goods
+-- in TradeInventories, merged; Name and Inventory are not there (heard 2026-12-18: every member
+-- "Party", "Empty").
+do
+    local saved = tradeModel.props.PartyCharacterInventories
+    local dagger = item("Dagger", { EntityUUID = "dg", Gold = 4 })
+    tradeModel.props.PartyCharacterInventories = { node("ls.VMPartyInventory", {
+        OwnerObject = node("ls.Character", { Name = "Lae'zel" }),
+        TradeInventories = { slots({ potions }), slots({ dagger }) } }) }
+    local t = assert(Host.snapshot())
+    check(t.stopTitles["party/1"] == "Lae'zel, Party gold: 120" and entry(t, "party/1/po") and entry(t, "party/1/dg"),
+        "a member is named from its OwnerObject and its goods merged from TradeInventories: " .. tostring(t.stopTitles["party/1"]))
+    tradeModel.props.PartyCharacterInventories = saved
+end
+-- A pile of gold says its amount once, recognised by the game's stats entry OBJ_GoldPile.
+do
+    local savedEntity, savedInv = Ext.Entity, tradeModel.props.TraderInventory
+    Ext.Entity = { Get = function(uuid) return uuid == "gp" and { Data = { StatsId = "OBJ_GoldPile" } } or { Data = { StatsId = "WPN_Longsword" } } end }
+    tradeModel.props.TraderInventory = slots({ item("Gold", { EntityUUID = "gp", Count = 720, Gold = 720 }), sword })
+    local t = assert(Host.snapshot())
+    check(entry(t, "trader/gp").label == "Gold, 720" and entry(t, "trader/sw").label == "Longsword, 30 gold",
+        "a gold pile says its amount alone, other goods their price: " .. tostring(entry(t, "trader/gp").label))
+    Ext.Entity, tradeModel.props.TraderInventory = savedEntity, savedInv
+end
+-- The opening names the trader, so the goods the cursor opens on are known to be theirs.
+do
+    tradeModel.props.Trader = node("ls.Character", { Name = "Grat" })
+    local t = assert(Host.snapshot())
+    check(t.title:find("Grat, Trader's gold: 900", 1, true), "the opening names the trader and their gold: " .. tostring(t.title))
+    tradeModel.props.Trader = nil
+end
+-- A page whose model is not filled yet (modifier 0, no goods) is not read when it opens, so
+-- nothing is said with zeros; the reading comes once the model is filled.
+do
+    local empty = node("ls.DCTrade", { Mode = "Trade", TradePartyGold = 0, TraderInventoryGold = 0,
+        PriceModifierPercentage = 0, TraderInventory = slots({}), PartyCharacterInventories = {} })
+    local fresh = node("ls.UIWidget", { Name = "Trade", ContextName = "Trade", DataContext = empty },
+        { button("TradeCloseBtn", nil, {}) })
+    local savedChildren = canvas.children
+    canvas.children = { hotbar, fresh }
+    local t = Host.snapshot()
+    check(not t or t.key ~= "Trade", "a trade page not filled yet is not read: " .. tostring(t and t.title))
+    empty.props.PriceModifierPercentage = 100; empty.props.TraderInventory = slots({ sword })
+    t = Host.snapshot()
+    check(t and t.key == "Trade" and t.title:find("Prices: 100%", 1, true), "and is read once it is filled")
+    canvas.children = savedChildren
+end
 check(Host.perform(s.context, "trader/sw", "activate") and last().name == "TradeItemCommand" and last().parameter == sword,
     "in trade mode Enter buys or sells as the double click does")
 check(Host.perform(s.context, "party/1/bag", "activate") and last().name == "UseGameObject", "a bag opens instead of selling")
 check(entry(s, "button/TradeBarterToggleBtn").label == "Switch to barter", "the mode toggle says what it does")
 check(not entry(s, "button/BarterBtn") and entry(s, "button/WaresButton").label == "Sell wares",
     "hidden barter buttons are left out, Sell wares is offered")
-check(s.back == "button/TradeCloseBtn" and entry(s, "button/TradeCloseBtn").label == "Close", "Escape closes through the game's button")
+check(s.back == "button/TradeCloseBtn" and not entry(s, "button/TradeCloseBtn"), "Escape closes through the game's button, which is no entry")
 tradeModel.props.Mode = "Barter"
 tradeModel.props.CharacterOffer = slots({ potions }); tradeModel.props.CharacterOfferGold = 10
 finishBarter.props.Visibility = "Visible"
 s = assert(Host.snapshot())
-check(entry(s, "offer/po") and entry(s, "gold/offer").label == "Your gold offered: 10", "barter lists our offer and its gold")
+check(entry(s, "offer/po") and s.stopTitles.offer == "Your offer, Your gold offered: 10" and not entry(s, "gold/offer"),
+    "barter lists our offer, headed by its gold: " .. tostring(s.stopTitles.offer))
 check(Host.perform(s.context, "trader/sw", "activate") and last().name == "MoveTradeItem", "in barter mode Enter moves an item to the offer")
 check(entry(s, "button/BarterBtn").label == "Barter", "barter can be concluded")
 canvas.children = {}
@@ -185,17 +240,21 @@ local campWidget = node("ls.UIWidget", { Name = "MakeCamp", ContextName = "MakeC
     button("AutoSelectBtn", "Auto-select"), button("StartRestBtn", "Partial rest") })
 canvas.children = { hotbar, campWidget }
 s = assert(Host.snapshot())
-check(s.key == "MakeCamp" and s.title == "Long rest" and s.initialKey == "button/AutoSelectBtn", "the camp opens on Auto-select")
-check(entry(s, "supplies").label == "Supplies chosen: 12 of 40, not enough for a long rest",
-    "how much is chosen against the need, and what it buys")
+check(s.key == "MakeCamp" and s.title:find("Long rest. ", 1, true) == 1 and s.initialKey == "button/AutoSelectBtn", "the camp opens on Auto-select")
+check(entry(s, "button/StartRestBtn").value == "Supplies chosen: 12 of 40, not enough for a long rest",
+    "the button that starts the rest says how much is chosen")
+check(s.title:find("Supplies chosen: 12 of 40, not enough for a long rest", 1, true) and not entry(s, "supplies")
+    and s.stopTitles.supplies:find("Supplies chosen: 12 of 40", 1, true),
+    "how much is chosen against the need, and what it buys: said on opening and heading the supplies: " .. tostring(s.title))
 check(entry(s, "supply/br").label == "Bread, quantity 3, using 3" and entry(s, "supply/br").selected, "a chosen supply says so")
 local appleTip = Host.tooltip(s.context, "supply/ap")
 check(appleTip and #appleTip.lines > 0, "Space on a supply reads the game's own item tooltip")
 check(Host.perform(s.context, "supply/ap", "activate") and appleItem.props.IsSelected, "Enter adds a supply through the list's own selection")
 check(Host.perform(s.context, "button/StartRestBtn", "activate") and clicks[#clicks] == "StartRestBtn", "rest starts by the game's button")
 check(entry(s, "button/StartRestBtn").label == "Partial rest", "the button says whether the rest is partial")
-check(s.back == "cancel" and Host.perform(s.context, "cancel", "activate") and last().name == "CancelCampCommand",
-    "Escape cancels the camp through its own command")
+check(s.back == "cancel" and not entry(s, "cancel") and Host.perform(s.context, "cancel", "activate")
+    and last().name == "CancelCampCommand", "Escape cancels the camp through its own command, which is no entry")
+check(s.shortTitle == "Long rest", "a supply chosen says the rest's name again, not the count: " .. tostring(s.shortTitle))
 canvas.children = {}
 
 -- Map and fast travel (JournalMap.xaml) ----------------------------------------------------
@@ -217,14 +276,22 @@ check(s.key == "JournalMap" and s.initialKey == "waypoint/grove", "the map opens
 check(entry(s, "waypoint/grove").label == "Emerald Grove" and s.stopTitles[entry(s, "waypoint/grove").stop] == "Shattered Sanctum region",
     "waypoints are grouped under their region")
 check(not entry(s, "waypoint/ruins").enabled, "a waypoint that cannot be used now stays readable")
-check(entry(s, "zone").label == "Wilderness" and entry(s, "tab/MapButton").selected and entry(s, "tab/QuestsButton").activate,
-    "the region is named and the journal's other pages are reachable")
+check(s.title:find("Wilderness", 1, true) and not entry(s, "zone") and entry(s, "tab/MapButton").selected and entry(s, "tab/QuestsButton").activate,
+    "the region is said with the map's name and the journal's other pages are reachable: " .. tostring(s.title))
 check(Host.perform(s.context, "waypoint/grove", "activate") and clicks[#clicks] == "WaypointEntryButton",
     "Enter travels through the waypoint's own button")
 mapModel.props.CurrentPlayer.props.TravelError = "InCombat"
 s = assert(Host.snapshot())
-check(entry(s, "travelError") and entry(s, "travelError").value == "InCombat", "a refused travel says so")
-check(s.back == "button/CloseButton", "Escape closes the map")
+local openContext = s.context
+check(s.title:find("Fast travel is not possible now: InCombat", 1, true) and not entry(s, "travelError"),
+    "a refused travel says so as the map opens: " .. tostring(s.title))
+check(s.stopTitles[entry(s, "waypoint/grove").stop]:find("Fast travel is not possible now: InCombat", 1, true),
+    "and heads the waypoints, where it can be heard again: " .. tostring(s.stopTitles[entry(s, "waypoint/grove").stop]))
+check(s.titleScope == "InCombat" and s.shortTitle == "Map", "another reason is said whole, the same one is not")
+mapModel.props.CurrentPlayer.props.TravelError = "PartyNotTogether"
+s = assert(Host.snapshot())
+check(s.context ~= openContext and s.titleScope == "PartyNotTogether", "a changed reason changes the screen, so it is said")
+check(s.back == "button/CloseButton" and not entry(s, "button/CloseButton"), "Escape closes the map, and Close is no entry")
 local mapController = node("ls.UIWidget", { Name = "JournalMap_c", ContextName = "JournalMap" }, {})
 canvas.children = { hotbar, mapController }
 local none, reason = Host.snapshot()
@@ -245,8 +312,13 @@ local rewardWidget = node("ls.UIWidget", { Name = "RewardPanel", ContextName = "
     { button("CloseButton", "Accept") })
 canvas.children = { hotbar, rewardWidget }
 s = assert(Host.snapshot())
-check(s.title == "Rescue the Grand Duke" and s.initialKey == "choose/amu", "the reward opens on the chosen item")
-check(entry(s, "given/gold").label == "Gold, quantity 200" and entry(s, "receiver").label == "For Tav", "what is given and to whom")
+check(s.title == "Rescue the Grand Duke. Duke Ravengard is safe. For Tav. You receive: Gold, quantity 200"
+    and s.initialKey == "choose/amu", "the reward says itself whole and opens on the chosen item: " .. tostring(s.title))
+check(s.shortTitle == "Rescue the Grand Duke" and s.openFresh, "a choice says the quest's name again; each reward opens fresh")
+check(entry(s, "accept").stop == "choose" and s.entries[#s.entries].key == "accept" and entry(s, "choose/ring").position.count == 2,
+    "the button that takes the reward is the last row under the choices, and is not counted among them")
+check(entry(s, "given/gold").label == "Gold, quantity 200" and s.stopTitles.given == "You receive, For Tav"
+    and not entry(s, "receiver") and not entry(s, "quest"), "what is given and to whom: " .. tostring(s.stopTitles.given))
 check(Host.perform(s.context, "choose/ring", "activate") and last().name == "ToggleOptionalItemCommand" and last().parameter == ring,
     "Enter picks an optional reward as its click does")
 check(entry(s, "accept").label == "Accept" and Host.perform(s.context, "accept", "activate") and clicks[#clicks] == "CloseButton",
@@ -272,12 +344,19 @@ local learn = node("ls.UIWidget", { Name = "LearnSpells", ContextName = "LearnSp
     node("ListBox", { Name = "ScrollList" }, { scroll }), button("TranscribeButton", "Learn"), button("CloseButton", nil) })
 canvas.children = { hotbar, learn }
 s = assert(Host.snapshot())
-check(entry(s, "row/1").label == "Magic Missile, 1, 50" and s.back == "button/CloseButton", "a scroll row says its name, level and cost")
+check(entry(s, "row/1").label == "Magic Missile, 1, 50" and s.back == "button/CloseButton" and not entry(s, "button/CloseButton"),
+    "a scroll row says its name, level and cost; Close is Escape, not an entry")
 check(Host.perform(s.context, "row/1", "activate") and scroll.props.IsSelected, "Enter selects a scroll as a click does")
 s = assert(Host.snapshot())
 local scrollTip = Host.tooltip(s.context, "row/1")
 check(scrollTip and #scrollTip.lines > 0, "Space finds the tooltip on an element inside the row (2026-11-30: \"No tooltip\")")
 check(Host.perform(s.context, "button/TranscribeButton", "activate") and clicks[#clicks] == "TranscribeButton", "Learn runs its button")
+-- Lines before a Close that is no entry stay the page's description, even with a control after
+-- it: they do not become that control's heading (the 2026-12-04 Examine regression).
+learn.children = { textBlock("Scrolls teach spells for gold."), button("CloseButton", nil), button("TranscribeButton", "Learn") }
+s = assert(Host.snapshot())
+check(not entry(s, "button/CloseButton") and entry(s, "text/1") and entry(s, "text/1").stop == "content",
+    "the line before Close stays in the description: " .. tostring(entry(s, "text/1") and entry(s, "text/1").stop))
 canvas.children = {}
 
 -- The in-game mod manager: the installed list with its page tabs lent by Home.
@@ -411,6 +490,75 @@ check(labels(s):find("Some Mod", 1, true) and labels(s):find("This save uses dif
 check(entry(s, "button/StartGameButton").label == "Continue" and s.back == "button/CancelButton",
     "Continue and Cancel are its actions, and Escape is Cancel")
 canvas.children = {}
+
+-- The navigator over these screens (review of 2026-12-19). What only informs is said as a screen
+-- opens, not after each press that changes it; a prompt opens where its next press belongs each
+-- time it comes up, not where the last one was left.
+do
+    local Nav = assert(loadfile(root .. "/lua/a11y-graph-nav.lua"))()
+    local saved = { time = Host.time, speak = Host.speak, publish = Host.publish, poll = Host.poll,
+        release = Host.release, subscribe = Host.subscribe, unsubscribe = Host.unsubscribe }
+    local now, said, published, queue = 0, {}, nil, {}
+    function Host.time() return now end
+    function Host.speak(line) said[#said + 1] = line end
+    function Host.publish(context) published = { context = context }; return true end
+    function Host.poll() local e = table.remove(queue, 1); if e then return e.context, e.key end end
+    function Host.release() queue = {} end
+    function Host.subscribe() return 1 end
+    function Host.unsubscribe() end
+    local nav = Nav.new(Host, K)
+    local function tick() now = now + 100; nav.tick() end
+    local function press(key) queue[#queue + 1] = { context = published and published.context, key = key }; tick(); tick() end
+    local function saidSince(from, text)
+        for i = from + 1, #said do if said[i]:find(text, 1, true) then return true end end
+        return false
+    end
+    local function prompt(eventText)
+        local dc = node("ls.VMInterruptDecision", { Id = "Shield", Name = "Shield", Enabled = true })
+        local choice = button("ReactButton", nil, { DataContext = dc, IsChecked = false }, "ToggleButton")
+        choice.children = { textBlock("Shield", "Name") }
+        local who = node("StackPanel", { Name = "InterruptorRoot",
+            DataContext = node("VM", { Character = node("ls.Character", { Name = "Shadowheart" }) }) }, { choice })
+        local body = node("Grid", { Name = "InterruptEventRoot" }, {
+            node("StackPanel", {}, { textBlock(eventText), textBlock("Choose a reaction.", "ReactCTA") }),
+            node("ScrollViewer", {}, { who }) })
+        local confirm = button("AcceptReactButton", "Confirm", { IsEnabled = false })
+        choice.click = function() choice.props.IsChecked = true; confirm.props.IsEnabled = true end
+        return node("ls.UIWidget", { Name = "ReactionDecisionPopup", ContextName = "ReactionDecision" },
+            { node("Border", { Name = "InterruptPopup" }, { body, confirm, button("DoNotReactButton", "Do not react") }) })
+    end
+    nav.start()
+    canvas.children = { hotbar, prompt("Imp attacks Shadowheart: 14 to hit.") }; tick(); tick()
+    check(nav.status().focus == "react/1/1/Shield" and saidSince(0, "Imp attacks Shadowheart"),
+        "the prompt opens on its first reaction, its event said: " .. tostring(said[#said]))
+    local mark = #said
+    press("RETURN")
+    check(not saidSince(mark, "Imp attacks"), "choosing a reaction does not say the event again: " .. tostring(said[#said]))
+    press("DOWN")
+    check(nav.status().focus ~= "react/1/1/Shield", "the cursor moved on in the first prompt")
+    canvas.children = { hotbar }; tick(); tick()
+    canvas.children = { hotbar, prompt("Goblin attacks Lae'zel: 12 to hit.") }; tick(); tick()
+    check(nav.status().focus == "react/1/1/Shield" and saidSince(mark, "Goblin attacks"),
+        "the next prompt opens on its first reaction again, not where the last one was left: " .. tostring(nav.status().focus))
+    canvas.children = { hotbar }; tick(); tick()
+    -- Trade: a sale says the mode again, not the gold and the prices.
+    tradeModel.props.Mode = "Trade"; tradeModel.props.TradePartyGold = 120
+    tradeModel.props.TraderInventory = slots({ sword })
+    canvas.children = { hotbar, tradeWidget }; tick(); tick()
+    check(saidSince(mark, "Party gold: 120"), "the trade opens with its gold")
+    mark = #said
+    tradeModel.props.TraderInventory = slots({}); tradeModel.props.TradePartyGold = 90; tick(); tick()
+    check(not saidSince(mark, "Party gold") and not saidSince(mark, "Prices"),
+        "a buy does not say the gold and the prices again: " .. tostring(said[#said]))
+    canvas.children = { hotbar }; tick(); tick()
+    -- Camp: a supply chosen says the rest's name again, not the count in the title.
+    canvas.children = { hotbar, campWidget }; tick(); tick()
+    mark = #said
+    campModel.props.SelectedSuppliesAmount = 20; tick(); tick()
+    check(not saidSince(mark, "Long rest. Supplies chosen"), "a supply chosen does not say the opening again: " .. tostring(said[#said]))
+    canvas.children = {}; tick(); tick()
+    for k, v in pairs(saved) do Host[k] = v end
+end
 
 -- @next-panel
 print(string.format("%d panel graph checks passed", checks))

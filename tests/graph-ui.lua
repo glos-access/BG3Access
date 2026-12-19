@@ -43,8 +43,10 @@ local options = node("ls.LSButton", { Name = "OptionsButton", Content = "Пар�
 local newGame = node("ls.LSButton", { Name = "NewGameButton", Content = "Новая игра", IsEnabled = true })
 local close = node("ls.LSButton", { Name = "CloseButtonBottom", Content = "Закрыть",
     IsEnabled = true, Command = true, CommandParameter = "CloseWidget" })
+-- Close is Escape and no entry; Apply stands for the page's action group.
+local apply = node("ls.LSButton", { Name = "ApplyButton", Content = "Применить", IsEnabled = true, Command = true })
 local main = node("ls.UIWidget", { Name = "MainMenu", IsVisible = true }, { newGame, options })
-local settings = node("ls.UIWidget", { Name = "GameOptions", IsVisible = true, DataContext = widgetModel }, { row, close })
+local settings = node("ls.UIWidget", { Name = "GameOptions", IsVisible = true, DataContext = widgetModel }, { row, apply, close })
 local modal = node("ls.UIWidget", { Name = "MessageBox", IsVisible = true }, {
     node("ls.LSButton", { Name = "Cancel", Content = "Отмена" }) })
 local edit = node("ls.LSTextBox", { IsKeyboardFocused = true })
@@ -338,7 +340,7 @@ local units = node("ls.VMComboBoxSetting", { ListItemType = "ComboBox", OptionTy
     Text = "Единицы", SelectedItem = items[1], ComboItems = items, Enabled = true })
 local combo = node("ls.LSComboBox", { Name = "comboBox", DataContext = units, SelectedIndex = 0 })
 settings.children = { row, node("ListBoxItem", { DataContext = volume }, { slider }),
-    node("ListBoxItem", { DataContext = units }, { combo }), close }
+    node("ListBoxItem", { DataContext = units }, { combo }), apply, close }
 settings.VisualChildrenCount = #settings.children
 step(); step("DOWN")
 check(n.status().focus == "option/Volume", "slider reachable in settings graph")
@@ -355,7 +357,7 @@ check(units.props.SelectedItem == items[2], "choice selection updates real item"
 check(spoken[#spoken]:find("Имперская", 1, true) ~= nil, "choice announces selected item only")
 check(not Host.perform(n.snapshot.context, "option/Units", "adjust", 1, false), "choice edge stays within items")
 step("TAB")
-check(n.status().focus == "button/CloseButtonBottom", "Tab reaches action group")
+check(n.status().focus == "button/ApplyButton", "Tab reaches action group")
 step("TAB", true)
 check(n.status().focus == "option/Units", "Shift Tab restores group position")
 
@@ -507,13 +509,14 @@ widgetModel.props.Options = allOptions
 widgetModel.props.ActiveOptionsID = "VideoOptions"
 settings = node("ls.UIWidget", { ContextName = "VideoOptions", DataContext = widgetModel }, { virtualList, close })
 step()
-check(n.snapshot.optionCount == 97 and n.snapshot.realizedCount == 15 and #n.snapshot.entries == 98,
-    "full collection supplies every row while only fifteen controls exist")
+check(n.snapshot.optionCount == 97 and n.snapshot.realizedCount == 15 and #n.snapshot.entries == 97
+    and n.snapshot.back == "button/CloseButtonBottom",
+    "full collection supplies every row while only fifteen controls exist; Close is Escape, not an entry")
 allOptions[98] = node("ls.VMTickBoxSetting", { ListItemType = "TickBox", OptionType = "HOLD_TO_END_TURN",
     Text = "Controller-only hidden setting", Enabled = true })
 allOptions[99] = node("ls.VMSliderSetting", { ListItemType = "Slider", OptionType = "UIScaling", Text = "Hidden scale" })
 step()
-check(#n.snapshot.entries == 98, "full collection preserves the keyboard XAML's collapsed option rules")
+check(#n.snapshot.entries == 97, "full collection preserves the keyboard XAML's collapsed option rules")
 local virtualSpeech = #spoken
 step("END")
 check(n.status().focus == "option/Virtual97" and requested == allOptions[97], "End requests the real final model item")
@@ -818,6 +821,21 @@ do
     check(not world.settings.listening(), "leaving the Options drops a capture still waiting")
     reader.stop()
     WorldUI = nil
+end
+-- An Options page with tabs and Close alone: Close is still no entry (the tabs are there to
+-- land on), and Escape still presses it.
+do
+    local saved, savedMode = settings, mode
+    widgetModel.props.ActiveOptionsID = "GameOptions"
+    settings = node("ls.UIWidget", { Name = "GameOptions", IsVisible = true, DataContext = widgetModel },
+        { node("ls.LSButton", { Name = "videoButton", Content = "Видео", Command = true }), close })
+    mode = "settings"
+    local s = Host.snapshot()
+    local listed = false
+    for _, e in ipairs(s.entries) do if e.key == "button/CloseButtonBottom" then listed = true end end
+    check(not listed and #s.entries > 0 and s.back == "button/CloseButtonBottom",
+        "a page of tabs alone keeps Close off the list and on Escape")
+    settings, mode = saved, savedMode
 end
 check(#errors == 0, table.concat(errors, "\n"))
 assert(loadfile(root .. "/BG3Access/Mods/BG3Access/ScriptExtender/Lua/BootstrapClient.lua"))

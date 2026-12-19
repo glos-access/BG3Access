@@ -175,6 +175,17 @@ function M.new(ui)
             return add(key, label or clean(ui.label(object)), stop or "actions", binding,
                 inputEnabled and read(object, "IsEnabled") ~= false)
         end
+        -- The page's Close. On the pad it is a prompt, named with its button. On the keyboard
+        -- Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
+        local function close(object)
+            if controller then
+                local row = button("close", object, ui.translate("hff1685e4g3845g4846g99bfg219ae73ce55d", "Close"))
+                if row then row.value = ui.promptValue(object) end
+            elseif not bindings.close then
+                bindings.close = { control = object, enabled = inputEnabled and read(object, "IsEnabled") ~= false }
+            end
+            snapshot.back = "close"
+        end
         if history then
             -- The history's ItemsControl formats BodyText; skip its developer
             -- filename, heading, and button captions. Keep repeated lines.
@@ -198,9 +209,7 @@ function M.new(ui)
             if controller and index > 0 then snapshot.focusKey, snapshot.padBrowse = "history/" .. index, "history" end
             for _, object in ipairs(buttons) do
                 if read(object, "CommandParameter") == "CloseDialogueHistory" then
-                    local row = button("close", object, ui.translate("hff1685e4g3845g4846g99bfg219ae73ce55d", "Close"))
-                    if row and controller then row.value = ui.promptValue(object) end
-                    snapshot.back = "close"
+                    close(object)
                     break
                 end
             end
@@ -219,9 +228,7 @@ function M.new(ui)
             for _, object in ipairs(buttons) do
                 local name = read(object, "Name")
                 if read(object, "CommandParameter") == "CloseWidget" then
-                    local row = button("close", object, ui.translate("hff1685e4g3845g4846g99bfg219ae73ce55d", "Close"))
-                    if row and controller then row.value = ui.promptValue(object) end
-                    snapshot.back = "close"
+                    close(object)
                 elseif name == "PickupBtn" then
                     local row = button("action/pickup", object)
                     if row and controller then row.value = ui.promptValue(object) end
@@ -235,7 +242,20 @@ function M.new(ui)
             -- Only what the game shows: the line is collapsed with subtitles off
             -- (ShowSubtitles, ActiveDialogue.ShowSubtitle), and its speakerName span is
             -- filled only with the DisplaySpeaker option.
-            passive("line", line or title, "line", body)
+            -- With subtitles off the keyboard's row still holds the line, from the model
+            -- (ActiveDialogue.BodyText), for Up to read: the player who hears the voices can
+            -- look a line up without turning subtitles on. It is never said as the line
+            -- arrives, which is what the option switches off (2026-12-18).
+            local unseen
+            if not line and not controller then
+                local spoken = active
+                if read(spoken, "BodyText") == nil then
+                    spoken = read(read(read(read(model, "CurrentPlayer"), "SelectedCharacter"),
+                        "PlayerCharacterProperties"), "ActiveDialogue")
+                end
+                unseen = clean(ui.text(read(spoken, "BodyText")))
+            end
+            local lineRow = passive("line", line or title, "line", body)
             snapshot.passiveSpeech = line and { key = token(active) .. token(line), text = line } or nil
             snapshot.passiveScope = "dialogue/" .. token(root) .. token(active)
             signature[#signature + 1] = token(active) .. token(line)
@@ -288,6 +308,30 @@ function M.new(ui)
                 end
             end
             if controller and not snapshot.focusKey then snapshot.focusKey = "line" end
+            -- On the keyboard the line is the row above the replies, in their stop: Up from the
+            -- first reply reads it again, and no stop holds it alone (2026-12-18). The replies
+            -- keep their own count. With no reply to give it stays the one place the cursor has.
+            -- With no line to hold, the row would be the screen's name alone, a word above the
+            -- replies that says nothing (heard 2026-12-18), and is left out.
+            -- While a line is spoken and no reply is up, the cursor stands on this row and the
+            -- row is said: there it keeps the screen's name, or the line would be announced.
+            if unseen and replyCount > 0 and lineRow then lineRow.label = unseen end
+            if not controller and replyCount > 0 and lineRow and not line and not unseen then
+                for i, row in ipairs(snapshot.entries) do
+                    if row == lineRow then table.remove(snapshot.entries, i) break end
+                end
+                bindings.line, lineRow = nil, nil
+            end
+            if not controller and replyCount > 0 and lineRow then
+                lineRow.stop, lineRow.speechPosition = "replies", false
+                local n = 0
+                for _, row in ipairs(snapshot.entries) do
+                    if row.stop == "replies" and row ~= lineRow then
+                        n = n + 1
+                        row.position = { index = n, count = replyCount }
+                    end
+                end
+            end
             -- During a voiced line there may be no reply to inspect. Let the
             -- game's Space/UISkipDialog binding perform its native skip.
             snapshot.nativeSpace = replyCount == 0
@@ -302,10 +346,17 @@ function M.new(ui)
                 btnStopListening = { "h300e48e5g689dg4133gbf34gd245a53eac06", "Stop Listening" },
                 StopListeningButton_Main = { "h300e48e5g689dg4133gbf34gd245a53eac06", "Stop Listening" },
             }
+            -- On the keyboard Escape opens the game menu, as everywhere: its button is no entry.
+            -- What else can be done (the history, trade, attack) are the rows under the last
+            -- reply, in the replies' stop, which keep their own count (2026-12-18).
+            if not controller then actions.btnMenu = nil end
+            local under = not controller and replyCount > 0
             for _, object in ipairs(buttons) do
                 local name, action = read(object, "Name"), actions[read(object, "Name")]
                 if action then
-                    local row = button("action/" .. name, object, clean(ui.label(object)) or ui.translate(action[1], action[2]))
+                    local row = button("action/" .. name, object, clean(ui.label(object)) or ui.translate(action[1], action[2]),
+                        under and "replies" or nil)
+                    if row and under then row.speechPosition = false end
                     if row and controller then
                         -- Attack is the trade button held (ControllerHoldButtonStyle).
                         row.value = ui.promptValue(object, name == "AttackButton" or nil)
@@ -426,6 +477,27 @@ function M.new(ui)
                     end, 10000, 64)
                 end
             end
+            -- On the keyboard Enter rolls as the check opens, so what could still be added is
+            -- heard first: a sighted player sees Guidance on offer beside the die (2026-12-18).
+            -- Every bonus on offer is named, added or not and in one order, so adding one does
+            -- not change the sentence and it is not said again. One the game greys out (out of
+            -- range) is not on offer.
+            if not controller and waiting and snapshot.passiveSpeech then
+                local offered = {}
+                for _, row in ipairs(snapshot.entries) do
+                    if (row.stop == "available" or row.stop == "added") and row.activate and row.enabled ~= false then
+                        offered[#offered + 1] = row.label
+                    end
+                end
+                if #offered > 0 then
+                    table.sort(offered)
+                    table.insert(offered, 1, snapshot.stopTitles.available)
+                    local line, speech = sentences(offered), snapshot.passiveSpeech
+                    speech.parts[#speech.parts + 1] = line
+                    speech.text = sentences({ speech.text, line })
+                    speech.key = speech.key .. token(line)
+                end
+            end
             local allowed = { AddBonusButton = true, CloseBoostListButton = true,
                 RollAgainButton = true, TryAgainButton = true, ContinueBtn = true, SuccessButtons = true,
                 CloseButton = true, CloseButton_2 = true }
@@ -480,14 +552,38 @@ function M.new(ui)
                 end
             end
             snapshot.initialKey = "check"
+            -- The keyboard's cursor opens where the next press belongs (2026-12-18): on Roll
+            -- Dice while the game waits for the roll, and on Continue once the result is in.
+            -- Roll Dice was in the last stop, four Tabs from where the check opened. The bonuses
+            -- keep their stops: they hold choices of their own.
+            if not controller then
+                if bindings.roll then snapshot.initialKey = "roll" end
+                if ready then
+                    snapshot.landKey = (bindings["action/SuccessButtons"] and "action/SuccessButtons")
+                        or (bindings["action/ContinueBtn"] and "action/ContinueBtn") or nil
+                end
+            end
         end
         if #snapshot.entries == 0 then return nil, "empty dialogue screen" end
         -- A graph stop is one contiguous group. Dice actions are discovered
         -- before and after the modifiers, so group them before building.
         local rank = { line = 1, replies = 2, modifiers = 3, added = 4, available = 5, history = 1, book = 1, actions = 6 }
+        -- The keyboard's check opens on Roll Dice: its buttons come after the check's own lines,
+        -- and the bonuses still to add are the next Tab from them.
+        if roll and not controller then
+            -- The check, its difficulty class and its result are the rows above its buttons: no
+            -- stop holds them alone (2026-12-18). The roll's own modifiers follow them, above Roll
+            -- Dice: they only inform. So the check's lines and modifiers rank as its actions.
+            rank = { actions = 1, available = 2, added = 3 }
+            for _, row in ipairs(snapshot.entries) do
+                if row.stop == "line" then row.stop, row.sub = "actions", 0
+                elseif row.stop == "modifiers" then row.stop, row.sub = "actions", 0.5 end
+            end
+        end
         for i, row in ipairs(snapshot.entries) do row.order = i end
         table.sort(snapshot.entries, function(a, b)
             if a.stop ~= b.stop then return rank[a.stop] < rank[b.stop] end
+            if (a.sub or 1) ~= (b.sub or 1) then return (a.sub or 1) < (b.sub or 1) end
             return a.order < b.order
         end)
         snapshot.context = table.concat(signature)

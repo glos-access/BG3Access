@@ -264,14 +264,17 @@ check(table.concat(order, ",") == "slot/Helmet,slot/Max,slot/MeleeMainHand,slot/
     "slots follow the panel's columns, not the tree's order")
 check(entry(snapshot, "slot/Max").label == tr("haedaccc7gffa0g4a2fg99bcg6703ffbb8ad7") .. ": " .. tr(EMPTY),
     "the light source slot (SlotType Max) is named Light Source")
-check(snapshot.key == "Inventory" and snapshot.title == "Tav", "the keyboard character panel is a graph screen titled by the character")
+check(snapshot.key == "Inventory" and snapshot.title:find("Tav. Level 3. ", 1, true) == 1,
+    "the keyboard character panel is a graph screen titled by the character: " .. tostring(snapshot.title))
 check(entry(snapshot, "tab/InventoryToggleButton").selected and not entry(snapshot, "tab/InventoryToggleButton").activate
     and entry(snapshot, "tab/SpellbookToggleButton").activate
     and entry(snapshot, "tab/InventoryToggleButton").label == tr(EQUIPMENT), "the page buttons are tabs under the game's names")
-check(entry(snapshot, "summary/1").label == "Level 3", "the summary reads the rendered level")
-check(entry(snapshot, "summary/2").label:find("1234", 1, true) and entry(snapshot, "summary/3").label == "Weight: 12.5 of 85",
-    "party gold and the weight bar's rendered values are read")
-check(not entry(snapshot, "summary/4"), "the character sheet column is not read as summary")
+check(snapshot.title:find("1234", 1, true) and snapshot.title:find("Weight: 12.5 of 85", 1, true),
+    "party gold and the weight bar's rendered values are said as the panel opens: " .. tostring(snapshot.title))
+check(snapshot.stopTitles.items:find("1234", 1, true) and snapshot.stopTitles.items:find("Weight: 12.5 of 85", 1, true)
+    and not entry(snapshot, "summary/1"), "and head the items, with no stop of text: " .. tostring(snapshot.stopTitles.items))
+check(snapshot.shortTitle and not snapshot.shortTitle:find("1234", 1, true),
+    "an item moved says the name again, not the gold and the weight: " .. tostring(snapshot.shortTitle))
 check(entry(snapshot, "slot/Helmet").label == tr("h58b71a66g5678g4147g937cg48c99e07c2d5") .. ": " .. tr(EMPTY)
     and not entry(snapshot, "slot/Helmet").secondary, "an empty slot is named by the game and says Empty")
 check(entry(snapshot, "slot/MeleeMainHand").label:find("Longsword", 1, true) and entry(snapshot, "slot/MeleeMainHand").secondary,
@@ -282,7 +285,7 @@ check(entry(snapshot, "item/potion").label == "Potion of Healing, quantity 3" an
 check(entry(snapshot, "item/dagger").reason == "stolen" and not entry(snapshot, "item/2"), "empty cells are skipped")
 check(entry(snapshot, "button/lock").role == "TickBox" and entry(snapshot, "button/lock").value == false,
     "the inventory lock is a checkbox")
-check(snapshot.back == "button/close" and entry(snapshot, "button/close").label == tr(CLOSE), "Escape presses Close")
+check(snapshot.back == "button/close" and not entry(snapshot, "button/close"), "Escape presses Close, which is no entry")
 check(snapshot.initialKey == "item/potion", "focus starts on the first item")
 
 -- The controller panel is not this screen.
@@ -319,7 +322,7 @@ check(last():find("Dagger", 1, true) and last():find("Drink (Tav)", 1, true), "t
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "InventoryMenu" and entry(snapshot, "menu/2").role == "Text"
     and entry(snapshot, "menu/4").enabled == false and snapshot.back == "menu/close",
-    "the menu lists its titles, entries and their availability, and Close")
+    "the menu lists its titles, entries and their availability; Escape closes it")
 check(not owns("BACKSPACE"), "Backspace is not owned inside the menu")
 key(nav, "DOWN"); key(nav, "DOWN")
 check(last():find("Send to: Camp", 1, true), "an indented entry carries its title")
@@ -371,7 +374,8 @@ check(equipmentFocus == "slot/Helmet", "the equipment stop starts on the first s
 check(Host.perform(snapshot.context, "slot/Helmet", "activate"), "Enter on a slot presses it")
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "InventoryAvailable" and snapshot.title == "Melee Main Hand"
-    and entry(snapshot, "available/cap").label == "Leather Cap" and snapshot.back == "available/close",
+    and entry(snapshot, "available/cap").label == "Leather Cap" and snapshot.back == "available/close"
+    and not entry(snapshot, "available/close"),
     "the available equipment is listed under the popup's header; Escape closes it")
 check(Host.perform(snapshot.context, "available/cap", "activate") and activated[#activated].Type == "ls.LSButton",
     "Enter on an available item presses its button")

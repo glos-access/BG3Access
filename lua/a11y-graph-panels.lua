@@ -179,6 +179,14 @@ function M.new(ui)
         for k, v in pairs(extra or {}) do row[k] = v end
         return add(row, { control = object, tooltipControl = object })
     end
+    -- A page's Close on the keyboard is Escape and no entry: a Close to walk past is a second way
+    -- to one press. Its binding stays, for Escape to press. A page holding nothing else keeps it.
+    local function unlist(snapshot, key)
+        if #snapshot.entries < 2 then return end
+        for i, row in ipairs(snapshot.entries) do
+            if row.key == key then table.remove(snapshot.entries, i) return end
+        end
+    end
     -- The controller twin of a page (M.CONTROLLER): the game drives it and the graph follows.
     local function twin(root) return ui.twinClaim(M.CONTROLLER, root) ~= nil end
     -- A twin's prompt is pressed on the pad, never by the graph: its caption and the button.
@@ -248,48 +256,52 @@ function M.new(ui)
         local barter = tostring(read(model, "Mode")) == "Barter"
         local snapshot, add, finish = builder("Trade", ui.translate("Trade", "Trade"))
         local trader = read(model, "Trader")
-        snapshot.stopTitles = { summary = ui.translate("TradeSummary", "Gold"),
-            trader = text(trader and read(trader, "Name")) or ui.translate("TradeTrader", "Trader's goods"),
+        snapshot.stopTitles = { trader = text(trader and read(trader, "Name")) or ui.translate("TradeTrader", "Trader's goods"),
             offer = ui.translate("TradeYourOffer", "Your offer"), traderOffer = ui.translate("TradeTheirOffer", "Trader's offer"),
             actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
-        local function money(key, fmtKey, fallback, value)
+        -- No stop holds text alone (2026-12-18). The mode, the gold and the prices are said as the
+        -- window opens, and each sum of gold sits in the heading of the goods it belongs to, said
+        -- when Tab lands there, so it can be looked up again after a trade. The keyboard had a
+        -- stop of these lines to Tab through; the pad page was built this way from the start.
+        local function money(fmtKey, fallback, value)
             value = number(value)
-            if follow then return value and ui.format(fmtKey, fallback, value) or nil end
-            if value then
-                add({ key = key, label = ui.format(fmtKey, fallback, value), stop = "summary", role = "Text" },
-                    { passive = true, control = root })
-            end
+            return value and ui.format(fmtKey, fallback, value) or nil
         end
         local modeLabel = barter and ui.translate("TradeModeBarter", "Barter mode") or ui.translate("TradeModeTrade", "Trade mode")
         local modifier = number(read(model, "PriceModifierPercentage"))
         local prices = modifier and ui.format("TradePriceModifier", "Prices: %s%%", modifier) or nil
-        local partyGold = money("gold/party", "TradePartyGold", "Party gold: %s", read(model, "TradePartyGold"))
-        local traderGold = money("gold/trader", "TradeTraderGold", "Trader's gold: %s", read(model, "TraderInventoryGold"))
+        local partyGold = money("TradePartyGold", "Party gold: %s", read(model, "TradePartyGold"))
+        local traderGold = money("TradeTraderGold", "Trader's gold: %s", read(model, "TraderInventoryGold"))
         local function heading(stop, line)
             if line then snapshot.stopTitles[stop] = snapshot.stopTitles[stop] .. ", " .. line end
         end
-        if follow then
-            local parts = { modeLabel, partyGold, traderGold, prices }
-            local title = {}
-            for _, part in ipairs(parts) do if part then title[#title + 1] = part end end
-            snapshot.title = table.concat(title, ". ")
-            heading("trader", traderGold)
-        else
-            add({ key = "mode", label = modeLabel, stop = "summary", role = "Text" }, { passive = true, control = root })
-            if prices then
-                add({ key = "prices", label = prices, stop = "summary", role = "Text" }, { passive = true, control = root })
-            end
-        end
+        heading("trader", traderGold)
+        -- The trader's name and gold open the window with the mode, so the goods the cursor
+        -- opens on are known to be the trader's (heard 2026-12-18: what was the player's and
+        -- what the trader's was not clear).
+        -- The pad's page keeps its opening: its cursor opens on the game's own place.
+        snapshot.title = follow and ui.sentences({ modeLabel, partyGold, traderGold, prices })
+            or ui.sentences({ modeLabel, snapshot.stopTitles.trader, partyGold, prices })
+        -- After a buy or a sale only the mode is said again; the new sums are in the headings.
+        if not follow then snapshot.shortTitle = modeLabel end
         -- The price the trade asks (TradePrice, with the trader's modifier) where the game gives it.
+        -- A pile of gold is said by its amount alone: its count is its worth, and "Gold, quantity
+        -- 720, 720 gold" said it twice (heard 2026-12-18). The pile is the game's OBJ_GoldPile
+        -- (LOOT_Gold_A and its kin).
         local function priced(item)
+            if ui.statsId and ui.statsId(item) == "OBJ_GoldPile" then
+                local name = text(read(item, "Name")) or ui.translate("Item", "item")
+                local amount = tonumber(read(item, "Count"))
+                return amount and ui.format("PanelRowState", "%s, %s", name, amount) or name, nil
+            end
             local label, value, description = itemRow(item)
             value = number(read(item, "TradePrice")) or value
             if value then label = ui.format("TradeItemPrice", "%s, %s gold", label, value) end
             return label, description
         end
         if barter then
-            heading("offer", money("gold/offer", "TradeOfferGold", "Your gold offered: %s", read(model, "CharacterOfferGold")))
-            heading("traderOffer", money("gold/traderOffer", "TradeTraderOfferGold", "Trader's gold offered: %s", read(model, "TraderOfferGold")))
+            heading("offer", money("TradeOfferGold", "Your gold offered: %s", read(model, "CharacterOfferGold")))
+            heading("traderOffer", money("TradeTraderOfferGold", "Trader's gold offered: %s", read(model, "TraderOfferGold")))
         end
         if follow then
             local empty = ui.translate("LootEmpty", "Empty")
@@ -371,9 +383,12 @@ function M.new(ui)
             found.context = table.concat({ "Trade_c", tostring(root), tostring(model), tostring(barter) }, ":")
             return found, bindings
         end
-        local function slots(collection, stop, prefix)
-            local n = 0
-            for s, slot in ipairs(list(collection, "Slots")) do
+        -- One inventory, or with several = true a member's several (TradeInventories) as one list.
+        local function slots(collections, stop, prefix, several)
+            local n, s = 0, 0
+            if not several then collections = { collections } end
+            for _, collection in ipairs(collections) do for _, slot in ipairs(list(collection, "Slots")) do
+                s = s + 1
                 local item = read(slot, "Object")
                 if item then
                     n = n + 1
@@ -384,7 +399,7 @@ function M.new(ui)
                     add({ key = key, label = label, stop = stop, activate = true },
                         { run = run(model, command, item), description = description, findTooltip = modelTipFinder(root, slot) })
                 end
-            end
+            end end
             if n == 0 then
                 add({ key = prefix .. "/empty", label = ui.translate("LootEmpty", "Empty"), stop = stop, role = "Text" },
                     { passive = true, control = root })
@@ -395,13 +410,26 @@ function M.new(ui)
             slots(read(model, "CharacterOffer"), "offer", "offer")
             slots(read(model, "TraderOffer"), "traderOffer", "traderOffer")
         end
+        -- The page opens a moment before its model is filled: the price modifier still 0 and the
+        -- trader's goods empty, and the opening said "Party gold: 0. Trader's gold: 0. Prices:
+        -- 0%. Empty" (heard 2026-12-18). It is read once they are there, as the pad's is.
+        if (tonumber(modifier) or 0) == 0 and #list(read(model, "TraderInventory"), "Slots") == 0 then
+            return nil, "trade page not built yet"
+        end
         slots(read(model, "TraderInventory"), "trader", "trader")
+        -- Each member's goods: the page binds the member's OwnerObject for the name and merges
+        -- its TradeInventories for the goods (CharacterSheetTemplates_k, the party list), as the
+        -- pad's page does (Trade_c above). Name and Inventory, read here before, are not on this
+        -- model: every member was "Party", "Empty" (heard 2026-12-18). Kept as a fallback.
         for c, character in ipairs(list(model, "PartyCharacterInventories")) do
-            local name = text(read(character, "Name")) or ui.translate("Party", "Party")
+            local owner = read(character, "OwnerObject")
+            local name = (owner and ui.characterName(owner)) or text(read(character, "Name")) or ui.translate("Party", "Party")
             local stop = "party/" .. c
             snapshot.stopTitles[stop] = name
-            local inventory = read(character, "Inventory") or character
-            slots(inventory, stop, "party/" .. c)
+            heading(stop, partyGold)
+            local inventories = list(character, "TradeInventories")
+            if #inventories > 0 then slots(inventories, stop, "party/" .. c, true)
+            else slots(read(character, "Inventory") or character, stop, "party/" .. c) end
         end
         local found = named(root, TRADE_BUTTONS)
         for _, id in ipairs({ "TradeBarterToggleBtn", "BalanceBtn", "BarterBtn", "TradeButton", "WaresButton", "TradeCloseBtn" }) do
@@ -419,6 +447,7 @@ function M.new(ui)
             end
         end
         snapshot.back = found.TradeCloseBtn and "button/TradeCloseBtn" or nil
+        if snapshot.back and not follow then unlist(snapshot, snapshot.back) end
         snapshot.initialKey = "trader/" .. "empty"
         for _, row in ipairs(snapshot.entries) do
             if row.stop == "trader" then snapshot.initialKey = row.key break end
@@ -447,8 +476,7 @@ function M.new(ui)
         if not model then return nil, "camp model unavailable" end
         local follow = twin(root)
         local snapshot, add, finish = builder("MakeCamp", text(LONG_REST) or ui.translate("LongRest", "Long rest"))
-        snapshot.stopTitles = { summary = text("h3cef439fg92cdg4b5bgb3fdg5fd5db63d33a") or ui.translate("CampSupplies", "Supplies"),
-            supplies = ui.translate("CampSupplyItems", "Supplies to use"),
+        snapshot.stopTitles = { supplies = ui.translate("CampSupplyItems", "Supplies to use"),
             actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
         local chosen = number(read(model, "SelectedSuppliesAmount")) or "0"
         local player = read(model, "CurrentPlayer")
@@ -460,12 +488,14 @@ function M.new(ui)
                 and ui.translate("EnoughForALongRest", "enough for a long rest")
                 or ui.translate("NotEnoughForALongRest", "not enough for a long rest"))
         end
-        if follow then
-            snapshot.title = snapshot.title .. ". " .. total
-            snapshot.stopTitles.supplies = snapshot.stopTitles.supplies .. ", " .. total
-        else
-            add({ key = "supplies", label = total, stop = "summary", role = "Text" }, { passive = true, control = root })
-        end
+        -- How much is chosen is said as the page opens and heads the supplies, on the keyboard as
+        -- on the pad; the keyboard had it as a stop of one line (2026-12-18). There it is also on
+        -- the button that starts the rest, which is where it decides anything.
+        -- A supply chosen or let go says the rest's name again, not the count: that is on the
+        -- supply's own row and on the button.
+        if not follow then snapshot.shortTitle = snapshot.title end
+        snapshot.title = snapshot.title .. ". " .. total
+        snapshot.stopTitles.supplies = snapshot.stopTitles.supplies .. ", " .. total
         local found = named(root, { SuppliesView = true, AutoSelectBtn = true, StartRestBtn = true })
         local realized, cells = {}, {}
         if found.SuppliesView then
@@ -526,11 +556,12 @@ function M.new(ui)
                 { passive = true, control = root })
         end
         control(add, found.AutoSelectBtn, "button/AutoSelectBtn", "actions", AUTO_SELECT)
-        control(add, found.StartRestBtn, "button/StartRestBtn", "actions", LONG_REST)
+        control(add, found.StartRestBtn, "button/StartRestBtn", "actions", LONG_REST, { value = total })
         add({ key = "cancel", label = ui.translate("CampCancel", "Cancel"), stop = "actions", activate = true },
             { run = run(model, "CancelCampCommand") })
         snapshot.back = "cancel"
-        snapshot.initialKey = found.AutoSelectBtn and "button/AutoSelectBtn" or "supplies"
+        unlist(snapshot, snapshot.back)
+        snapshot.initialKey = found.AutoSelectBtn and "button/AutoSelectBtn" or nil
         return finish(tostring(model))
     end
     P.camp = camp
@@ -578,7 +609,11 @@ function M.new(ui)
         end
         local zoneName = found.ZoneName or found.SubRegionName
         local zone = zoneName and words(zoneName)[1]
-        if zone then add({ key = "zone", label = zone, stop = "zone", role = "Text" }, { passive = true, control = zoneName }) end
+        -- On the keyboard the region is said with the map's name as it opens, and so is why the
+        -- party cannot travel; they were a stop of text to Tab through (2026-12-18).
+        local opening = { snapshot.title }
+        if zone and follow then add({ key = "zone", label = zone, stop = "zone", role = "Text" }, { passive = true, control = zoneName })
+        elseif zone then opening[#opening + 1] = zone end
         local count, region, regions = 0, "waypoints", 0
         if found.Waypoints then
             walk(found.Waypoints, function(o)
@@ -608,16 +643,37 @@ function M.new(ui)
         end
         -- On the pad the list is shut until Y opens it: no list is not no waypoints.
         if count == 0 and (found.Waypoints or not follow) then
-            add({ key = "waypoints/none", label = ui.translate("MapNoWaypoints", "No waypoints discovered"), stop = "zone", role = "Text" },
-                { passive = true, control = root })
+            add({ key = "waypoints/none", label = ui.translate("MapNoWaypoints", "No waypoints discovered"),
+                stop = follow and "zone" or "waypoints", role = "Text" }, { passive = true, control = root })
         end
         -- Why the party cannot travel now (in combat, someone too far away, ...).
         local model = read(root, "DataContext")
         local player = model and read(model, "CurrentPlayer")
         local travelError = player and read(player, "TravelError")
-        if travelError ~= nil and tostring(travelError) ~= "None" then
-            add({ key = "travelError", label = ui.translate("MapTravelBlocked", "Fast travel is not possible now"),
-                value = tostring(travelError), stop = "zone", role = "Text" }, { passive = true, control = root })
+        local refused = travelError ~= nil and tostring(travelError) ~= "None" and tostring(travelError) or nil
+        if refused then
+            local blocked = ui.translate("MapTravelBlocked", "Fast travel is not possible now")
+            if follow then
+                add({ key = "travelError", label = blocked, value = refused, stop = "zone", role = "Text" },
+                    { passive = true, control = root })
+            else
+                -- Said as the map opens, and heading the waypoints, where it can be heard again;
+                -- a new reason (the fight over, someone left behind) is said whole (titleScope).
+                local line = blocked .. ": " .. refused
+                opening[#opening + 1] = line
+                for _, row in ipairs(snapshot.entries) do
+                    if row.stop == "waypoints" or tostring(row.stop):find("^region/") then
+                        local heading = snapshot.stopTitles[row.stop]
+                        if not (heading and heading:find(line, 1, true)) then
+                            snapshot.stopTitles[row.stop] = heading and (heading .. ", " .. line) or line
+                        end
+                    end
+                end
+            end
+        end
+        if not follow then
+            snapshot.shortTitle, snapshot.titleScope = snapshot.title, refused
+            snapshot.title = ui.sentences(opening)
         end
         if follow then
             walk(root, function(o)
@@ -628,8 +684,9 @@ function M.new(ui)
             end, 12000, 64)
         elseif control(add, found.CloseButton, "button/CloseButton", "actions", "h6fefa28bg2149g4cacga071gd95b236b2d0b") then
             snapshot.back = "button/CloseButton"
+            unlist(snapshot, snapshot.back)
         end
-        if not follow then return finish(tostring(model)) end
+        if not follow then return finish(tostring(model) .. tostring(refused)) end
         if #snapshot.entries == 0 then return nil, "map opening" end
         local _, bindings = finish(tostring(model))
         -- Opening the waypoints with Y changes rows, not the screen.
@@ -656,7 +713,7 @@ function M.new(ui)
         if not model then return nil, "reward model unavailable" end
         local follow = twin(root)
         local snapshot, add, finish = builder("RewardPanel", text(read(model, "QuestName")) or ui.translate("Reward", "Reward"))
-        snapshot.stopTitles = { quest = ui.translate("RewardQuest", "Quest"), given = ui.translate("RewardGiven", "You receive"),
+        snapshot.stopTitles = { given = ui.translate("RewardGiven", "You receive"),
             choose = ui.translate("RewardChoose", "Choose one"), actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
         local description = text(read(model, "QuestDescription"))
         local receiver = read(model, "ReceiverCharacter")
@@ -679,12 +736,10 @@ function M.new(ui)
             if receiver then
                 snapshot.stopTitles.given = snapshot.stopTitles.given .. ", " .. ui.format("RewardReceiver", "For %s", receiver)
             end
-        else
-            if description then add({ key = "quest", label = description, stop = "quest", role = "Text" }, { passive = true, control = root }) end
-            if receiver then
-                add({ key = "receiver", label = ui.format("RewardReceiver", "For %s", receiver), stop = "quest", role = "Text" },
-                    { passive = true, control = root })
-            end
+        elseif receiver then
+            -- The quest's sentence and the receiver are said as the reward opens (below), and the
+            -- receiver heads what is given, as on the pad; they were a stop of text (2026-12-18).
+            snapshot.stopTitles.given = snapshot.stopTitles.given .. ", " .. ui.format("RewardReceiver", "For %s", receiver)
         end
         for s, slot in ipairs(list(read(model, "MandatoryItems"), "Slots")) do
             local item = read(slot, "Object")
@@ -708,7 +763,8 @@ function M.new(ui)
             end
         end, 4000, 48)
         local chosen
-        for s, option in ipairs(list(model, "OptionalItems")) do
+        local options = list(model, "OptionalItems")
+        for s, option in ipairs(options) do
             local item = read(option, "Object") or option
             local label, _, details = itemRow(item)
             local selected = picked[tostring(item)] == true
@@ -718,7 +774,9 @@ function M.new(ui)
                 add({ key = key, label = label, stop = "choose", selected = selected or nil, role = "TickBox" },
                     { passive = true, container = cells[tostring(item)], model = item, description = details })
             else
-            add({ key = key, label = label, stop = "choose", activate = true, selected = selected or nil, role = "TickBox" },
+            -- Its place is among the choices; the button that takes the reward shares their stop.
+            add({ key = key, label = label, stop = "choose", activate = true, selected = selected or nil, role = "TickBox",
+                position = { index = s, count = #options } },
                 button and { control = button, description = details, findTooltip = tipFinder(button) }
                 or { run = run(model, "ToggleOptionalItemCommand", item), description = details })
             end
@@ -738,7 +796,21 @@ function M.new(ui)
         end
         local found = named(root, { CloseButton = true })
         local accept = found.CloseButton and words(found.CloseButton)[1] or ui.translate("RewardAccept", "Take the reward")
-        add({ key = "accept", label = accept, stop = "actions", activate = true },
+        -- The reward is heard whole as it opens and taken without a Tab (2026-12-18): the quest,
+        -- who receives, what is given; the cursor opens on the first choice, and the button that
+        -- takes the reward is the last row under the choices. With nothing to choose the cursor
+        -- opens on that button. The given items were a stop nothing said on opening; it stays,
+        -- for Space on an item.
+        -- A choice taken or let go says the quest's name again, not the whole reward; each reward
+        -- opens on its first choice, not where the last one was left (openFresh).
+        local given = {}
+        for _, row in ipairs(snapshot.entries) do if row.stop == "given" then given[#given + 1] = row.label end end
+        snapshot.shortTitle, snapshot.openFresh = snapshot.title, true
+        snapshot.title = ui.sentences({ snapshot.title, description,
+            receiver and ui.format("RewardReceiver", "For %s", receiver) or nil,
+            #given > 0 and (ui.translate("RewardGiven", "You receive") .. ": " .. table.concat(given, ", ")) or nil })
+        add({ key = "accept", label = accept, stop = #options > 0 and "choose" or "actions", activate = true,
+            speechPosition = false },
             found.CloseButton and { control = found.CloseButton } or { run = run(model, "GetRewardsAndClose") })
         snapshot.initialKey = chosen or snapshot.initialKey or "accept"
         return finish(tostring(model))
@@ -979,6 +1051,8 @@ function M.new(ui)
                 rows = ui.translate("Choices", "Choices"), actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
             local follow = twin(root)
             local lastText, closeKey, n, chosenKey, sliderKey = nil, nil, 0, nil, nil
+            -- A button that only closes the page, where spec.back names an answer (Cancel).
+            local closeOnly = false
             -- A row that is a tooltip (spec.documents) is a deep card. Its text is under the
             -- card's tooltipContent presenter (DefaultTheme_c.Styles.xaml), deeper than the
             -- reader looks from the row, so the card is read from there, line by line as the
@@ -1141,7 +1215,9 @@ function M.new(ui)
                             row.value = read(o, "IsChecked") == true; row.role = "TickBox"
                         end
                         row = add(row, { control = o, tooltipControl = o, passive = follow or nil })
-                        if id and (id:find("Close", 1, true) or id == spec.back) then closeKey = row.key end
+                        if id and (id:find("Close", 1, true) or id == spec.back) then
+                            closeKey, closeOnly = row.key, id ~= spec.back
+                        end
                     end
                     return true
                 end
@@ -1190,6 +1266,8 @@ function M.new(ui)
                 elseif row.key == closeKey then nextStop = nil
                 else nextStop = row.stop end
             end
+            -- Unlisted only now: the lines before it are kept in the description by the row.
+            if closeOnly and not follow then unlist(snapshot, closeKey); entries = snapshot.entries end
             local region = {}
             for _, row in ipairs(entries) do
                 if row.role == "Text" and row.stop ~= "content" then region[row.stop] = row.key end

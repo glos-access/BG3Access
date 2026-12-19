@@ -1022,7 +1022,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Eigene Markierungen</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Markierung setzen oder entfernen</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Gold</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Waren des Händlers</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Euer Angebot</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Angebot des Händlers</content>
@@ -1083,7 +1082,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Keine Wegpunkte entdeckt</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Schnellreise ist gerade nicht möglich</content>
   <content contentuid="BG3AccessReward" version="1">Belohnung</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Quest</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Ihr erhaltet</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Wählt eines aus</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Für [1]</content>

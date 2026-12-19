@@ -287,7 +287,7 @@ function M.new(host)
         end
         return rows
     end
-    -- The open context menu as its own screen: a title per IsTitle entry, the entries, Close.
+    -- The open context menu as its own screen: a title per IsTitle entry, then the entries.
     local function menuSnapshot(widget, menu, title, ownerKey)
         -- Every menu is new: it opens on its first entry, not where the last menu was left. The
         -- game keeps one menu element for the world's objects, so its id and owner alone named
@@ -307,8 +307,7 @@ function M.new(host)
             snapshot.initialKey = snapshot.initialKey or (not heading and enabled and key) or nil
         end
         if #snapshot.entries == 0 then return nil end
-        snapshot.entries[#snapshot.entries + 1] = { key = "menu/close", label = text(CLOSE) or "Close",
-            stop = "menu", role = "Button", speechRole = false, enabled = true, activate = true }
+        -- Escape closes the menu; it has no Close entry of its own.
         bindings["menu/close"] = { inventory = true, menuClose = menu }
         snapshot.back = "menu/close"
         snapshot.initialKey = snapshot.initialKey or snapshot.entries[1].key
@@ -1177,9 +1176,8 @@ function M.new(host)
                         stop = "available", role = "Text", speechRole = false, enabled = true }
                     availableBindings["available/empty"] = { inventory = true, passive = true, control = popup.root }
                 end
+                -- Escape presses the popup's Close; it is no entry in the list.
                 if popup.close then
-                    available.entries[#available.entries + 1] = { key = "available/close", label = text(CLOSE) or "Close",
-                        stop = "available", role = "Button", speechRole = false, enabled = true, activate = true }
                     availableBindings["available/close"] = { inventory = true, control = popup.close }
                     available.back = "available/close"
                 end
@@ -1196,9 +1194,14 @@ function M.new(host)
                 summary[#summary + 1] = host.format("InventoryWeight", "Weight: %s of %s",
                     texts.currentWeightText, texts.maxWeightText)
             end
-            for i, line in ipairs(summary) do
-                add({ key = "summary/" .. i, label = line, stop = "summary", role = "Text" },
-                    { passive = true, control = root })
+            -- Said with the character's name as the panel opens, and heading the items, where the
+            -- gold and the weight can be looked up again; they were a stop of text (2026-12-18).
+            if #summary > 0 then
+                local lines = table.concat(summary, ", ")
+                -- An item moved or equipped says the name again, not the gold and weight.
+                snapshot.shortTitle = snapshot.title
+                snapshot.title = snapshot.title .. ". " .. table.concat(summary, ". ")
+                snapshot.stopTitles.items = (snapshot.stopTitles.items and (snapshot.stopTitles.items .. ", ") or "") .. lines
             end
 
             for _, row in ipairs(slots) do row.slotType = enum(read(row.slot, "SlotType")) or "?" end
@@ -1452,9 +1455,9 @@ function M.new(host)
                 "This page cannot be used from the keyboard yet"), stop = "page", role = "Text" },
                 { passive = true, control = root })
         end
+        -- Close: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
         if buttons.CloseButton then
-            snapshot.back = add({ key = "button/close", label = text(CLOSE) or "Close", stop = "actions",
-                activate = true }, { control = buttons.CloseButton })
+            snapshot.back, bindings["button/close"] = "button/close", { inventory = true, control = buttons.CloseButton }
         end
         if #snapshot.entries == 0 then return nil, "character panel opening" end
         -- The graph takes each Tab stop as one run and refuses a stop met again (as on the

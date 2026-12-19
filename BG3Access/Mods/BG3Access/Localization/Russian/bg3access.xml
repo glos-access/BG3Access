@@ -1022,7 +1022,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Свои метки</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Поставить или убрать метку</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Золото</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Товары торговца</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Ваше предложение</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Предложение торговца</content>
@@ -1083,7 +1082,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Точки перемещения не найдены</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Быстрое перемещение сейчас невозможно</content>
   <content contentuid="BG3AccessReward" version="1">Награда</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Задание</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Вы получаете</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Выберите одно</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Для: [1]</content>

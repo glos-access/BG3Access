@@ -96,8 +96,10 @@ check(#spoken == count, "an unchanged tutorial stays quiet")
 local keys = {}
 for _, k in ipairs(published.keys) do keys[k] = true end
 check(not keys.ESCAPE, "Escape not claimed")
-key(nav, "TAB")
-check(last():find("Previous page", 1, true), "Tab moves to the tutorial buttons")
+check(snapshot.initialKey == "button/TutorialFinishButton" and nav.status().focus == "button/TutorialFinishButton",
+    "the cursor opens on the button that goes on")
+key(nav, "HOME")
+check(last():find("Press Space to end your turn.", 1, true), "the text is the row above the buttons, in the same stop: " .. last())
 key(nav, "END")
 check(last():find("Continue", 1, true), "End reaches the finish button")
 key(nav, "RETURN")
@@ -119,7 +121,10 @@ local popup = node("ls.UIWidget", { Name = "TutorialPopup", ContextName = "Tutor
 canvas.children = { hotbar, notification, popup }
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "TutorialPopup" and snapshot.title == "Jumping", "popup recognized")
-check(snapshot.back and entry(snapshot, snapshot.back).label == "Close", "Escape maps to Close")
+check(entry(snapshot, "text").stop == "text" and entry(snapshot, "button/journal").stop == "text",
+    "the popup is one stop too: its text is the row above its buttons")
+check(snapshot.back and not entry(snapshot, snapshot.back) and entry(snapshot, "button/journal"),
+    "Escape maps to Close, which is no entry; Open in Journal stays")
 check(Host.perform(snapshot.context, snapshot.back, "activate") and activated[#activated] == close, "Close activates")
 
 -- Notifications are spoken when they appear, and again only after they went away.

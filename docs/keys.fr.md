@@ -126,18 +126,20 @@ Les répliques sont lues comme le jeu les affiche. Les nouvelles réponses ne so
 d'elles-mêmes : appuyez sur une flèche.
 
 - Flèches haut et bas : réponse suivante ou précédente. La première flèche après de nouvelles
-  réponses lit la première.
-- Tab et Maj+Tab : passer des réponses à la réplique en cours, aux bonus et aux actions
-  (l'historique du dialogue est dans les actions).
+  réponses lit la première. Flèche haut depuis la première réponse relit la réplique en cours ;
+  sous la dernière réponse se trouvent l'historique du dialogue et, quand le jeu les propose,
+  le commerce et l'attaque.
 - Origine et Fin : première ou dernière entrée.
 - Entrée : choisir la réponse ou appuyer sur l'action.
 - Espace : détails de l'entrée en cours ; Échap les ferme.
 - Espace sur la réplique elle-même, quand il n'y a pas de réponses : passer la réplique, comme
   dans le jeu.
 
-Écran de jet de dés : le test et son degré de difficulté sont lus en premier. Utilisez ensuite
-les mêmes touches pour les modificateurs, les bonus que vous pouvez ajouter (chacun dit qui le
-donne), Lancer les dés et Continuer. Entrée sur un bonus l'ajoute ou le retire.
+Écran de jet de dés : le test, son degré de difficulté et les bonus proposés sont lus à
+l'ouverture, et le curseur est sur Lancer les dés : Entrée lance. Une fois le résultat connu, le
+curseur passe sur Continuer. Flèche haut depuis Lancer les dés relit le test et les
+modificateurs du jet ; Tab mène aux bonus que vous pouvez ajouter (chacun dit qui le donne), et
+Entrée sur un bonus l'ajoute ou le retire.
 
 ## Inventaire, butin et commerce
 

@@ -105,6 +105,7 @@ local fourth, fourthModel = reply(3, "Continue.")
 answerList.children = { fourth, hidden, blank, first }
 local historyButton = button("btnHistory", "Dialogue History")
 widget.children[#widget.children + 1] = historyButton
+widget.children[#widget.children + 1] = button("btnMenu", "Game menu")
 local hotbar = node("ls.UIWidget", { Name = "HotBar" }, { button("unrelated", "Attack") })
 canvas.children = { hotbar, widget }
 local snapshot = assert(Host.snapshot())
@@ -121,6 +122,13 @@ check(entry(snapshot, "reply/0").label == "[GITHYANKI] Who are you?", "visible r
 check(entry(snapshot, "reply/3").label == "Continue.", "Continue is a legitimate reply")
 check(not entry(snapshot, "reply/1") and not entry(snapshot, "reply/2"), "hidden and unreadable replies filtered without shifting identity")
 check(snapshot.entries[2].key == "reply/0" and snapshot.entries[3].key == "reply/3", "actual AnswerIdx orders replies")
+check(entry(snapshot, "line").stop == "replies" and snapshot.entries[1].key == "line" and entry(snapshot, "reply/3").position.index == 2
+    and entry(snapshot, "reply/3").position.count == 2 and snapshot.initialKey == "reply/0",
+    "the line is the row above the replies, in their stop, and is not counted among them")
+check(entry(snapshot, "action/btnHistory").stop == "replies" and snapshot.entries[#snapshot.entries].key == "action/btnHistory"
+    and entry(snapshot, "action/btnHistory").speechPosition == false,
+    "the history is the row under the last reply, not counted among the replies")
+check(not entry(snapshot, "action/btnMenu"), "the game menu is on Escape and is no entry on the keyboard")
 check(not contains(entry(snapshot, "line").label, "internal") and not contains(entry(snapshot, "line").label, "old reply"), "debug and selected-answer echo excluded")
 check(Host.perform(snapshot.context, "reply/3", "focus") and highlighted == fourthModel, "focus highlights the real reply")
 check(chosen == nil and selections == 0, "browsing does not commit or select a reply")
@@ -184,7 +192,7 @@ history.children = { text("DeveloperFile", "DialogFileName"),
     node("TextBlock", { Text = "Lae'zel: Previous line.", DataContext = historyLine }), close }
 canvas.children = { widget, history }; tick(nav)
 snapshot = assert(Host.snapshot())
-check(snapshot.key == "DialogueHistory" and #snapshot.entries == 3, "history takes priority and preserves repeated visible lines")
+check(snapshot.key == "DialogueHistory" and #snapshot.entries == 2, "history takes priority and preserves repeated visible lines; Close is Escape, not an entry")
 check(snapshot.back == "close" and contains(spoken[#spoken].text, "Previous line"), "history announces its first entry")
 key(nav, "ESCAPE"); tick(nav); tick(nav); tick(nav); tick(nav)
 check(nav.status().screen == "Dialogue" and #spoken == beforeHistory + 1, "closing history restores dialogue without repeating subtitle: screen=" .. tostring(nav.status().screen) .. " delta=" .. (#spoken - beforeHistory) .. " errors=" .. table.concat(errors, "; "))
@@ -221,9 +229,14 @@ check(Host.perform(snapshot.context, "action/AddBonusButton", "activate") and ac
 check(Host.perform(snapshot.context, "roll", "activate") and actions[#actions] == die, "roll invokes die's native mouse handler")
 tick(nav)
 check(not entry(Host.snapshot(), "roll") and not entry(Host.snapshot(), "result"), "animation cannot start another roll or reveal outcome")
+roll.children[#roll.children + 1] = button("ContinueBtn", "Continue")
 rollModel.props.RollState = "ResultReady"; tick(nav)
 snapshot = assert(Host.snapshot())
-check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken].text, "Rolled 1"), "result announced when presentation is ready")
+check(snapshot.landKey == "action/ContinueBtn" and nav.status().focus == "action/ContinueBtn",
+    "with the result in, the cursor lands on Continue: " .. tostring(nav.status().focus))
+check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken - 1].text, "Rolled 1"), "result announced when presentation is ready")
+check(contains(spoken[#spoken].text, "Continue") and not spoken[#spoken].interrupt,
+    "and the cursor's landing on Continue is said after it, not over it: " .. tostring(spoken[#spoken].text))
 local beforeFinished = #spoken
 rollModel.props.RollState = "Finished"; tick(nav)
 check(#spoken == beforeFinished, "Finished does not repeat an already announced result")
@@ -257,16 +270,25 @@ snapshot = assert(Host.snapshot())
 local function rowWith(s, word)
     for _, row in ipairs(s.entries) do if contains(row.label, word) then return row end end
 end
-check(rowWith(snapshot, "Wisdom").stop == "modifiers" and not rowWith(snapshot, "Wisdom").activate,
-    "the roll's own modifier is its own group, only to read")
+check(rowWith(snapshot, "Wisdom").stop == "actions" and not rowWith(snapshot, "Wisdom").activate,
+    "the roll's own modifier is a row above Roll Dice, only to read")
+do
+    local at = {}
+    for i, row in ipairs(snapshot.entries) do at[row.key] = i end
+    check(at.target < at["modifier/1"] and at["modifier/1"] < at.roll,
+        "the modifier stands between the difficulty class and Roll Dice")
+end
 check(rowWith(snapshot, "Guidance").stop == "available" and rowWith(snapshot, "Guidance").label == "Guidance. +1d4, from Shadowheart",
     "an available bonus says who gives it: " .. tostring(rowWith(snapshot, "Guidance").label))
 check(contains(rowWith(snapshot, "Bless").label, "from Astarion"), "else the party member whose list it is in")
 check(snapshot.stopTitles.available == "Available bonuses" and snapshot.stopTitles.added == "Added bonuses"
     and snapshot.stopTitles.modifiers == "Modifiers", "each group is named")
-key(nav, "TAB"); key(nav, "TAB")
+check(nav.status().focus == "roll", "the check opens on Roll Dice: " .. tostring(nav.status().focus))
+check(contains(snapshot.passiveSpeech.text, "Difficulty class 12. Available bonuses. ") and contains(snapshot.passiveSpeech.text, "Guidance")
+    and contains(snapshot.passiveSpeech.text, "Bless"), "the bonuses still to add are heard before the roll: " .. snapshot.passiveSpeech.text)
+key(nav, "TAB")
 check(contains(spoken[#spoken].text, "Available bonuses") and contains(spoken[#spoken].text, "Guidance"),
-    "the keyboard reaches the available bonuses: " .. spoken[#spoken].text)
+    "one Tab from Roll Dice reaches the available bonuses: " .. spoken[#spoken].text)
 key(nav, "RETURN"); tick(nav)
 snapshot = assert(Host.snapshot())
 check(rowWith(snapshot, "Guidance").stop == "added" and rowWith(snapshot, "Bless").stop == "available",
@@ -320,7 +342,14 @@ Lang = nil; Ext.Loca.GetTranslatedString = function(handle) return handle end
 canvas.children = { widget }
 body.props.IsVisible = false
 snapshot = assert(Host.snapshot())
-check(not snapshot.passiveSpeech and entry(snapshot, "line").label == "Dialogue", "hidden subtitle is not spoken")
+check(not snapshot.passiveSpeech and not entry(snapshot, "line") and snapshot.entries[1].key == "reply/0",
+    "a hidden subtitle is not spoken, and no row of the screen's name alone stands above the replies")
+active.props.BodyText = "We must reach the helm."
+snapshot = assert(Host.snapshot())
+check(not snapshot.passiveSpeech and entry(snapshot, "line").label == "We must reach the helm."
+    and snapshot.entries[1].key == "line" and snapshot.initialKey == "reply/0",
+    "with subtitles off the row above the replies still holds the line, to read, and it is not said as it arrives")
+active.props.BodyText = nil
 body.props.IsVisible = true
 widget.children[#widget.children + 1] = node("TextBox", { IsKeyboardFocused = true })
 check(Host.snapshot() == nil, "native text editing keeps input")

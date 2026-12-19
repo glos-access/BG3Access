@@ -231,7 +231,7 @@ check(entry(snapshot, "detail/1").label == tr("h2888ba60g6f1bg4cdeg868dgf6376812
 check(entry(snapshot, "button/chkHideCompleted").role == "TickBox" and entry(snapshot, "button/chkHideCompleted").value == false,
     "Hide Completed is a checkbox with its state")
 check(entry(snapshot, "button/ShowOnMap") and snapshot.back == "button/Close"
-    and entry(snapshot, "button/Close").label == tr("h6fefa28bg2149g4cacga071gd95b236b2d0b"), "Show on Map and Close are actions; Escape closes")
+    and not entry(snapshot, "button/Close"), "Show on Map is an action; Escape closes, and Close is no entry")
 check(snapshot.initialKey == mainKey, "without a selection focus starts on the first category")
 local page = Host.tooltip(snapshot.context, cureKey)
 local described = {}

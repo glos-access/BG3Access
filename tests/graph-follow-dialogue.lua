@@ -237,7 +237,8 @@ check(not snapshot.follow and snapshot.key == "Book" and snapshot.initialKey == 
     "the keyboard book opens on its first paragraph and Escape closes it")
 local closes = 0
 for _, row in ipairs(snapshot.entries) do if row.key == "close" then closes = closes + 1 end end
-check(closes == 1, "the book's two close buttons are one Close")
+check(closes == 0 and Host.perform(snapshot.context, "close", "activate"),
+    "the book's two close buttons are one Escape, and no entry on the keyboard")
 spoken = {}
 Nav.stop(); Nav.start(); tick()
 check(has(last(), "And we row!"), "the keyboard book is read, not left unbuilt (2026-12-08): " .. last())

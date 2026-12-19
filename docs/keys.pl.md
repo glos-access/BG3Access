@@ -115,17 +115,18 @@ Kwestie są czytane tak, jak pokazuje je gra. Nowe odpowiedzi nie są czytane sa
 strzałkę.
 
 - Strzałki w górę i w dół: następna lub poprzednia odpowiedź. Pierwsza strzałka po nowych
-  odpowiedziach czyta pierwszą z nich.
-- Tab i Shift+Tab: przejście między odpowiedziami, bieżącą kwestią, premiami i działaniami
-  (Historia dialogów jest wśród działań).
+  odpowiedziach czyta pierwszą z nich. Strzałka w górę z pierwszej odpowiedzi czyta ponownie
+  bieżącą kwestię; pod ostatnią odpowiedzią są Historia dialogów oraz, gdy gra je oferuje,
+  handel i atak.
 - Home i End: pierwsza lub ostatnia pozycja.
 - Enter: wybór odpowiedzi albo naciśnięcie działania.
 - Spacja: szczegóły bieżącej pozycji; Escape je zamyka.
 - Spacja na samej kwestii, gdy nie ma odpowiedzi: pominięcie kwestii, tak jak w grze.
 
-Ekran rzutu kością: najpierw czytany jest test i jego Stopień Trudności. Potem tymi samymi
-klawiszami przechodzisz po modyfikatorach, premiach, które możesz dodać (każda mówi, kto ją
-daje), przycisku rzutu i Kontynuuj. Enter na premii dodaje ją albo usuwa.
+Ekran rzutu kością: test, jego Stopień Trudności i dostępne premie są czytane przy otwarciu,
+a kursor stoi na przycisku rzutu: Enter rzuca. Gdy wynik jest gotowy, kursor przechodzi na
+Kontynuuj. Strzałka w górę z przycisku rzutu czyta test i modyfikatory rzutu; Tab prowadzi do
+premii, które możesz dodać (każda mówi, kto ją daje), a Enter na premii dodaje ją albo usuwa.
 
 ## Ekwipunek, łupy i handel
 

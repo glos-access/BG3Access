@@ -250,6 +250,8 @@ function M.new(host, K, T, P)
         releasePad()
         if n.snapshot then
             n.lastScreen = { key = n.snapshot.key, follow = n.snapshot.follow == true, focus = n.lastKey, at = host.time() }
+            -- A prompt opens where its next press belongs each time it comes up (openFresh).
+            if n.snapshot.openFresh then n.states[n.snapshot.key], n.stateContexts[n.snapshot.key] = nil, nil end
         end
         n.active, n.snapshot, n.graph, n.lastKey, n.lastText = false, nil, nil, nil, nil
         n.waitingFocus = nil
@@ -293,6 +295,12 @@ function M.new(host, K, T, P)
     local function attach(snapshot)
         groupStops(snapshot)
         local changed = not n.snapshot or n.snapshot.context ~= snapshot.context
+        -- The screen that was up: the same one changed under the player's own press, or another.
+        local previous = n.snapshot
+        local landed = false
+        if changed and previous and previous.key ~= snapshot.key and previous.openFresh then
+            n.states[previous.key], n.stateContexts[previous.key] = nil, nil
+        end
         local fresh = changed and not n.states[snapshot.key]
         -- The same screen rebuilt in place (one roll with a bonus added): the cursor is kept.
         local rebuilt = changed and n.snapshot ~= nil and snapshot.rebuildScope ~= nil
@@ -356,6 +364,7 @@ function M.new(host, K, T, P)
             if snapshot.landKey and snapshot.landKey ~= n.landedKey and entryFor(snapshot.landKey) then
                 n.graph:focus(snapshot.landKey)
                 n.landedKey = snapshot.landKey
+                landed = true
             elseif not snapshot.landKey then n.landedKey = nil end
         end
         n.active = true
@@ -405,6 +414,13 @@ function M.new(host, K, T, P)
             trace("attach screen=" .. snapshot.key .. " focus=" .. key .. " stops=" .. table.concat(stopOrder, ",") .. " entries=" .. #snapshot.entries
                 .. " options=" .. tostring(snapshot.optionCount) .. " realized=" .. tostring(snapshot.realizedCount))
             local title = snapshot.title or (snapshot.settings and host.translate("h19d0ff4bgd4d3g4d93gbcdaga7e6a1b1f125", "Options") or host.translate("h7c03e707g0f8cg4bf2g8772g315774fc4fa4", "Main menu"))
+            -- What only informs is said as the screen opens (its title), not again each time the
+            -- same screen changes under the player's own press: a trade's gold and prices after
+            -- every buy, a reaction's event after choosing one. shortTitle stands in then; a
+            -- new titleScope (another event, another reason the map refuses travel) is said whole.
+            local again = previous ~= nil and previous.key == snapshot.key and n.titleScope == snapshot.titleScope
+            if snapshot.shortTitle and again then title = snapshot.shortTitle end
+            n.titleScope = snapshot.titleScope
             if swap then
                 trace("twin screen=" .. snapshot.key .. " follow=" .. tostring(snapshot.follow == true)
                     .. " focus=" .. key .. " was=" .. tostring(before.focus))
@@ -420,7 +436,9 @@ function M.new(host, K, T, P)
                 -- from available to added. A row that vanished under the keyboard cursor (Roll
                 -- Dice, once pressed) leaves the graph's guess unsaid.
                 local now, was = entryFor(key), oldEntry and oldEntry.key
-                local moved = snapshot.follow and snapshot.focusKey ~= nil and key ~= was
+                -- On the keyboard the screen itself can move the cursor (landKey: Continue once
+                -- the roll's result is in), and the new place is said as the pad's is.
+                local moved = (snapshot.follow and snapshot.focusKey ~= nil or landed) and key ~= was
                 local regrouped = key == was and now
                     and (oldEntry.stop ~= now.stop or oldEntry.label ~= now.label)
                 -- A row that changed group away from the cursor is said with its new group: the

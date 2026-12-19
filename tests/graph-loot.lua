@@ -160,10 +160,12 @@ local pickPage = node("ls.UIWidget", { Name = "Pickpocket", ContextName = "Pickp
     { node("ListBox", { Name = "inventoryListBox" }), steal, close })
 canvas.children = { hotbar, pickPage }
 snapshot = assert(Host.snapshot())
-check(snapshot.key == "Pickpocket" and snapshot.title == "Mattis" and entry(snapshot, "item/r-1").label == "Ring",
-    "the keyboard pickpocket page is the container reader's, titled by the victim")
-check(entry(snapshot, "difficulty").label == "Difficulty: 15" and snapshot.back == "button/CloseBtn",
+check(snapshot.key == "Pickpocket" and snapshot.title == "Mattis. Difficulty: 15" and entry(snapshot, "item/r-1").label == "Ring",
+    "the keyboard pickpocket page is the container reader's, titled by the victim and the difficulty: " .. tostring(snapshot.title))
+check(not entry(snapshot, "difficulty") and snapshot.stopTitles.items == "Mattis, Difficulty: 15" and snapshot.back == "button/CloseBtn"
+    and not entry(snapshot, "button/CloseBtn"),
     "it says the difficulty, and Escape closes it")
+check(snapshot.shortTitle == "Mattis", "a theft says the victim's name again, not the difficulty: " .. tostring(snapshot.shortTitle))
 local before = #executed
 check(Host.perform(snapshot.context, "item/r-1", "activate") and executed[before + 1].name == "steal"
     and executed[before + 1].parameter == ringSlot, "Enter takes the item, the slot passed as a double click passes it")

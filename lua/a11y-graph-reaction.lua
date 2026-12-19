@@ -14,6 +14,12 @@
 --     ShortPanelReactWaiting  another player is choosing
 -- Every choice is the game's own control: Enter presses it, nothing is decided for the
 -- player, and Escape is left to the game.
+-- On the keyboard the prompt is one stop, heard whole as it opens (2026-12-18): what happens
+-- and to whom, then "Choose a reaction", then the first reaction, where the cursor opens.
+-- Confirm and Do not react sit under the reactions, so no Tab lies between choosing and
+-- confirming. The event's sentence was a stop of its own that nothing said on opening, in a
+-- fight, where it is the first thing a player needs. The cursor does not open on Confirm:
+-- nothing is chosen yet.
 --
 -- ReactionDecisionPopup_c.xaml, the pad's twin, shares the ContextName and the view models but
 -- not the names, and the graph follows it (the game moves the focus and presses):
@@ -103,6 +109,11 @@ function M.new(ui)
                 .. (pad and "" or token(row.value) .. token(row.enabled))
         end
         local events, title = 0, nil
+        -- The keyboard's one stop, and the event's lines for its opening words. There a line or a
+        -- button has no place of its own: only the reactions are counted, among themselves.
+        local eventStop, actionStop = pad and "event" or "choices", pad and "actions" or "choices"
+        local counted = pad
+        local told = {}
         walk(popup, function(event)
             if read(event, "Name") ~= layout.event then return end
             events = events + 1
@@ -118,8 +129,8 @@ function M.new(ui)
                 if layout.spell and id == layout.spell then
                     local name = table.concat(words(o), ", ")
                     if name ~= "" then
-                        add({ key = "event/" .. events .. "/spell", label = name, stop = "event" },
-                            { passive = true, control = o, tooltipControl = o })
+                        add({ key = "event/" .. events .. "/spell", label = name, stop = eventStop,
+                            speechPosition = counted }, { passive = true, control = o, tooltipControl = o })
                     end
                     return true
                 end
@@ -129,8 +140,9 @@ function M.new(ui)
                         if id == layout.cta then title = title or s
                         else
                             lines = lines + 1
-                            add({ key = "event/" .. events .. "/" .. lines, label = s, stop = "event", role = "Text" },
-                                { passive = true, control = o })
+                            told[#told + 1] = s
+                            add({ key = "event/" .. events .. "/" .. lines, label = s, stop = eventStop, role = "Text",
+                                speechPosition = counted }, { passive = true, control = o })
                         end
                     end
                     return true
@@ -181,19 +193,37 @@ function M.new(ui)
                 -- A pad prompt is captioned by its Tag and pressed by the game: say its button.
                 local label = pad and (text(read(o, "Tag")) or text(BUTTONS[id])) or words(o)[1] or text(BUTTONS[id])
                 if label then
-                    add({ key = "button/" .. id, label = label, stop = "actions", activate = not pad,
-                        value = pad and ui.promptValue(o) or nil,
+                    add({ key = "button/" .. id, label = label, stop = actionStop, activate = not pad,
+                        value = pad and ui.promptValue(o) or nil, speechPosition = counted,
                         enabled = read(o, "IsEnabled") ~= false }, { control = o })
                 end
                 return true
             end
             if id == layout.waiting then
                 local s = words(o)[1]
-                if s then add({ key = "waiting", label = s, stop = "event", role = "Text" }, { passive = true, control = o }) end
+                if s then
+                    add({ key = "waiting", label = s, stop = eventStop, role = "Text", speechPosition = counted },
+                        { passive = true, control = o })
+                end
                 return true
             end
         end, 12000, 64)
         snapshot.title = title or text(CHOOSE) or ui.translate("CombatReaction", "reaction")
+        if not pad then
+            -- Said whole as the prompt opens; choosing a reaction (which wakes Confirm) says only
+            -- the call to choose again, and another event is said whole. Each prompt opens on its
+            -- first reaction, not where the last one was left (openFresh).
+            snapshot.shortTitle, snapshot.titleScope = snapshot.title, table.concat(told, "|")
+            snapshot.openFresh = true
+            told[#told + 1] = snapshot.title
+            snapshot.title = ui.sentences(told)
+            -- A reaction's place is among the reactions, not among the lines and buttons around it.
+            local reactions = {}
+            for _, row in ipairs(snapshot.entries) do
+                if row.key:sub(1, 6) == "react/" then reactions[#reactions + 1] = row end
+            end
+            for i, row in ipairs(reactions) do row.position = { index = i, count = #reactions } end
+        end
         snapshot.initialKey = snapshot.initialKey or (bindings["button/DoNotReactButton"] and "button/DoNotReactButton")
             or (bindings["button/SkipReactionsBtn"] and "button/SkipReactionsBtn")
             or (snapshot.entries[1] and snapshot.entries[1].key)

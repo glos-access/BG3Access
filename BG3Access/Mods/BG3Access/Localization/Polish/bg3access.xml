@@ -1022,7 +1022,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Własne znaczniki</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Postaw lub usuń znacznik</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Złoto</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Towary handlarza</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Twoja oferta</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Oferta handlarza</content>
@@ -1083,7 +1082,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Nie odkryto punktów orientacyjnych</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Szybka podróż nie jest teraz możliwa</content>
   <content contentuid="BG3AccessReward" version="1">Nagroda</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Zadanie</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Otrzymujesz</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Wybierz jedną</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">Dla: [1]</content>

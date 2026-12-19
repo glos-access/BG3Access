@@ -48,7 +48,7 @@ function M.new(host)
             .. ":" .. tostring(model) .. ":" .. phase, entries = {}, title = host.translate("h46616d84g0ebag4586g9230gca30c54e7596", "Difficulty") }
         local bindings, buttons, prose, rows, order, byModel = {}, {}, {}, {}, {}, {}
         local checkboxParents, proseSeen = {}, {}
-        local unsupported, list, presetList, field
+        local unsupported, list, presetList, field, accept
         local modRows = {}
         local function add(entry, binding)
             if bindings[entry.key] then error("Duplicate new game control: " .. entry.key) end
@@ -154,6 +154,8 @@ function M.new(host)
                             stop = "actions", enabled = read(object, "IsEnabled") ~= false, activate = not controller },
                             binding = { control = object } }
                         local event = tostring(read(object, "BoundEvent") or "")
+                        -- The answer the game's own Enter gives (UIAccept): where a question opens.
+                        if dialog and not toggle and event == "UIAccept" then accept = accept or key end
                         if not toggle and (read(object, "CommandParameter") == "CloseWidget" or id == "CancelBtn"
                             or (dialog and id == "CancelButton")
                             or event == "UICancel" or event == "ToggleInGameMenu") then snapshot.back = key end
@@ -182,10 +184,36 @@ function M.new(host)
             snapshot.key = snapshot.key .. "/" .. snapshot.title
             local baseContext = snapshot.context .. "/" .. snapshot.title
             snapshot.context = baseContext
+            -- A question is heard whole and answered with one key (2026-12-18). The keyboard
+            -- MessageBox says all its text when it opens and opens on the answer the game's own
+            -- Enter gives, so Enter confirms and Escape declines, with no Tab between hearing and
+            -- answering. Its lines sit above the answers in the one stop, for Up to read again.
+            -- It once opened on its first line alone, the question itself often a line further
+            -- down and the answers a Tab away. A box with a text field opens in the field, as
+            -- before; the other dialogs here (the difficulty's explanation) are read line by line.
+            local question = not controller and name == "MessageBox" and not field
+            if question then
+                local whole = {}
+                for i, item in ipairs(prose) do whole[i] = item.value end
+                snapshot.title = host.sentences(whole)
+            end
             for i, item in ipairs(prose) do
-                add({ key = "text/" .. i, label = item.value, stop = "information" },
-                    { passive = true, control = item.control })
+                add({ key = "text/" .. i, label = item.value, stop = question and "actions" or "information",
+                    speechPosition = not question }, { passive = true, control = item.control })
                 snapshot.context = snapshot.context .. "/" .. item.value
+            end
+            if question then
+                for _, button in ipairs(buttons) do
+                    button.entry.speechPosition = false
+                    if button.entry.enabled and button.entry.role == "Button" then
+                        snapshot.initialKey = snapshot.initialKey or button.entry.key
+                    end
+                end
+                for _, button in ipairs(buttons) do
+                    if button.entry.key == accept and button.entry.enabled then snapshot.initialKey = accept end
+                end
+                -- No answer to give yet (all greyed out): it opens on its first line.
+                snapshot.initialKey = snapshot.initialKey or "text/1"
             end
             if field then
                 add({ key = "field", label = host.translate("TextField", "text field"), value = field.value,
@@ -280,8 +308,11 @@ function M.new(host)
                     { control = presetList, description = description })
             end
             if description and not controller then
-                add({ key = "preset/description", label = description, stop = "description" },
+                -- What the preset means is the row above the buttons that act on it, in their
+                -- stop: no stop holds it alone (2026-12-18). The buttons keep their own count.
+                add({ key = "preset/description", label = description, stop = "actions", speechPosition = false },
                     { passive = true, control = presetList, description = description })
+                for i, button in ipairs(buttons) do button.entry.position = { index = i, count = #buttons } end
             end
         end
         for _, button in ipairs(buttons) do add(button.entry, button.binding) end

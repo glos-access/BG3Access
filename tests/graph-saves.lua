@@ -136,7 +136,7 @@ check(entry(snapshot, quickKey).region == entry(snapshot, tavKey).region, "a cha
 check(not entry(snapshot, "button/CloseButton") and not entry(snapshot, "button/ExpanderButton"),
     "the duplicate X and the arrow toggles are not separate entries")
 check(not entry(snapshot, "button/DeleteBtn"), "Delete is hidden until a save is selected")
-check(snapshot.back == "button/CloseBtn", "Escape presses Cancel")
+check(snapshot.back == "button/CloseBtn" and not entry(snapshot, "button/CloseBtn"), "Escape presses Cancel, which is no entry")
 check(snapshot.initialKey == tavKey, "without a selection focus starts on the first character")
 local page = Host.tooltip(snapshot.context, quickKey)
 local lines = {}
@@ -236,6 +236,15 @@ setExpanded(expanders[mira], true)
 snapshot = assert(Host.snapshot())
 check(snapshot.key == "SaveGame" and snapshot.initialKey == "button/NewSaveBtn", "saving starts on New save")
 check(snapshot.entries[1].key == "button/NewSaveBtn", "New save comes before the list")
+do
+    -- New save heads the list; the characters are counted among themselves, not with it.
+    local heads = {}
+    for _, e in ipairs(snapshot.entries) do if e.key:find("^playthrough/") then heads[#heads + 1] = e end end
+    local counted = #heads > 0
+    for i, e in ipairs(heads) do counted = counted and e.position and e.position.index == i and e.position.count == #heads end
+    check(counted and entry(snapshot, "button/NewSaveBtn").speechPosition == false,
+        "each character says its place among the characters, New save none")
+end
 check(not entry(snapshot, oldKey).reason, "validity is a load concern only")
 check(Host.perform(snapshot.context, "button/NewSaveBtn", "activate") and activated[#activated] == newSave,
     "New save presses the game's button")
@@ -255,6 +264,8 @@ check(snapshot.key == "SaveName" and snapshot.title == "New save", "the name pop
 check(entry(snapshot, "name").nativeEdit and entry(snapshot, "name").label == "Name your save",
     "the name field is a native edit labelled by the subtitle")
 check(entry(snapshot, "button/AcceptBtn") and snapshot.back == "button/CloseBtn", "Save and Cancel are actions")
+check(snapshot.entries[2].key == "button/AcceptBtn" and snapshot.entries[#snapshot.entries].key == "button/CloseBtn",
+    "Save comes first, so Tab from the name lands on it; Cancel is Escape's")
 nav = Nav.new(Host, K)
 nav.start(); tick(nav)
 keys = {}

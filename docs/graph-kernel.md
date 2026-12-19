@@ -146,6 +146,20 @@ overlays also release it. The legacy reader's queued navigation/speech and focus
 suppression are reset at the handover. `Mods.BG3Access.A11yBoot.graphStatus()`
 reports the attached screen, focused graph ID, and latest adapter error.
 
+A button that only closes its screen is not an entry on the keyboard (2026-12-18). Escape
+presses it, so a Close to walk past was a second way to one press, and often a Tab stop of
+its own (the map's whole actions stop). The adapter keeps the button's binding and names it
+in `snapshot.back`, which is all Escape needs; the action bar and the mod windows already
+closed that way. This holds for the options, the journal, the character panel, its item menu
+and available-equipment popup, the map, trade, the camp's Cancel, pickpocket, the dialogue
+history, the book, the save and load lists, the tutorial popup and the generic panels. A page
+that holds nothing but its Close keeps it. Where Escape is an answer and not a plain close, the
+entry stays: Cancel or No in a message box and the save name box, Back in character creation,
+Confirm on the skills overlay and the colour picker, Resume in the game menu. In the generic
+panels a Close is taken out only after the page's text is grouped, so the lines before it stay
+the page's description and do not head a control placed after it. The controller twins keep
+their Close as the prompt it is there, with its button.
+
 ### Tooltip pages
 
 `a11y-tooltips.lua` supplies game-independent pages, lines with attached references,
@@ -648,6 +662,18 @@ titles do not repeat when the first focused line already contains the title.
 The September 29 regression fixtures cover these corrections. BG3 was closed
 during validation; corrected live speech and scan timings still need testing.
 
+A question is heard whole and answered with one key (2026-12-18). The keyboard `MessageBox`
+opened on its first line of text, the question itself often a line further down and the
+answers a Tab away: Down, Tab, Enter to say yes. RTAccess's general message box has the same
+shape, but its later prompts (`ExitLocationScreen`) say the whole prompt as the screen opens
+and open on Accept, and that is the rule taken here. All the box's text is the title, said
+once when it opens. The cursor opens on the answer the game's own Enter gives, the button
+bound to `UIAccept`, or the first enabled button where none is; so Enter confirms and Escape
+declines, as they do for a sighted player. The lines stay entries above the answers in the
+one stop, for Up to read them again, and nothing counts its place there. A box with a text
+field still opens in the field, and the difficulty's explanation (`DMSettingsMoreInfo`) is
+still read line by line. Not heard yet; a box with a countdown has not been met.
+
 ### Guardian selection
 
 `a11y-graph-guardian.lua` handles the keyboard `Companion` step using the visible
@@ -875,6 +901,105 @@ checks). After Lua deployment and hot reload, the live console recorded Russian
 menu labels, opening/closing Options, restoration of the Options menu entry, and
 Resume dispatch followed by graph detachment. Heard output and the other actions
 remain unconfirmed; save, quit, and invitations were not activated by diagnostics.
+
+### Prompts open where the next press belongs (2026-12-18)
+
+A prompt asks for one thing, and on the keyboard the way to it led through Tab: the text was
+a stop, the buttons another, and the cursor opened on whichever the adapter listed first.
+RTAccess's later prompts say the whole prompt as the screen opens and open on the answer
+(`ExitLocationScreen`), and Wrath Access lets Enter on a line press its Continue. The rule
+taken from them is not "open on Confirm". It is: say everything when the prompt opens, and
+put the cursor where the next press belongs. Where a choice comes before the confirming, that
+is the choice. Each prompt, as it is now on the keyboard; the controller twins are untouched.
+
+- Reaction (`a11y-graph-reaction.lua`). One stop. The title is the event's own sentence and
+  then the game's "Choose a reaction", so who does what to whom is heard as the prompt opens;
+  it was a stop of its own that nothing said. The cursor opens on the first usable reaction,
+  as before, and Confirm and Do not react are the rows under the reactions. A reaction's
+  place is counted among the reactions only.
+- Skill check (`a11y-graph-dialogue.lua`). The cursor opens on Roll Dice, and lands on
+  Continue once the result is in (`landKey`); both were in the last of five stops. The
+  check's buttons now come after its own lines and the bonuses still to add are the next Tab.
+  Since Enter now rolls at once, the opening words name every bonus on offer after the
+  difficulty class, as a sighted player sees them beside the die. They are named whether
+  added or not and in one order, so adding one does not change the sentence.
+- Reward (`reward` in `a11y-graph-panels.lua`). The title is the quest, its sentence, who
+  receives and what is given. The cursor opens on the first choice, and the button that takes
+  the reward is the last row under the choices: Enter, End, Enter. With nothing to choose it
+  opens on that button, as before. The given items keep their stop, for Space on an item; the
+  quest's text is no stop of its own (see "No stop holds text alone").
+- Modal tutorial (`a11y-graph-tutorial.lua`). One stop, opening on `TutorialFinishButton`
+  (Continue while pages remain, then Finish); the text, already said on opening, is the row
+  above.
+- Save name (`a11y-graph-saves.lua`). Save is listed before Cancel, so Tab from the name
+  lands on it; Cancel is what Escape presses.
+- Naming page (`a11y-graph-character-completion.lua`). The buttons come straight after the
+  name and the one that goes on comes first: one Tab from the name, where it was two and
+  landed on the way back.
+
+The level-up's Accept is left where it is: that page is a run of choices, not a prompt.
+
+A prompt opens there each time it comes up, not only the first time in a session. The
+navigator keeps a screen's cursor by its key, and the reaction, the reward and the save name
+box have one key for every prompt, so the second reaction of a session opened on Confirm,
+where the first had been left, with nothing chosen (found by review on 2026-12-19). These
+three carry `openFresh`: the navigator forgets their cursor when they close. `resetFocus`
+does not fit them, since it resets on every change of the screen, and choosing a reaction is
+one.
+
+### No stop holds text alone (2026-12-18)
+
+Many keyboard screens had a stop of lines that only inform: the trade's gold, the camp's
+supplies count, the map's region, the pickpocket's difficulty, the character panel's level,
+gold and weight. Each was a Tab press on the way to something else, and nothing said it
+unless the player went there. The pad pages never had them: a line the game's cursor cannot
+land on joins the screen's title, and a sum joins the heading of the goods it belongs to.
+The keyboard now does the same, and the rule is that one, in two parts. What only informs is
+said as the screen opens. What changes while the screen is up (gold after a trade, weight,
+supplies chosen) also sits in the heading of the stop it belongs to, said when Tab lands
+there, so it can be looked up again.
+
+The opening is said once. The navigator attaches a screen again each time it changes, and
+says its title with the cursor: with the gold in the trade's title, every buy said the mode,
+both sums and the prices again. A screen whose title carries such lines also gives a
+`shortTitle`, which is what is said when the same screen comes back changed (the trade's
+mode, the rest's name, the victim's, the quest's, "Choose a reaction"). A new `titleScope`
+(another reaction's event, another reason the map refuses travel) is said whole again.
+
+- Trade: mode, party gold, trader's gold and prices open the window; the trader's gold heads
+  the trader's goods, the party's gold each member's goods, an offer's gold its offer.
+- Camp supplies: the count opens the page, heads the supplies, and is the value of the button
+  that starts the rest.
+- Map: the region and why travel is refused open the map. The refusal also heads the
+  waypoints, where it can be heard again, and a new reason is said whole.
+- Pickpocket: the difficulty opens the page and heads the items.
+- Character panel: level, gold and weight open the panel and head the items.
+- Reward: the quest's sentence and the receiver open it; the receiver heads what is given.
+- Conversation: the line is the row above the replies, in their stop, and is not counted among
+  them. With no reply to give, it stays the one place the cursor has, where Space is the
+  game's skip. With subtitles off the row still holds the line, read from the model, and
+  it is not said as it arrives: the option switches the saying off, not the looking up. Only
+  with no line at all is there no row; it held the screen's name alone, "Dialogue". The
+  history, trade and attack are the rows under the last reply, not counted either. The game menu's button is no entry: Escape opens
+  the menu, as everywhere.
+- Skill check: the check, its difficulty class, the roll's own modifiers and its result are
+  the rows above its buttons.
+- Difficulty presets: what the preset means is the row above the buttons that act on it.
+- Save list: New save is the first row of the list of saves, where the screen opens.
+- Tutorial popup: its text is the row above its buttons, as in the modal tutorial.
+
+Kept, because Tab there goes from a list to what the list's selection is about: the
+description and sheet in character creation, the description on the appearance pages, the
+journal's objectives. Kept as lists worth walking: the action bar's resources and turn
+order, a generic panel's description, the reward's given items. The main menu is left as it
+is.
+
+The first shape was played on 2026-12-18, through difficulty, character creation, a
+conversation with a check, and a save. What came of it is in the list above: the difficulty's
+description and the roll's modifiers had kept stops of their own and were each one Tab too
+many, the conversation's row said only "Dialogue" with subtitles off, the game menu's button
+stood beside a key that already opens it, and the save screen opened on a stop holding one
+button. These second shapes have not been heard yet.
 
 ## Donor and permitted differences
 
@@ -1107,7 +1232,7 @@ Stops, in Tab order:
 | tabs | The journal header's Map, Quests, Inspiration, Dialogue and Tutorials buttons (`CustomEvent ToggleJournal*`). Quests is selected; its Command is null, so it is not activatable. The other pages are not graph screens yet. |
 | quests | The quest tree. Each category (`QuestCategory.Description`) is a header and a zone; quests are its children and a quest with `SubQuestViews` is a header of its own. |
 | objectives | The right panel as drawn for the selected item: its title, the `ObjectivesLabel` caption (or "Quest Completed!"), each objective with Complete when `IsCompleted`, and each step. |
-| actions | Hide Completed (checkbox, Current filter only), Show on Map (only when the quest has map markers) and Close (`CloseWidget`), which Escape presses. |
+| actions | Hide Completed (checkbox, Current filter only), Show on Map (only when the quest has map markers). Close (`CloseWidget`) is no entry: Escape presses it. |
 
 The TreeView virtualizes with pixel scrolling, so the tree's order and expansion come
 from the view models (`CurrentPlayer.JournalItemContainers` → `QuestViews` →
@@ -1190,15 +1315,15 @@ ignored `build/native/ui-reference`.
 
 | Stop | Entries |
 | --- | --- |
-| tabs | Equipment, Spellbook, Alchemy and Illithid Powers (`CustomEvent Toggle*`), under the game's tooltip names. Only the inventory page is adapted; another page shows its tabs, a "not available yet" line and Close. |
-| summary | The rendered `Level N`, party gold (`CurrentPlayer.PartyGold`) and the weight bar's rendered `currentWeightText` / `maxWeightText`. |
+| tabs | Equipment, Spellbook, Alchemy and Illithid Powers (`CustomEvent Toggle*`), under the game's tooltip names. Only the inventory page is adapted; another page shows its tabs and a "not available yet" line, and Escape closes it. |
+| (no stop) | The rendered `Level N`, party gold (`CurrentPlayer.PartyGold`) and the weight bar's rendered `currentWeightText` / `maxWeightText` are said with the character's name as the panel opens and head the items stop. They were a stop, `summary`, until 2026-12-18. |
 | equipment | One entry per slot button (DataContext the slot VM: `SlotType`, `Item`, `IsEnabled`), named by `SelectedEquipmentSlotTextBlockStyle`, with the worn item or Empty. Enter presses the slot (`ShowAvailableEquipmentDelayedCommand`). |
 | items | The realized `InventoryHolder` rows (the `LSGrid` panel does not virtualize), so the game's filter and sort apply. Name, quantity, new, stolen. Enter runs `UseGameObject(item)`, the double click. |
-| actions | Lock Inventory (checkbox) and Close, which Escape presses. |
+| actions | Lock Inventory (checkbox). Close is no entry: Escape presses it. |
 
 While the available-equipment popup (`EquipmentInvHolder`) is shown it is the screen: its
-header, the `PopOutInventoryHolder` items (Enter presses the item's button, which equips it)
-and Close (`HideAvailableEquipmentCommand`). Space reads an item's native tooltip, found on
+header and the `PopOutInventoryHolder` items (Enter presses the item's button, which equips
+it); Escape presses its Close (`HideAvailableEquipmentCommand`), which is no entry. Space reads an item's native tooltip, found on
 demand (`findTooltip`), else its description, value and weight. Arrows only scroll a row into
 view. Party members switch with the game's own `[`, `]` and F1-F4, which the graph leaves alone.
 
@@ -1211,7 +1336,7 @@ the navigator performs the `secondary` action. On an item or a worn slot it call
 `targetElement`; when the game did not handle it, the adapter opens that element's
 `ContextMenu` (`PlacementTarget`, `IsOpen`). No OS mouse input is used. The open menu then
 becomes the screen: `MenuItem` entries read from their Header view model (`Header`, `IsTitle`,
-`IsEnabled`), Enter raises a click on the entry (`ClickControl`), and Close or Escape sets
+`IsEnabled`), Enter raises a click on the entry (`ClickControl`), and Escape sets
 `IsOpen` false. A requested menu that does not open within a second is forgotten.
 
 `tests/graph-inventory.lua` covers the adapter, Backspace and both menu paths against
@@ -1346,8 +1471,9 @@ screen then never keeps a read, and that would otherwise go unnoticed.
 can stay in the tree with collapsed content, so they claim input only while a text
 is visible, and then rank above dialogue and loot. The title, step and rendered
 text (with the player's key names) are spoken when the window opens or turns a
-page. The text is one group; the buttons are another. The page icon buttons are named
-Previous page and Next page. Enter clicks the real button. In `ModalTutorial`, the
+page. Each is one group, its text the row above its buttons; the modal tutorial opens on
+the button that goes on (see "Prompts open where the next press belongs"). The page icon
+buttons are named Previous page and Next page. Enter clicks the real button. In `ModalTutorial`, the
 game binds Escape to FinishTutorial, so the graph leaves Escape alone; in
 `TutorialPopup`, Escape presses its Close button.
 

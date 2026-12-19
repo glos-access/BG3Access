@@ -106,7 +106,10 @@ local snapshot = assert(Host.snapshot())
 check(snapshot.key == "DMSettings/presets", "difficulty takes priority over Main Menu")
 check(entry(snapshot, "preset").value == "Explorer", "preset uses game localized Title.Str")
 check(entry(snapshot, "preset/description").label == "Story focused.", "description is independently readable")
-check(entry(snapshot, "preset/description").stop == "description", "description has its own Tab zone")
+check(entry(snapshot, "preset/description").stop == "actions" and entry(snapshot, "button/ConfirmBtn").stop == "actions",
+    "the description is the row above the buttons, in their stop")
+check(entry(snapshot, "button/ConfirmBtn").position.count == 3, "the buttons keep their own count: "
+    .. tostring(entry(snapshot, "button/ConfirmBtn").position.count))
 local crossplay = node("ls.LSToggleButton", { Name = "CrossplayBtn", DataContext = model }, {
     node("TextBlock", { Text = "Crossplay" }) })
 dm.children[#dm.children + 1] = crossplay; model.props.Crossplay = false
@@ -215,13 +218,13 @@ step("ESCAPE")
 check(nav.status().tooltipDepth == 0 and not owns("LEFT"), "closing tooltip restores native preset input")
 step("TAB")
 check(nav.status().focus == "preset/description" and owns("LEFT") and owns("RIGHT"),
-    "first Tab lands in description and prevents difficulty changes from that zone")
-check(spoken[#spoken]:find("Description. Story focused.", 1, true), "description zone is named on entry")
+    "first Tab lands on the description above the buttons and prevents difficulty changes from there")
+check(spoken[#spoken]:find("Story focused.", 1, true), "the description is said on entry: " .. tostring(spoken[#spoken]))
 step("TAB", true)
 check(nav.status().focus == "preset" and not owns("LEFT"), "Shift Tab returns to native difficulty selector")
 check(spoken[#spoken] == "Difficulty, Explorer", "returning to difficulty speaks its short label and value without list role")
-step("TAB"); step("TAB")
-check(nav.status().focus == "button/MoreInfoButton", "Tab moves to difficulty actions")
+step("TAB"); step("DOWN")
+check(nav.status().focus == "button/MoreInfoButton", "Down from the description reaches the difficulty actions")
 step("RETURN"); step()
 check(nav.status().screen:find("DMSettingsMoreInfo", 1, true) == 1, "navigator attaches to information modal")
 step("ESCAPE"); step()
@@ -249,6 +252,10 @@ canvas.children = { dm, message }
 snapshot = Host.snapshot()
 check(snapshot.back == "button/2" and #snapshot.entries == 4, "repeated message-box button names have distinct actions")
 check(entry(snapshot, "text/2").label == "Start with these rules?", "popup reads formatted runs instead of ForceUpdate sentinel")
+check(snapshot.title == "Confirm. Start with these rules?" and snapshot.initialKey == "button/1",
+    "a question says all its text and opens on the answer the game's Enter gives: " .. tostring(snapshot.title))
+check(entry(snapshot, "text/1").stop == "actions" and entry(snapshot, "button/2").stop == "actions",
+    "its lines sit above the answers in one stop, with no Tab between them")
 local tutorialModel = node("ls.DCMessageBox", { CheckBoxLabelProperty = "Enable tutorials", CheckBoxValueProperty = true })
 local tutorialCheck = node("ls.LSToggleButton", { Name = "CheckBox", DataContext = tutorialModel })
 tutorialCheck.click = function() tutorialModel.props.CheckBoxValueProperty = not tutorialModel.props.CheckBoxValueProperty end
@@ -602,11 +609,21 @@ end
 -- Quit confirmation is the same game-owned MessageBox, even without CC or
 -- difficulty underneath it. Closing any modal must not announce a dying parent.
 canvas.children = { main, message }
+-- A box whose answers are all greyed out (the game still busy) opens on a line, not on nothing.
+accept.props.IsEnabled, reject.props.IsEnabled = false, false
+do
+    local s = assert(Host.snapshot())
+    local opens = s.initialKey and entry(s, s.initialKey)
+    check(opens and opens.enabled ~= false, "with no answer to give the box opens on its text: " .. tostring(s.initialKey))
+end
+accept.props.IsEnabled, reject.props.IsEnabled = nil, nil
 local quitSnapshot = assert(Host.snapshot())
 check(quitSnapshot.modal and quitSnapshot.key:find("MessageBox", 1, true) == 1,
     "main-menu confirmation takes priority and exposes its actual controls")
 local dialogNav = Navigator.new(Host, K); dialogNav.start(); now = now + 100; dialogNav.tick()
 check(not spoken[#spoken]:find("Confirm. Confirm", 1, true), "dialog title is not repeated on its first text line")
+check(spoken[#spoken]:find(quitSnapshot.title, 1, true) == 1 and #quitSnapshot.title > #"Confirm" and spoken[#spoken]:find("Yes", 1, true)
+    and dialogNav.status().focus == "button/1", "the question is heard whole, then the answer the cursor opens on: " .. tostring(spoken[#spoken]))
 local beforeDismiss = #spoken
 canvas.children = { cc }; now = now + 100; dialogNav.tick()
 check(not dialogNav.active and not published and #spoken == beforeDismiss,
@@ -1009,7 +1026,8 @@ check(owns("TAB") and owns("ESCAPE") and not owns("LEFT") and not owns("SPACE") 
 nameField.props.Text = "New name"; step()
 check(entry(Host.snapshot(), "name").value == "New name", "native edited name is read back")
 step("TAB")
-check(nav.status().focus == "button/namingToGameplay" and owns("RETURN") and owns("LEFT"), "Tab leaves editing and restores graph actions")
+check(nav.status().focus == "button/namingToCompanion" and owns("RETURN") and owns("LEFT"),
+    "one Tab leaves editing and lands on the button that goes on: " .. tostring(nav.status().focus))
 ccModel.props.Validity.props.Name = false; continueName.props.IsEnabled = false
 check(entry(Host.snapshot(), "name").reason == "Invalid name"
     and not Host.perform(snapshot.context, "button/namingToCompanion", "activate"), "invalid name is announced and native continuation stays disabled")

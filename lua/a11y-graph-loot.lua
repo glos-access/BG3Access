@@ -236,9 +236,15 @@ function M.new(ui)
             signature[#signature + 1] = token(row.key) .. token(row.label) .. token(row.enabled)
         end
         local difficulty = number(read(model, "DifficultyCheck"))
+        -- The difficulty is said with the victim's name as the page opens and heads the items;
+        -- it was a stop of one line (2026-12-18).
         if difficulty then
-            add({ key = "difficulty", label = ui.format("PickpocketDifficulty", "Difficulty: %s", difficulty), stop = "summary",
-                role = "Text" }, { passive = true, control = root })
+            local line = ui.format("PickpocketDifficulty", "Difficulty: %s", difficulty)
+            -- A theft says the victim's name again, not the difficulty (navigator: shortTitle).
+            snapshot.shortTitle = snapshot.title
+            snapshot.title = snapshot.title .. ". " .. line
+            snapshot.stopTitles.items = snapshot.stopTitles.items .. ", " .. line
+            signature[#signature + 1] = token(line)
         end
         local items = 0
         for s, slot in ipairs(list(read(victim, "Inventory"), "Slots")) do
@@ -267,10 +273,9 @@ function M.new(ui)
             add({ key = "button/StealBtn", label = ui.label(buttons.StealBtn) or ui.translate("h921e0841g7727g48b4g980eg3d45267ee8e0", "Steal"), stop = "actions",
                 activate = true, enabled = read(buttons.StealBtn, "IsEnabled") ~= false }, { control = buttons.StealBtn })
         end
+        -- Close: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
         if buttons.CloseBtn then
-            add({ key = "button/CloseBtn", label = ui.label(buttons.CloseBtn) or ui.translate("h6fefa28bg2149g4cacga071gd95b236b2d0b", "Close"), stop = "actions",
-                activate = true }, { control = buttons.CloseBtn })
-            snapshot.back = "button/CloseBtn"
+            snapshot.back, bindings["button/CloseBtn"] = "button/CloseBtn", { control = buttons.CloseBtn }
         end
         snapshot.initialKey = snapshot.initialKey or "empty"
         snapshot.context = table.concat(signature)

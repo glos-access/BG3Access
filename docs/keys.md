@@ -111,16 +111,17 @@ The mod says what is still unchosen when a page cannot be confirmed yet.
 Lines are read as the game shows them. New replies are not read by themselves: press an arrow.
 
 - Up and Down: next or previous reply. The first arrow after new replies reads the first one.
-- Tab and Shift+Tab: move between replies, the current line, bonuses and actions (Dialogue
-  history is in the actions).
+  Up from the first reply reads the current line again; under the last reply are Dialogue
+  history and, where the game offers them, trade and attack.
 - Home and End: first or last entry.
 - Enter: choose the reply or press the action.
 - Space: details of the current entry; Escape closes them.
 - Space on the line itself, when there are no replies: skip the line, as in the game.
 
-Dice roll screen: the check and its difficulty are read first. Then use the same keys for the
-modifiers, the bonuses you can add (each says who gives it), Roll Dice and Continue. Enter on a
-bonus adds or removes it.
+Dice roll screen: the check, its difficulty and the bonuses on offer are said as it opens, and
+the cursor is on Roll Dice: Enter rolls. Once the result is in, the cursor goes to Continue. Up
+from Roll Dice reads the check and the roll's modifiers; Tab goes to the bonuses you can add
+(each says who gives it), and Enter on a bonus adds or removes it.
 
 ## Inventory, loot and trade
 

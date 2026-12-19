@@ -1022,7 +1022,6 @@
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Own marks</content>
   <content contentuid="BG3AccessWorldBindingmark" version="1">Place or remove mark</content>
   <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
-  <content contentuid="BG3AccessTradeSummary" version="1">Gold</content>
   <content contentuid="BG3AccessTradeTrader" version="1">Trader's goods</content>
   <content contentuid="BG3AccessTradeYourOffer" version="1">Your offer</content>
   <content contentuid="BG3AccessTradeTheirOffer" version="1">Trader's offer</content>
@@ -1083,7 +1082,6 @@
   <content contentuid="BG3AccessMapNoWaypoints" version="1">No waypoints discovered</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Fast travel is not possible now</content>
   <content contentuid="BG3AccessReward" version="1">Reward</content>
-  <content contentuid="BG3AccessRewardQuest" version="1">Quest</content>
   <content contentuid="BG3AccessRewardGiven" version="1">You receive</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Choose one</content>
   <content contentuid="BG3AccessRewardReceiver" version="1">For [1]</content>

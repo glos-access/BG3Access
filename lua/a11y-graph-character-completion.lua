@@ -65,8 +65,16 @@ function M.new(host)
         -- pass through; Tab moves to the real Continue/Back controls.
         local ordered = {}
         for _, e in ipairs(entries) do if e.nativeEdit then ordered[#ordered + 1] = e end end
+        -- With a name to type, the buttons come straight after it and the one that goes on comes
+        -- first, so one Tab from the name lands on it; the page's text was a stop in between and
+        -- the way back the first button (2026-12-18). A page without a name keeps its order.
+        if bindings.name then
+            local onward = "button/namingToCompanion"
+            for _, e in ipairs(actions) do if e.key == onward then ordered[#ordered + 1] = e end end
+            for _, e in ipairs(actions) do if e.key ~= onward then ordered[#ordered + 1] = e end end
+        end
         for _, e in ipairs(entries) do if not e.nativeEdit then ordered[#ordered + 1] = e end end
-        for _, e in ipairs(actions) do ordered[#ordered + 1] = e end
+        if not bindings.name then for _, e in ipairs(actions) do ordered[#ordered + 1] = e end end
         local key = "CharacterCreation/" .. step
         return { key = key, context = key .. ":" .. tostring(root) .. ":" .. tostring(model), entries = ordered,
             title = host.translate("h380aaa99gcf8bg4506gb7a7g547004b51261", "Character creation"), initialKey = bindings.name and "name" or (ordered[1] and ordered[1].key),

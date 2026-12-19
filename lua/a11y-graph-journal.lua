@@ -43,8 +43,6 @@ local NO_QUEST = "h2888ba60g6f1bg4cdeg868dgf6376812822d"
 local ACTIONS = "h1988a9a5g8b63g4d67gb237ga5ec8f73f748"
 local HIDE_COMPLETED = "hf05f9babg150cg4276gbb9eg80c1e1639989"
 local SHOW_ON_MAP = "ha14c2ef4gbeffg4617g8b3cg77e7a637f94b"
--- The X is an icon; this is the journal's own Close caption (JournalDialogues_c.xaml).
-local CLOSE = "h6fefa28bg2149g4cacga071gd95b236b2d0b"
 local TABS = {
     { name = "MapButton", handle = "h7b064d66g5d48g4f9dg93c7g020e32c40def" },
     { name = "QuestsButton", handle = "h70f42b48g6d94g4fadga21egd28627f404d6", current = true },
@@ -344,9 +342,9 @@ function M.new(host)
                 stop = "actions", activate = true, enabled = read(buttons.btn, "IsEnabled") ~= false },
                 { control = buttons.btn })
         end
+        -- The X: Escape presses it, so it is no entry (docs/graph-kernel.md, a button that only closes).
         if buttons.CloseButtonX then
-            snapshot.back = add({ key = "button/Close", label = text(CLOSE) or "Close", stop = "actions",
-                activate = true }, { control = buttons.CloseButtonX })
+            snapshot.back, bindings["button/Close"] = "button/Close", { control = buttons.CloseButtonX }
         end
         -- A prompt is pressed on the pad, never by the graph: its caption and its button.
         for _, prompt in ipairs(prompts) do
