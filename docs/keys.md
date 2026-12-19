@@ -99,9 +99,11 @@ the final confirmation. Level-up, respec and the spellbook use the same keys.
 
 - Tab and Shift+Tab: move between zones of the page.
 - Arrows: move within a zone.
-- Left and Right: raise or lower an ability score; change an appearance option.
+- Left and Right: raise or lower an ability score; move a bonus (+2, +1) to the ability before
+  or after; change an appearance option. Enter on a bonus that is placed takes it off.
 - Enter: choose.
-- Space: tooltip of the current choice.
+- Space: tooltip of the current choice. On a race, class, background, deity or origin it reads
+  that one's own description, chosen or not; a background also names the skills it gives.
 - In the name field: type the name, then Tab to leave the field.
 
 The mod says what is still unchosen when a page cannot be confirmed yet.

@@ -199,6 +199,28 @@ local glossaryEnv = {
     end,
     pages = _G.Tooltips,
 }
+-- A game record by its Guid (Ext.StaticData: a background, race, class, god or origin): the
+-- handle of its description and the names of the passives it gives. A lookup that finds
+-- nothing is traced once per kind: if the choice's Guid is not the record's, every Space on
+-- that list falls back to the model's text, and the log should say so.
+local recordMissed = {}
+local function record(guid, kind)
+    if guid == nil or guid == "" then return nil end
+    local ok, resource = pcall(function() return Ext.StaticData.Get(tostring(guid), kind) end)
+    if not ok or not resource then
+        if not recordMissed[kind] then
+            recordMissed[kind] = true
+            if H.trace then H.trace("record not found: " .. tostring(kind) .. " " .. tostring(guid) .. (ok and "" or (" " .. tostring(resource)))) end
+        end
+        return nil
+    end
+    local function field(get)
+        local okField, value = pcall(get)
+        return okField and type(value) == "string" and value ~= "" and value or nil
+    end
+    return { Description = field(function() return resource.Description.Handle.Handle end),
+        Passives = field(function() return resource.Passives end) }
+end
 local function glossaryTerm(tag, kind)
     return _G.Glossary ~= nil and _G.Glossary.resolvable(glossaryEnv, tag, kind)
 end
@@ -727,7 +749,8 @@ local function characterAdapterFor()
         if not _G.CharacterGraph then return nil end
         characterAdapter = _G.CharacterGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, renderedText = renderedText, walk = walk,
             class = class, children = children, translate = function(key, fallback) return H.translate(key, fallback) end,
-            format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
+            format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
+            record = record, stat = glossaryEnv.stat, handleText = handleText })
     end
     return characterAdapter
 end

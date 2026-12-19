@@ -577,6 +577,14 @@ announce only the changed value or state. The navigator retains full focus
 announcements when moving between entries and suppresses unchanged snapshots.
 This also shortens toggle and other setting feedback without hiding their state.
 
+Details was offered on every preset until 2026-12-18, and from Balanced it opened Honour mode's
+details. The keyboard page draws that button on the Honour preset's own card (the card
+template's `MoreInfoButton` in `NewGameSettings.xaml`, shown by `IsHonour`), and the carousel
+draws the neighbouring cards beside the selected one, so the button was always on the screen.
+A button whose `DataContext` is one of the presets now belongs to that preset alone and is
+listed only while it is the selected one. The pad's `MoreInfoButton` sits on the page's model,
+not on a card, and is unchanged.
+
 ## Initial character-creation adapter: 2026-09-28
 
 `lua/a11y-graph-character.lua` maps the keyboard `CharacterCreation.xaml` main
@@ -634,6 +642,22 @@ The character description stop suppresses navigation ordinals ("1 of 25") so
 they do not compete with the actual stat values.
 Separator-only text is excluded, including inside the document reader.
 
+Space on a choice read, until 2026-12-18, only what the page beside the list says, and that
+page describes the chosen one: a background, race or class could not be read before it was
+picked, and the icons carry no tooltip (CCLib_k `CustomIconTemplate`). Space now reads the
+choice's own record, found in the game's static data by the choice's `Guid` (`Origin`,
+`Race`, `ClassDescription`, `God`, `Background`); a background adds the descriptions of its
+passives, which are the sentence naming the skills it gives. The model's own `Description`
+comes first unless it still holds the formatter's `[1]` arguments. A choice that cannot be
+picked says the game's reason, then what it is. A list with no record kind keeps the host's
+reading of the model, and a lookup that finds nothing is traced once per kind ("record not
+found"), so a `Guid` that is not the record's shows in the log. Not heard in the game yet.
+
+Skills drawn by CCLib's `skillProgressions` (what a background, class or race gives, and the
+sheet's list) are said as the skill, then its ability (since 2026-12-14). The expertise mark
+the game draws beside a skill ("(×2)", a nameless TextBlock collapsed unless `IsExpert`) was
+then a line of its own after it; it is said with its skill now, "Survival (×2), Wisdom".
+
 Button captions come from rendered text instead of unsupported LocaString
 Content reads. MessageBox and crossplay checkbox states use their authored model
 bindings instead of unsupported Nullable Bool properties. Each inspection caches
@@ -681,6 +705,14 @@ appearance values, randomize, or activate Venture Forth. Those actions have
 fixture coverage; user keyboard/speech confirmation and race-specific extra
 tabs remain live-test work. The Lua adapter was deployed and hot-reloaded.
 
+On the guardian's page the body types stand outside the tab's panel (CCLib_k
+`AppearanceButtonsTemplate`), and until 2026-12-18 they were four more rows of the actions,
+among Back and Venture Forth, heard as such that day. They are a stop of their own now,
+named by the game's "Body type". The same holds on any page where the General tab's own
+selector is collapsed (`appearanceGeneralPanel`: Companion, CharacterChangeAppearance,
+Henchmen). On the player's own appearance page the General tab holds the selector and it is
+read there first, as before; the copies outside are left out by their key.
+
 ### Remaining keyboard creation steps: September 29
 
 `a11y-graph-abilities.lua` maps point-buy rows to their real Increase/Decrease
@@ -688,6 +720,25 @@ buttons, including native bounds and sounds. Remaining points are a separate
 readable entry. Bonus columns use their authored Select/DeselectAbilityBonus
 buttons and boxed MultiBinding parameters. Reset and Recommended retain their
 native commands and enabled state. Description rows omit position counts.
+
+That first shape was played on 2026-12-18 and heard as a long list with no order: six
+abilities, the points as a row among them, then a row for every ability under every bonus,
+twelve that sound alike, and in the Actions stop three buttons whose words alone are "Clear",
+"Use recommended" and "Change". The pad's page, built later, was the better one, and the
+keyboard's now follows it. An ability says its score with the points left ("13, ability
+points available, 2"), so a change is heard with what it cost, and the points are no row of
+their own. Each bonus is one row, named by the game's caption for the section and the bonus,
+with the ability that holds it as its value; Left and Right press the column's button for the
+nearest ability before and after, passing any the game has switched off. The row is bound to
+the button that holds the bonus, else to its column, which the game never switches off: the
+host refuses any action on a control that is off, and the first ability's button can be off
+while the bonus is still free. Enter on a placed bonus presses its own button, which the game
+turns into taking it off (`DeselectAbilityBonus`, the `CanDecrease` trigger). This replaces
+the separate row for the remaining points described above. Reset and Use
+recommended follow, named with the points' caption, and the skills' button with the skills'
+caption, all in the stop of the choices; the Actions stop keeps the page's own buttons. Not
+heard in the game. Not known from the fixtures: what the game does when a bonus is moved onto
+the ability that holds the other one.
 
 The skills overlay is a separate graph context and modal boundary. Race, class,
 and expertise columns expose visible checkboxes and their selected/allowed

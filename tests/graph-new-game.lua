@@ -124,6 +124,14 @@ check(not Host.perform(snapshot.context, "preset", "adjust", -1)
 presetList.props.SelectedIndex = 1 -- selection reported after the game handles its real key
 snapshot = Host.snapshot()
 check(entry(snapshot, "preset").value == "Honour", "new selected value is read back")
+-- Details sits on the Honour preset's card, which the carousel draws beside the selected one.
+more.props.DataContext = model.props.Presets[2]
+presetList.props.SelectedIndex = 0
+check(not entry(Host.snapshot(), "button/MoreInfoButton"), "Details is not offered from another preset's card")
+presetList.props.SelectedIndex = 1
+snapshot = Host.snapshot()
+check(entry(snapshot, "button/MoreInfoButton") ~= nil, "Details is offered on the preset whose card holds it")
+more.props.DataContext = nil
 check(Host.perform(snapshot.context, "button/MoreInfoButton", "activate"), "Honour information invokes real button")
 local modalSnapshot = Host.snapshot()
 check(modalSnapshot.key:find("DMSettingsMoreInfo", 1, true) == 1, "modal wins regardless of widget traversal order")
@@ -373,6 +381,55 @@ end
 ok, reason = Host.perform(raceSnapshot.context, "choice/raceListBox/elf", "focus")
 check(not ok and reason == "pending", "unrealized character choice uses bounded native realization")
 check(Host.perform(raceSnapshot.context, "choice/raceListBox/elf", "focus"), "realized choice is re-resolved on next operation")
+-- Space on a choice reads that choice's own record, chosen or not: the page beside the list
+-- describes only the chosen one. A background's passive is the sentence naming its skills.
+do
+    local acolyte = node("ls.VMSelectable", { Id = "acolyte", Name = "Acolyte", Guid = "bg-acolyte" })
+    -- The model's own text still holds the formatter's argument: the record's is read instead.
+    local soldier = node("ls.VMSelectable", { Id = "soldier", Name = "Soldier", Guid = "bg-soldier", Description = "You fought in [1]." })
+    -- Cannot be picked: the game's reason first, then what it is.
+    local noble = node("ls.VMSelectable", { Id = "noble", Name = "Noble", Guid = "bg-noble", Enabled = false,
+        DisableReason = "Not with this origin." })
+    -- No record for its Guid: the model's own text.
+    local sage = node("ls.VMSelectable", { Id = "sage", Name = "Sage", Guid = "bg-missing", Description = "You studied." })
+    ccModel.props.SelectableBackgrounds = { acolyte, soldier, noble, sage }
+    racePanel.children[#racePanel.children + 1] = node("ListBox", { Name = "backgroundListBox" }, {
+        ccChoice(acolyte, false), ccChoice(soldier, false), ccChoice(noble, false), ccChoice(sage, false) })
+    local words = { h11111111g1111g1111g1111g111111111111 = "You served in a temple.",
+        h33333333g3333g3333g3333g333333333333 = "You served in an army.",
+        h22222222g2222g2222g2222g222222222222 = "You have Proficiency in Insight and Religion." }
+    local translate = Ext.Loca.GetTranslatedString
+    function Ext.Loca.GetTranslatedString(handle) return words[handle] or handle end
+    Ext.StaticData = { Get = function(guid, kind)
+        if guid == "bg-acolyte" and kind == "Background" then
+            return { Description = { Handle = { Handle = "h11111111g1111g1111g1111g111111111111" } }, Passives = "Background_Acolyte" }
+        end
+        if (guid == "bg-soldier" or guid == "bg-noble") and kind == "Background" then
+            return { Description = { Handle = { Handle = "h33333333g3333g3333g3333g333333333333" } } }
+        end
+        if guid == "bg-missing" then error("no such resource") end
+    end }
+    Ext.Stats = { Get = function(name)
+        return name == "Background_Acolyte" and { Description = "h22222222g2222g2222g2222g222222222222;2" } or nil
+    end }
+    local s = assert(Host.snapshot())
+    local page = Host.tooltip(s.context, "choice/backgroundListBox/acolyte")
+    check(page and page.lines[1].text == "You served in a temple."
+        and page.lines[2].text == "You have Proficiency in Insight and Religion.",
+        "Space on an unchosen background reads its own description and the skills it gives")
+    check(Host.tooltip(s.context, "choice/raceListBox/elf") == nil, "a choice with no record of its own gets no page made up for it")
+    page = Host.tooltip(s.context, "choice/backgroundListBox/soldier")
+    check(page and page.lines[1].text == "You served in an army.",
+        "text still holding the game's [1] is passed over for the record's: " .. tostring(page and page.lines[1].text))
+    page = Host.tooltip(s.context, "choice/backgroundListBox/noble")
+    check(page and page.lines[1].text == "Not with this origin." and page.lines[2] and page.lines[2].text == "You served in an army.",
+        "a choice that cannot be picked says why, then what it is")
+    page = Host.tooltip(s.context, "choice/backgroundListBox/sage")
+    check(page and page.lines[1].text == "You studied.", "a record not found leaves the model's own text")
+    Ext.Loca.GetTranslatedString, Ext.StaticData, Ext.Stats = translate, nil, nil
+    racePanel.children[#racePanel.children] = nil
+    ccModel.props.SelectableBackgrounds = nil
+end
 canvas.children = { cc, message }; message.children[#message.children] = nil
 check(Host.snapshot().key:find("MessageBox", 1, true) == 1, "character creation confirmation takes priority over parent")
 canvas.children = { cc }
@@ -596,6 +653,23 @@ do
     check(athleticsEntry and athleticsEntry.value == "Strength" and not entryLabel(skillSnapshot, "Strength"),
         "a skill's line says the skill, then the ability it uses: " .. tostring(athleticsEntry and athleticsEntry.value))
     check(entryLabel(skillSnapshot, "Wisdom").value == "18, primary ability", "an ability's line still says the ability")
+    -- A skill with expertise: the game draws "(×2)" beside it, said with the skill.
+    local function skillItem(skill, ability, name, expert)
+        return node("StackPanel", { Name = "item" }, {
+            node("Control", { ToolTip = name .. " explanation",
+                DataContext = node("ls.VMSkill", { Skill = skill, Ability = ability, IsExpert = expert }) },
+                { node("TextBlock", { Text = name }) }),
+            node("TextBlock", { Text = "(×2)", IsVisible = expert }),
+            node("TextBlock", { Name = "separator", Text = ", " }) })
+    end
+    summary.children = { abilityStat, node("ItemsControl", {}, {
+        skillItem("Stealth", "Dexterity", "Stealth", false), skillItem("Survival", "Wisdom", "Survival", true) }) }
+    skillSnapshot = assert(Host.snapshot())
+    check(entryLabel(skillSnapshot, "Survival (×2)") and not entryLabel(skillSnapshot, "(×2)"),
+        "a skill's expertise mark is said with the skill, not as a line alone")
+    check(entryLabel(skillSnapshot, "Stealth"), "a skill without expertise keeps its plain name")
+    check(Host.tooltip(skillSnapshot.context, entryLabel(skillSnapshot, "Survival (×2)").key).lines[1].text == "Survival explanation",
+        "a skill with expertise keeps its own tooltip")
     summary.children = summaryChildren
 end
 
@@ -680,6 +754,9 @@ check(entry(snapshot, "button/femaleBtn").selected
     and entry(snapshot, "button/femaleBtn").label == "Body type 1: feminine figure, slender and of average height"
     and entry(snapshot, "button/maleBtn").label == "Body type 2: masculine figure, slender and of average height",
     "guardian body buttons read displayed numbers and model selected state without Nullable Bool")
+check(entry(snapshot, "button/femaleBtn").stop == "body" and entry(snapshot, "button/maleBtn").stop == "body"
+    and snapshot.stopTitles.body ~= nil and entry(snapshot, "button/randomNew").stop == "actions",
+    "the guardian's body types are a stop of their own, named, apart from the page's actions")
 check(Host.perform(snapshot.context, "button/maleBtn", "activate") and ccModel.props.BodyTypeAndShape == "Male",
     "body type invokes its native radio button handler")
 local generalHeader = node("ContentControl", {}, { node("TextBlock", { Text = "Piercing" }) })
@@ -836,11 +913,22 @@ local scoreName = node("Control", { Name = "AbilityName", ToolTip = "Strength de
 local abilityRow = node("Grid", { Name = "AbilityRoot",
     TemplatedParent = node("ContentPresenter", { DataContext = score }) }, {
     scoreName, reduce, scoreText, increase })
-local bonusModel = node("ls.VMAbility", { Ability = "Strength", Improvement = 0 })
-local bonusButton = button("button", nil, function() bonusModel.props.Improvement = 2 end, { DataContext = bonusModel })
+-- A bonus column: one button per ability; pressing one moves the bonus there, pressing the one
+-- that holds it takes it off (DeselectAbilityBonus). The first, Strength, is switched off here.
+local bonusModels, bonusButtons = {}, {}
+for i, ability in ipairs({ "Strength", "Dexterity", "Constitution" }) do
+    local model = node("ls.VMAbility", { Ability = ability, Improvement = 0 })
+    bonusModels[i] = model
+    bonusButtons[i] = button("button", nil, function()
+        local held = model.props.Improvement > 0
+        for _, other in ipairs(bonusModels) do other.props.Improvement = 0 end
+        if not held then model.props.Improvement = 2 end
+    end, { DataContext = model, IsEnabled = i ~= 1 })
+end
 local bonusColumn = node("StackPanel", { Name = "BonusColumn" }, {
-    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+2" }), bonusButton })
-local bonusPanel = node("StackPanel", { Name = "abilityBonusSelector" }, { bonusColumn })
+    node("TextBlock", { Name = "AbilityBonusTitle", Text = "+2" }), bonusButtons[1], bonusButtons[2], bonusButtons[3] })
+local bonusPanel = node("StackPanel", { Name = "abilityBonusSelector" }, {
+    node("TextBlock", { Name = "AbilityBonusSectionTitle", Text = "Assign Bonus" }), bonusColumn })
 local recommended = button("Recommend", "Recommended", function() scoreText.props.Text = "10" end)
 local reset = button("Reset", "Reset", function() scoreText.props.Text = "8" end)
 local editSkills = node("ls.LSToggleButton", { Name = "editSkillsButton" }, { node("TextBlock", { Text = "Edit skills" }) })
@@ -850,8 +938,9 @@ abilityPanel.children = { abilityRow, bonusPanel, points,
 gameplay.children = { abilityTab, abilityPanel }
 cc.children = { gameplay }; canvas.children = { cc }
 snapshot = assert(Host.snapshot())
-check(entry(snapshot, "ability/Strength").value == "8" and entry(snapshot, "ability/Strength").adjust,
-    "ability row exposes its displayed score for horizontal adjustment")
+check(entry(snapshot, "ability/Strength").value == "8, ability points available, 27" and entry(snapshot, "ability/Strength").adjust,
+    "ability row exposes its displayed score for horizontal adjustment, with the points left: "
+    .. tostring(entry(snapshot, "ability/Strength").value))
 beforeClicks = clicks
 check(Host.perform(snapshot.context, "ability/Strength", "focus") and clicks == beforeClicks,
     "focusing ability score never spends points")
@@ -859,12 +948,39 @@ check(not Host.perform(snapshot.context, "ability/Strength", "adjust", -1) and c
     "point-buy lower bound is enforced by the game button")
 check(Host.perform(snapshot.context, "ability/Strength", "adjust", 1), "point buy uses real increase button")
 snapshot = Host.snapshot()
-check(entry(snapshot, "ability/Strength").value == "9" and entry(snapshot, "ability/points").value == "26",
-    "score and remaining budget are read back after native action")
+check(entry(snapshot, "ability/Strength").value == "9, ability points available, 26" and not entry(snapshot, "ability/points"),
+    "score and remaining budget are read back together after native action, with no row of the points alone")
 check(Host.tooltip(snapshot.context, "ability/Strength").lines[1].text == "Strength description.",
     "score tooltip opens its real label owner")
-check(Host.perform(snapshot.context, "bonus/+2/Strength", "activate")
-    and entry(Host.snapshot(), "bonus/+2/Strength").selected, "bonus uses game MultiBinding click and reports selected mark")
+local bonusRow = "bonus/1/+2"
+check(entry(snapshot, bonusRow) and entry(snapshot, bonusRow).adjust and entry(snapshot, bonusRow).value == "empty"
+    and entry(snapshot, bonusRow).label == "Assign Bonus +2" and not entry(snapshot, bonusRow).activate,
+    "a bonus is one row named by the section and the bonus, with the ability that holds it as its value")
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
+    "Right on an empty bonus reaches the first ability the game allows, though the first of all is switched off")
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", -1) and bonusModels[2].props.Improvement == 2,
+    "Left passes over a switched-off ability, and with none before it the bonus stays")
+check(Host.perform(snapshot.context, bonusRow, "adjust", 1) and entry(Host.snapshot(), bonusRow).value == "Constitution",
+    "Right moves the bonus on to the next ability")
+snapshot = Host.snapshot()
+check(Host.perform(snapshot.context, bonusRow, "adjust", -1) and entry(Host.snapshot(), bonusRow).value == "Dexterity",
+    "Left moves it back")
+snapshot = Host.snapshot()
+check(entry(snapshot, bonusRow).activate and Host.perform(snapshot.context, bonusRow, "activate")
+    and entry(Host.snapshot(), bonusRow).value == "empty", "Enter on a held bonus takes it off with the game's own button")
+-- Only the ability holding the bonus is on: Left and Right have nowhere to go, Enter still frees it.
+bonusModels[2].props.Improvement = 2; bonusButtons[3].props.IsEnabled = false
+snapshot = Host.snapshot()
+check(not Host.perform(snapshot.context, bonusRow, "adjust", 1) and not Host.perform(snapshot.context, bonusRow, "adjust", -1)
+    and Host.perform(snapshot.context, bonusRow, "activate") and bonusModels[2].props.Improvement == 0,
+    "a bonus that cannot move can still be taken off")
+bonusButtons[3].props.IsEnabled = true
+snapshot = Host.snapshot()
+check(entry(snapshot, "ability/Recommend").stop == "choices" and entry(snapshot, "ability/Recommend").label == "Assign points, Recommended"
+    and entry(snapshot, "ability/editSkillsButton").stop == "choices",
+    "the buttons that act on the abilities and skills stand after them, named for what they act on: "
+    .. tostring(entry(snapshot, "ability/Recommend").label))
 check(Host.perform(snapshot.context, "ability/Recommend", "activate") and scoreText.props.Text == "10",
     "recommended scores invoke the game action")
 check(Host.perform(snapshot.context, "ability/Reset", "activate") and scoreText.props.Text == "8", "reset invokes the game action")

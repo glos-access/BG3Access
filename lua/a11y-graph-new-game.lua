@@ -152,7 +152,7 @@ function M.new(host)
                         buttons[#buttons + 1] = { entry = { key = key, label = title, role = toggle and "TickBox" or "Button",
                             value = value == nil and pad or value,
                             stop = "actions", enabled = read(object, "IsEnabled") ~= false, activate = not controller },
-                            binding = { control = object } }
+                            binding = { control = object }, owner = read(object, "DataContext") }
                         local event = tostring(read(object, "BoundEvent") or "")
                         if not toggle and (read(object, "CommandParameter") == "CloseWidget" or id == "CancelBtn"
                             or (dialog and id == "CancelButton")
@@ -250,6 +250,19 @@ function M.new(host)
                 return nil, "difficulty selection not ready"
             end
             local selected = presets[index + 1]
+            -- The keyboard page draws Details on the Honour preset's own card (NewGameSettings.xaml,
+            -- the card template's MoreInfoButton, shown by IsHonour), and the carousel draws that
+            -- card beside the selected one: the button was offered on every preset and opened
+            -- Honour mode's details from Balanced (heard 2026-12-18). A button on a card belongs
+            -- to that card's preset only.
+            for i = #buttons, 1, -1 do
+                local owner = buttons[i].owner
+                if owner ~= nil and tostring(owner) ~= tostring(selected) then
+                    for j = 1, #presets do
+                        if tostring(presets[j]) == tostring(owner) then table.remove(buttons, i) break end
+                    end
+                end
+            end
             local title, description = display(read(selected, "Title")), display(read(selected, "Description"))
             -- Rendered text wins for formatted localization and its arguments.
             walk(presetList, function(object)

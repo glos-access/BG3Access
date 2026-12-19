@@ -144,7 +144,15 @@ function M.new(host)
             end, 6000, 48)
             if not result.back then unsupported = "skills confirmation not ready" end
         else
+            -- The page as the pad's is heard (2026-12-18, after the keyboard's was played and
+            -- found a long list with no order): an ability says its score and the points left
+            -- with it, so a change is heard with what it cost; each bonus is one row that Left
+            -- and Right move from ability to ability, not a row per ability and bonus; and the
+            -- buttons that act on the abilities and the skills follow them, named for what they
+            -- act on, in the same stop.
             local abilityNames, abilityTips = {}, {}
+            local pointsTitle = refs.AssignAbilityPointsTitle and words(refs.AssignAbilityPointsTitle)[1]
+            local pointsLeft = refs.AssignAbilityPointsValue and words(refs.AssignAbilityPointsValue)[1]
             walk(panel, function(o)
                 if read(o, "Name") ~= "AbilityRoot" then return end
                 local row = named(o)
@@ -154,41 +162,73 @@ function M.new(host)
                 end
                 local label = words(row.AbilityName)[1]
                 abilityNames[ability], abilityTips[ability] = label, row.AbilityName
+                local score = words(row.value)[1]
+                if score and pointsLeft then
+                    score = host.format("AbilityScorePointsLeft", "%s, ability points available, %s", score, pointsLeft)
+                end
                 add("choices", "ability/" .. ability, label,
                     { control = o, adjustButtons = { row.ReduceAbility, row.AddAbility }, tooltipControl = row.AbilityName },
-                    { adjust = true, value = words(row.value)[1] })
+                    { adjust = true, value = score })
                 return true
             end, 6000, 48)
             if refs.AssignAbilityPointsValue then
-                add("choices", "ability/points", words(refs.AssignAbilityPointsTitle)[1],
-                    { passive = true, control = refs.AssignAbilityPointsValue },
-                    { value = words(refs.AssignAbilityPointsValue)[1] })
+                result.covered[tostring(refs.AssignAbilityPointsValue)] = true
                 result.covered[tostring(refs.AssignAbilityPointsTitle)] = true
             end
             if refs.abilityBonusSelector then
                 result.covered[tostring(refs.abilityBonusSelector)] = true
+                local section = refs.AbilityBonusSectionTitle and words(refs.AbilityBonusSectionTitle)[1]
+                local columns = 0
                 walk(refs.abilityBonusSelector, function(o)
                     if read(o, "Name") ~= "BonusColumn" then return end
                     local column = named(o)
                     local bonus = words(column.AbilityBonusTitle)[1]
                     if not bonus then unsupported = "ability bonus not ready"; return true end
+                    -- The column's buttons, one per ability: the game moves the bonus to the one
+                    -- pressed. Left and Right press the nearest one before and after the ability
+                    -- that holds it, passing those the game has switched off.
+                    local buttons, at = {}, nil
                     walk(o, function(button)
                         if read(button, "Name") ~= "button" or not class(button):find("Button", 1, true) then return end
                         local dc = read(button, "DataContext")
                         local ability = identity(dc, "Ability")
-                        local label = ability and abilityNames[ability]
-                        add("choices", "bonus/" .. bonus .. "/" .. tostring(ability), label and (label .. " " .. bonus),
-                            { control = button, tooltipControl = ability and abilityTips[ability] },
-                            { selected = tonumber(read(dc, "Improvement") or 0) > 0, activate = true })
+                        buttons[#buttons + 1] = { control = button, ability = ability,
+                            enabled = read(button, "IsEnabled") ~= false }
+                        if tonumber(read(dc, "Improvement") or 0) > 0 then at = #buttons end
                         return true
                     end, 1500, 32)
+                    -- A column with its title but no buttons yet is a page still being built: read
+                    -- it again rather than say the bonus without the way to move it.
+                    if #buttons == 0 then unsupported = "ability bonus not ready"; return true end
+                    local before, after
+                    for i = (at or 1) - 1, 1, -1 do if buttons[i].enabled then before = buttons[i].control break end end
+                    for i = at and at + 1 or 1, #buttons do if buttons[i].enabled then after = buttons[i].control break end end
+                    local held = at and buttons[at].ability
+                    -- The row is bound to the button that holds the bonus, else to its column,
+                    -- which the game never switches off: the host refuses any action on a control
+                    -- that is off, and Right on an empty bonus must reach the first ability it
+                    -- allows even when the first of all is off. Enter on a held bonus presses its
+                    -- button, which the game turns into taking it off (DeselectAbilityBonus, the
+                    -- CanDecrease trigger in CharacterCreation.xaml).
+                    local holding = at and buttons[at].enabled and buttons[at].control or nil
+                    columns = columns + 1
+                    add("choices", "bonus/" .. columns .. "/" .. bonus, section and (section .. " " .. bonus) or bonus,
+                        { control = holding or o, adjustButtons = { before, after }, tooltipControl = held and abilityTips[held] },
+                        { adjust = true, enabled = true, activate = holding ~= nil,
+                            value = held and (abilityNames[held] or tostring(held))
+                                or host.translate("h823595e6g550fg4614gb1ddgdcd323bb4c69", "empty") })
                     return true
                 end, 3000, 40)
             end
-            for _, id in ipairs({ "Reset", "Recommend", "editSkillsButton" }) do
-                local control = refs[id]
+            -- Reset and Use recommended act on the abilities and stand after them, named with
+            -- the points' own caption; the skills' button is named with the skills' caption
+            -- (their words alone are "Clear", "Use recommended" and "Change").
+            local skillsTitle = refs.SkillProficienciesTitle and words(refs.SkillProficienciesTitle)[1]
+            for _, spec in ipairs({ { "Reset", pointsTitle }, { "Recommend", pointsTitle }, { "editSkillsButton", skillsTitle } }) do
+                local control = refs[spec[1]]
                 if control then
-                    add("actions", "ability/" .. id, words(control)[1],
+                    local label = words(control)[1]
+                    add("choices", "ability/" .. spec[1], label and spec[2] and (spec[2] .. ", " .. label) or label,
                         { control = control, tooltipControl = control }, { activate = true })
                 end
             end

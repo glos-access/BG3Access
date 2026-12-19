@@ -102,6 +102,14 @@ function M.new(host)
         end, 12000, 64)
         if not page or not panel or not tabList then return nil, "guardian editor opening" end
         local tabs, controls, info, actions, bindings = {}, {}, {}, {}, {}
+        -- The body types where the game draws them outside the tab's panel (CCLib_k
+        -- AppearanceButtonsTemplate): a stop of their own, not four more rows among Back and
+        -- Venture Forth (heard on the guardian page 2026-12-18). That is the guardian's page, and
+        -- any other where the General tab's own selector is collapsed (CCLib_k
+        -- appearanceGeneralPanel: Companion, CharacterChangeAppearance, Henchmen). On the
+        -- player's own page the General tab holds them, read first (below), and the copies
+        -- outside are left out by key.
+        local body = {}
         local choiceModels, siblingLabels = {}, {}
         local activeTab, activeLabel, initial, unsupported = "", nil, nil, nil
         -- Each sub-header the game draws (CCLib_k decoratedHeader: Face, Scarring, Maturity...) opens a
@@ -123,6 +131,7 @@ function M.new(host)
                 table.insert(regionRows[region], entry)
             end
             entry.stop = destination == tabs and "tabs" or destination == actions and "actions"
+                or destination == body and "body"
                 or destination == info and "description" or "choices"
             if destination == info then entry.speechPosition = false end
             if entry.enabled == nil then entry.enabled = read(binding.control, "IsEnabled") ~= false end
@@ -420,7 +429,7 @@ function M.new(host)
                 local id = read(o, "Name")
                 local key = "button/" .. id
                 if not bindings[key] then
-                    add(actions, key, bodyLabel(o, id), { control = o }, { activate = true,
+                    add((BODY[id] or id == "nextBodyType") and body or actions, key, bodyLabel(o, id), { control = o }, { activate = true,
                         selected = BODY[id] and tostring(read(model, "BodyTypeAndShape")) == BODY[id] or nil })
                 end
             end
@@ -430,7 +439,7 @@ function M.new(host)
             stepSwatches(swatches, panel)
         end
         if unsupported then return nil, unsupported end
-        if #controls == 0 and #actions == 0 then return nil, "guardian controls opening" end
+        if #controls == 0 and #actions == 0 and #body == 0 then return nil, "guardian controls opening" end
         for _, list in pairs(regionRows) do
             for i, entry in ipairs(list) do
                 if #list > 1 then entry.position = { index = i, count = #list } else entry.speechPosition = false end
@@ -445,8 +454,9 @@ function M.new(host)
             back = popup and "button/confirm" or (bindings["button/avatarGameplay"] and "button/avatarGameplay"
                 or bindings["button/backToGameplayPage"] and "button/backToGameplayPage" or nil),
             stopTitles = { tabs = host.translate("Sections", "Sections"), choices = activeLabel or host.translate("Choices", "Choices"),
-                description = host.translate("Description", "Description"), actions = host.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") } }
-        for _, group in ipairs({ tabs, controls, info, actions }) do
+                description = host.translate("Description", "Description"), actions = host.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions"),
+                body = text("hc4f5c05bgc2feg4333ga08fg229b33c42437") or host.translate("hc4f5c05bgc2feg4333ga08fg229b33c42437", "Body type") } }
+        for _, group in ipairs({ tabs, controls, body, info, actions }) do
             for _, entry in ipairs(group) do snapshot.entries[#snapshot.entries + 1] = entry end
         end
         return snapshot, bindings
