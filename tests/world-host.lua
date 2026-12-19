@@ -182,6 +182,47 @@ local noGrid=Server.snapshot(player,65536,1)
 check(noGrid and not noGrid.terrainAvailable and #noGrid.tiles==0 and noGrid.sightRange==18.5,
     "missing observer ground viewshed stays explicit and does not import a light's terrain")
 player.ServerAiGridViewshed=grid
+-- Stealing, from the owner the game keeps on a thing (eoc::ownership::OwneeCurrent): an owner
+-- outside the party makes taking it stealing; the party's own, a dead owner's loot and a thing
+-- with no owner do not. The owner's id is sent once per thing; what is owned inside a body or
+-- container only within reach.
+do
+    local function alive(id,party)
+        local who={Uuid={EntityUuid=id},PartyMember=party and {} or nil}
+        function who:IsAlive() return true end
+        return who
+    end
+    local trader=alive("trader")
+    check(Server.ownedByOther({OwneeCurrent={Ownee=trader}})==true,"a thing owned by someone outside the party is theirs")
+    check(not Server.ownedByOther({OwneeCurrent={Ownee=alive("ally",true)}}),"the party's own things are not stealing")
+    check(not Server.ownedByOther({OwneeCurrent={Ownee=trader},OwnedAsLoot={}}),"a dead owner's loot is free to take")
+    check(not Server.ownedByOther({}),"a thing with no owner is not stealing")
+    local gone={Uuid={EntityUuid="gone"}}; function gone:IsAlive() return false end
+    check(not Server.ownedByOther({OwneeCurrent={Ownee=gone}}),"an owner that no longer exists owns nothing")
+    local ring={Uuid={EntityUuid="ring"},OwneeCurrent={Ownee=trader}}
+    local cup={Uuid={EntityUuid="cup"}}
+    local box={InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring},[1]={Item=cup}}}}}}}
+    local inside=Server.ownedInside(box)
+    check(inside and #inside==1 and inside[1]=="ring","what is owned inside a container is listed by id")
+    check(Server.ownedInside({})==nil,"nothing owned inside is nil")
+    -- In the snapshot: the item in sight is owned, the body holds an owned ring.
+    item.OwneeCurrent={Ownee=trader}
+    local saved=lootBody.InventoryOwner
+    lootBody.InventoryOwner={Inventories={{InventoryContainer={Items={[0]={Item=ring}}}}}}
+    Server.sentOwner={}
+    local first=Server.snapshot(player,65536,1)
+    check(first.states.item and first.states.item.steal and first.states.item.owner=="trader",
+        "an owned thing in sight is marked, with its owner")
+    check(first.states.lootBody and first.states.lootBody.stealInside and first.states.lootBody.stealInside[1]=="ring",
+        "a body within reach names what is owned inside it")
+    local again=Server.snapshot(player,65536,1)
+    check(again.states.item.steal and again.states.item.owner==nil,"the owner goes along once, the mark every time")
+    lootBody.Transform.Transform.Translate={40,0,3}
+    local far=Server.snapshot(player,65536,1)
+    check(far.entities.lootBody and (far.states.lootBody==nil or far.states.lootBody.stealInside==nil),"a body out of reach, still in sight, is not searched for owned things")
+    lootBody.Transform.Transform.Translate={2,0,3}
+    item.OwneeCurrent=nil; lootBody.InventoryOwner=saved; Server.sentOwner={}
+end
 local Host=module("a11y-world-host"); local h=Host.new(); local actor=h.context()
 check(_G.Pad.readerScope(_G.Pad.findWidgets())=="world","actual gameplay classifier recognizes the complete live keyboard HUD")
 check(actor and actor.movement==9 and #requests==1,"adapter discovers controlled actor and game movement resource")
@@ -291,10 +332,71 @@ do
     check(seenItem and seenItem.lit and seenItem.glow and not seenItem.effect and seenItem.effects
         and seenItem.effects[1]=="Force Curtain" and #seenItem.effects==1,"a flame, a glow and a named effect are read, a surface status is not")
     check(seenItem.switch=="off" and seenItem.facing=="east","a moved object faces a compass direction, a lever says where it stands")
+    check(not seenItem.steal and not h.stealing("item"),"a thing the server did not mark is not stealing")
+    h.states={item={switch="off",moved=true,steal=true,owner="someone",stealInside={"ring"}}}
+    h.noteOwned({item="objects"})
+    check(find("item").steal==true and h.stealing("item") and h.stealing("ring") and not h.stealing("drum"),
+        "a thing the server marked owned by another is stealing, and so is what it marked inside it")
+    h.states={item={switch="off",moved=true}}; h.noteOwned({item="objects"})
+    check(not h.stealing("ring"),"what was inside is forgotten once the container is seen without it")
     item.StatusContainer={Statuses={a="PLAIN"}}; h.states={item={}}
     seenItem=find("item")
     check(seenItem.effect and not seenItem.glow and not seenItem.lit and not seenItem.facing,
         "an unnamed visual status is a visible effect; an unmoved object says no facing")
+    -- A light outside the light group, told by the status's own id (the nautiloid's stalk bulbs).
+    stats.Lightsource_Quest_Bulb={StatusEffect="fx",StatusPropertyFlags={"DisablePortraitIndicator"}}
+    item.StatusContainer={Statuses={a="Lightsource_Quest_Bulb"}}
+    seenItem=find("item")
+    check(seenItem.glow and not seenItem.effect,"a status the game calls a light source glows, with or without the light group")
+    -- A lift's lever says where its platform stands, read from the moving platform's level
+    -- instance (the lever "item" stands at height 0).
+    do
+        local platform={LevelInstanceState={MovingPlatform=true,LevelInstanceID="S_PLT_Test_platform-1",
+            WorldBound={Min={-1,0,0},Max={1,0,4}}},Transform={Transform={Translate={0,6,2}}}}
+        local query=Ext.Entity.GetAllEntitiesWithComponent
+        Ext.Entity.GetAllEntitiesWithComponent=function(kind)
+            if kind=="LevelInstanceState" then return {platform} end
+            return query(kind)
+        end
+        -- Time moves on between samples; the sight answer is kept fresh, as the game's would be.
+        local startNow,startSight=now,h.sightAt
+        local function later() now=now+300; h.sightAt=h.time() end
+        Host.LIFT_LEVERS.item={"platform-1","low"}
+        item.StatusContainer=nil; h.states={item={}}
+        check(find("item").lift=="above" and find("item").liftEnd=="low","a platform 6 m higher is above the lever, which says its own end")
+        platform.Transform.Transform.Translate={0,0.2,2}
+        later()
+        check(find("item").lift=="moving","a platform whose height changed since the last sample is moving")
+        -- A second lever of the same platform read in the same moment hears the same: the
+        -- sample serves every lever (two levers in view used to compare with each other).
+        check(find("item").lift=="moving","a second read in the same moment still says moving")
+        later()
+        check(find("item").lift=="here","a platform level with the lever and beside it is here")
+        -- A platform that moves level (a raft, a hanging platform) is moving too.
+        platform.Transform.Transform.Translate={3,0.2,2}
+        later()
+        check(find("item").lift=="moving","a platform that moved sideways is moving")
+        platform.Transform.Transform.Translate={0,0.2,2}
+        later(); find("item"); later()
+        Host.LIFT_LEVERS.item={"platform-1","on"}
+        check(find("item").liftEnd=="on" and not find("item").lift,"the lever on the platform says its place and no state")
+        -- A platform not loaded yet is asked for again after a few seconds, not given up on.
+        local second={LevelInstanceState={MovingPlatform=true,LevelInstanceID="S_PLT_Test_platform-2",
+            WorldBound={Min={-1,0,0},Max={1,0,4}}},Transform={Transform={Translate={0,0,2}}}}
+        local loaded=false
+        Ext.Entity.GetAllEntitiesWithComponent=function(kind)
+            if kind=="LevelInstanceState" then return loaded and {second} or {} end
+            return query(kind)
+        end
+        Host.LIFT_LEVERS.item={"platform-2","low"}
+        check(find("item").lift==nil,"a platform not found says no state")
+        loaded=true; later()
+        check(find("item").lift==nil,"it is not asked again at once")
+        now=now+5000; h.sightAt=h.time()
+        check(find("item").lift=="here","but after a few seconds, and then found")
+        Host.LIFT_LEVERS.item=nil; Ext.Entity.GetAllEntitiesWithComponent=query
+        now,h.sightAt=startNow,startSight
+    end
     -- The game's placeholder name is no name: "%%% EMPTY", or its text in the player's language
     -- ("LEER"), read from the placeholder's handle.
     stats.EMPTY_EN={StatusEffect="fx",DisplayName="hEmptyEn;1"}
@@ -1010,14 +1112,55 @@ do
         regionOf=function(p) return p[1]<50 and 2 or 1 end,
         levelIndex=function() return {door={x=1,y=0,z=0},hatch={x=5,y=0,z=5}} end},{__index=nav})
     h.noteJump({100,0,101},{0,0,1})
-    check(reports["A11y/way-back.json"],"the way back is saved")
-    local back,hatch
-    for _,entry in ipairs(h.scan({40,0,40},10,actor,{})) do
-        if entry.id=="door" then back=entry end
-        if entry.id=="hatch" then hatch=entry end
+    local saved=reports["A11y/way-back-hero.json"]
+    check(saved and saved.A and saved.A["2"] and saved.A["2"].row==2,"the way back is saved per playthrough, for the island arrived on")
+    local function wayBackRow()
+        local back,hatch
+        for _,entry in ipairs(h.scan({40,0,40},10,actor,{})) do
+            if entry.id=="door" and entry.leads=="the way you came in" then back=entry end
+            if entry.id=="hatch" then hatch=entry end
+        end
+        return back,hatch
     end
-    check(back and back.roomExit and back.leads=="the way you came in","the way back is an exit wherever the cursor is: "..tostring(back and back.leads))
+    local back,hatch=wayBackRow()
+    check(back and back.roomExit,"the way back is an exit wherever the cursor is")
     check(not hatch,"an unseen portal door is not listed")
+    -- Out of the cave through its entrance: the island outside has its own way back now, and
+    -- the cave keeps its own (2026-12-13: one per level, and a save loaded in the cave had none).
+    h.noteJump({1,0,1},{100,0,99})
+    check(saved.A["1"] and saved.A["1"].row==1 and saved.A["2"].row==2,"leaving the cave leaves the cave's way back alone")
+    local load=Ext.IO.LoadFile
+    Ext.IO.LoadFile=function(name) if name:find("way-back",1,true) then return reports[name] end return load(name) end
+    h.wayBackStore=nil
+    check(wayBackRow(),"a save loaded in the cave lists its way back")
+    -- Another hero (a new game) has none of the first one's.
+    avatars={{Uuid={EntityUuid="otherhero"}}}; h.wayBackStore.scene=nil
+    check(not wayBackRow(),"another playthrough has no way back of the first one's")
+    -- The old shared file (one door per level, with its island) is taken over once by the next
+    -- playthrough file written, and emptied; a door the file already has wins.
+    reports["A11y/way-back.json"]={A={row=2,region=2,source={1,0,0}},B={row=7}}
+    avatars={{Uuid={EntityUuid="thirdhero"}}}; h.wayBackStore.scene=nil
+    check(wayBackRow(),"an old way back is taken over into the playthrough")
+    local third=reports["A11y/way-back-thirdhero.json"]
+    check(third and third.A["2"].row==2 and not third.B and reports["A11y/way-back.json"]=="{}",
+        "it is saved at once, a row without its island is left, and the old file is emptied")
+    -- Noted before the avatar is known: kept in memory, and written as soon as it is.
+    avatars={}; h.wayBackStore=nil
+    h.noteJump({100,0,101},{0,0,1})
+    check(not reports["A11y/way-back-.json"],"no file without an avatar")
+    avatars={{Uuid={EntityUuid="fourthhero"}}}; h.wayBackStore.scene=nil
+    wayBackRow()
+    local fourth=reports["A11y/way-back-fourthhero.json"]
+    check(fourth and fourth.A and fourth.A["2"] and fourth.A["2"].row==2,"a way back noted before the avatar is saved once it is known")
+    -- An arrival on no known island keeps none.
+    local regionless=_G.Nav
+    _G.Nav=setmetatable({portalTables=function() return {{100,0,100,0,0,0,1,nil},{1,0,0,100,0,100,nil,1}} end},{__index=regionless})
+    local before=fourth.A["nil"]
+    h.noteJump({100,0,101},{0,0,1})
+    check(before==nil and fourth.A["nil"]==nil,"an arrival on no island keeps no way back")
+    _G.Nav=regionless
+    avatars={{Uuid={EntityUuid="hero"}}}; h.wayBackStore=nil
+    Ext.IO.LoadFile=load
     _G.Nav=nav
 end
 entities.chest=nil
@@ -1672,7 +1815,8 @@ do
     ph.scene="TST_A/hero"; ph.markers={}
     local function rows(options,at)
         local out={}; ph.unexploredPlaces(out,{position=at or {-50,0,-50}},options or {})
-        local by={}; for _,item in ipairs(out) do by[item.id:match("[^/]+$")]=item end
+        -- A nameless row behind a door carries the door's id: "door".
+        local by={}; for _,item in ipairs(out) do by[item.id:find("^placedoor/") and "door" or item.id:match("[^/]+$")]=item end
         return by,out
     end
     local by,out=rows()
@@ -1698,11 +1842,11 @@ do
             return routed and {first={30,0,30,490,0,490,1,2},firstIndex=1} or nil end,
         levelIndex=function() return {hatch={x=30,y=0,z=30,kind="hatch"}} end},{__index=nav})
     by=rows(nil,{10,0,10})
-    check(by.CAVE and by.CAVE.entrance and by.CAVE.position[1]==30 and by.CAVE.leads=="entrance",
-        "a place on another island is led to its door: "..tostring(by.CAVE and by.CAVE.leads))
+    check(by.door and by.door.entrance and by.door.position[1]==30 and by.door.leads=="entrance",
+        "a place on another island is led to its door: "..tostring(by.door and by.door.leads))
     ph.seenStore.rows.hatch=true
     by=rows(nil,{10,0,10})
-    check(by.CAVE.leads=="entrance: hatch","a door the party has seen is named by what it is: "..tostring(by.CAVE.leads))
+    check(by.door.leads=="entrance: hatch","a door the party has seen is named by what it is: "..tostring(by.door.leads))
     ph.placeVia={}; routed=false
     by=rows(nil,{10,0,10})
     check(by.CAVE and not by.CAVE.entrance and by.CAVE.leads=="no known way in",
@@ -1733,8 +1877,17 @@ do
     for _,item in ipairs(out) do if item.entrance then door=item elseif item.id:find("YARD") then yard=item end end
     check(#out==2 and door and yard and door.name=="2 unexplored places" and door.leads=="entrance",
         "two nameless places behind one door are one row: "..tostring(door and door.name).." of "..#out)
+    local id=door.id
+    local named={}; ph.unexploredPlaces(named,{position={-50,0,-50}},{placeNames=true})
+    check(#named==3,"named, each place behind the door keeps its row: "..#named)
+    -- Once one of them is explored the row stays, with its id, for the other.
+    ph.unexploredPlaces({},{position={500,0,500}},{})
+    out={}; ph.unexploredPlaces(out,{position={-50,0,-50}},{})
+    door=nil; for _,item in ipairs(out) do if item.entrance then door=item end end
+    check(door and door.id==id and door.name~="2 unexplored places" and ph.markers[id]==door,
+        "the row behind the door keeps its id when one of its places is explored: "..tostring(door and door.id))
     out={}; ph.unexploredPlaces(out,{position={-50,0,-50}},{placeNames=true})
-    check(#out==3,"named, each place behind the door keeps its row: "..#out)
+    check(#out==2,"and with one of them explored, the other two: "..#out)
     _G.PlaceData,_G.Nav=places,nav
 end
 -- A place's point is the floor nearest the place's own height, inside it; a place in a cave

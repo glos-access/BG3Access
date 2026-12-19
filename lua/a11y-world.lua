@@ -408,12 +408,29 @@ function M.new(host,keys,audio,combat,field)
         if item.open then text=text..", "..T("OpenState", "open")
         elseif item.locked then text=text..", "..T("h4dd067fegad9dg4b14gbb92g7e0633b95bbe", "locked")
         elseif item.closed then text=text..", "..T("h45dd6ce3g3693g410dga878g190758499fbb", "closed") end
+        -- Taking it is stealing: the game turns the name red, and its pad list says "Steal" in
+        -- this word of its own (a11y-world-server, ownedByOther).
+        if item.steal then text=text..", "..T("h884b6c13g5338g497dga91bg582640938cf9", "steal") end
         -- What else a sighted player sees on it (docs/world-navigation.md, object state): where a
         -- lever, button or plate stands, a flame (only with sayLit: every torch would have it),
         -- a visible effect in the game's name or ours, and the facing of what the story turned.
         if item.switch then
             text=text..", "..(item.switch=="on" and T("On", "on") or item.switch=="off" and T("Off", "off")
                 or T("SwitchMoving", "moving"))
+        end
+        -- A lift's lever says its own place, then where its platform is, as a sighted player
+        -- sees both.
+        if item.liftEnd then
+            local ends={low={"LiftLowerEnd","lower end"},high={"LiftUpperEnd","upper end"},on={"LiftOnPlatform","on the platform"}}
+            local w=ends[item.liftEnd]
+            if w then text=text..", "..T(w[1],w[2]) end
+        end
+        if item.lift then
+            local words={here={"LiftHere","platform here"},above={"LiftAbove","platform above"},
+                below={"LiftBelow","platform below"},across={"LiftAcross","platform across"},
+                moving={"LiftMoving","platform moving"}}
+            local w=words[item.lift]
+            if w then text=text..", "..T(w[1],w[2]) end
         end
         if item.lit and n.config.sayLit then text=text..", "..T("LitState", "lit") end
         if item.effects then text=text..", "..table.concat(item.effects,", ") end

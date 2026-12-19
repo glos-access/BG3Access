@@ -693,6 +693,24 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   an open one can be walked through whatever its lock says. "Open" is the layer's own string:
   the game's handle for it is the button, and German reads it as "Öffnen", an order rather
   than a state (2026-12-08).
+- **Stealing:** "Steal", the game's own word from its pad search list, on a thing that
+  belongs to someone outside the party: the game turns such a name red (`IsStealing` in
+  `WorldTooltips.xaml`, `HasIllegalInteraction` in the search list). The server reads the
+  owner the game keeps on the thing (`OwneeCurrent`), leaves out what the party owns and
+  what a dead owner left as loot (`OwnedAsLoot`), and sends `steal` in the thing's state and
+  the owned things inside a container or body within 12 m as `stealInside` (the loot window
+  opens within reach; a town in sight is hundreds of owned things); the loot window marks
+  those rows the same way. The rule is read from the game's data, not its code, so each owner
+  is logged once (`object-owner`; the server sends the owner's id once per thing) to hold
+  against what the game itself marks (2026-12-18, after a ring taken from a webbed backpack
+  in the Whispering Depths brought its ettercap). Unlike "open" above, the game's own word is
+  kept here: "Steal" is how the game itself marks such a thing on the pad's search list, the
+  layer already says it there, and a word of our own would name one state two ways. Open, for
+  the game to settle through that log: whether a fresh body's things say "steal" until the
+  game marks them `OwnedAsLoot` (the extender's `IsAlive` says only that the owner still
+  exists, not that it lives); whether things without an owner of their own inside an owned
+  chest are red in the game, which the rule does not mark; and that a thing taken and put
+  back is said "stolen, steal".
 - **Containers and corpses:** "empty" when opened with nothing left, "not searched" when
   never opened. This mirrors the game's `ContainerState` in `WorldTooltips.xaml`, which shows
   "Name - Empty" and "Name*". The client reads `HasOpened` and the contents; contents of a
@@ -720,6 +738,37 @@ constellation scripts (`Mods/Shared/Scripts/constellations`) and the story goals
   (the `BurningItem` script's `StatusDrivenLight`), and the story lights and puts out braziers
   with it. The client reads the item's `StatusContainer`; "lit" is said only with the setting
   "Say which lights are lit" on (`sayLit`, off by default: every torch would have it).
+- **Where a lift stands, on its levers.** A sighted player sees a lift's platform and where it
+  is; its levers look alike and carry no state (the nautiloid's three "Neuralapparat" have no
+  `CurrentState`). Each lift keeps its position in its own story database under its own names,
+  so the platform is read where it is instead: a moving platform is a level instance
+  (`LevelInstanceState.MovingPlatform`) with a transform. Its lever says "platform here",
+  "above", "below", "across" (level with the lever but away from it, the hanging platforms of
+  the Underdark city) or "moving" (its place changed on any axis since the sample before, so a
+  raft or a hanging platform that moves level is heard moving too; each platform is sampled at
+  most four times a second, and that sample serves every lever of it in view). Which lever
+  belongs to which platform only the story files say, so `M.LIFT_LEVERS` in
+  `a11y-world-host.lua` names them, each with the story database it comes from (first the
+  nautiloid's, the grove's and the Underdark city's; the next paragraph widens it). The table
+  is kept by hand: to check it, unpack the story goals of `Gustav.pak` and look up each lever
+  and platform uuid in the database its comment names.
+  The first walk (2026-12-18) found the nautiloid's platform by its uuid and followed its ride
+  from 23.5 m to 17.5 m. It also showed the three levers could not be told apart: two said
+  "platform here", the one out of sight nothing. So each lever now says its own place first,
+  "lower end", "upper end" or "on the platform", from the story's names (`DownLever`,
+  `UpLever`, the platform's `S_PLT_` lever; the heights agree), kept out of sight; the one on
+  the platform says no state, since the platform is always where it is. The Underdark city's
+  levers have no place in the story and say the state alone.
+
+  The same day the rule was widened to every lift the story gives levers, read from all 805
+  story files of `Gustav.pak` (twenty of them move platforms): besides the nautiloid and the
+  grove, the creche's rail lift, the colony lift, the Shar trials' lift (with its broken top
+  lever), the distillery lift and the Steel Watch foundry's cargo lift, each with its lower,
+  upper and riding lever where the story has them; the Baldur's Mouth walkway and the sewer
+  raft's three stations say the state alone. Left out, as no lever of theirs is a lift's: the
+  forge, the hag's cage, the altars, the creche's generator ring, the Steel Titan lift, and
+  the foundry's workroom lift, which moves the party between two copies of a room by teleport.
+  `Act2_SCL_Benchmark_Elevator.txt` is a benchmark scene, not the game.
 - **Glow and other visible effects.** A status with a `StatusEffect` on an item shows on it:
   the druid library's runes, active gems, a door's arcane lock. It is said in the game's own
   name when the game shows that name (no `DisablePortraitIndicator`), else "glowing" for the
@@ -727,7 +776,13 @@ constellation scripts (`Mods/Shared/Scripts/constellations`) and the story goals
   placeholder name (`%%% EMPTY`, German "LEER"), which counts as none. It is told by the
   placeholder's own text in the player's language, read from one of its handles, so no
   language's word for it is written in the layer. Surface statuses (`SG_Surface`) come from the
-  ground and are left out. Each status is logged once with its first object
+  ground and are left out. One light sits outside the light group: the nautiloid's stalk
+  bulbs glow through `Lightsource_Quest_CMB_StalkBulb`, a plain `EFFECT` status with no
+  group and no name, and were heard as "with a visible effect" on 2026-12-18. The stats
+  say nothing more about it, the light being inside the effect resource, so a status whose
+  id begins with Larian's "Lightsource" also glows. That is a name taken at its word, not a
+  fact read; the log line below now lists what the object itself carries (components with
+  Light, Effect or Visual in their names), to find the fact. Each status is logged once with its first object
   (`object-status-look`), so a status that sits on everything can be found and ruled out.
 - **Facing.** Said only for an object the story turned or moved (`ItemRotateY`, `ItemMoveTo`),
   which the server item flag `TransformChanged` is taken to mean; every chest has a facing and
@@ -896,6 +951,21 @@ from the character for all goals (`Nav.routesFrom`): 14 ms for the city's places
 per place took 770 ms; its answers match the old router on 12,380 routes. The same check found
 that a region asked right after a level change was read from the previous level's portals; fixed
 in `portalPoints`.
+
+The door the party came in by is kept as the way back of the island it arrived on, listed among
+the exits wherever the cursor is while the party stands on that island ("the way you came in";
+`h.noteJump`, `h.portalExits`). Until 2026-12-13 one way back was kept per level. A cave is
+often only an island of the level outside it: the Blighted Village's cave entrance carries the
+party 700 m within WLD_Main_A. Leaving the cave made the door outside the level's way back, and
+a save loaded in the cave then listed none, with the cave's one way out to be found again by
+ear. It is now kept per island, and per playthrough in `A11y/way-back-<avatar>.json`, named as
+the seen list is. The old shared `way-back.json`, which gave every save the last door of any
+game, is taken over once into the first playthrough file written after the update, each door
+under the island it records, and then emptied, so a player who updates keeps the ways back the
+mod knew; each is still checked against the level's portals before it is offered. A way back
+noted before the avatar is known (a load in progress) is written as soon as it is. On a large
+open island the way back can be a door used long ago; that
+is left as it is until play says otherwise.
 
 ## Ladders and quest targets (2026-11-27)
 

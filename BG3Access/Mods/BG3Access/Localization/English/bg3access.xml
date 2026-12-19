@@ -1138,6 +1138,14 @@
   <content contentuid="BG3AccessPartyGroup" version="1">linked group [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Hide quests without a target</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">moving</content>
+  <content contentuid="BG3AccessLiftHere" version="1">platform here</content>
+  <content contentuid="BG3AccessLiftAbove" version="1">platform above</content>
+  <content contentuid="BG3AccessLiftBelow" version="1">platform below</content>
+  <content contentuid="BG3AccessLiftAcross" version="1">platform across</content>
+  <content contentuid="BG3AccessLiftMoving" version="1">platform moving</content>
+  <content contentuid="BG3AccessLiftLowerEnd" version="1">lower end</content>
+  <content contentuid="BG3AccessLiftUpperEnd" version="1">upper end</content>
+  <content contentuid="BG3AccessLiftOnPlatform" version="1">on the platform</content>
   <content contentuid="BG3AccessLitState" version="1">lit</content>
   <content contentuid="BG3AccessGlowing" version="1">glowing</content>
   <content contentuid="BG3AccessVisibleEffect" version="1">with a visible effect</content>

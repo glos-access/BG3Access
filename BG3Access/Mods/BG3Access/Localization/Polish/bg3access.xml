@@ -1138,6 +1138,14 @@
   <content contentuid="BG3AccessPartyGroup" version="1">połączona grupa [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Ukrywaj zadania bez celu</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">w ruchu</content>
+  <content contentuid="BG3AccessLiftHere" version="1">platforma tutaj</content>
+  <content contentuid="BG3AccessLiftAbove" version="1">platforma na górze</content>
+  <content contentuid="BG3AccessLiftBelow" version="1">platforma na dole</content>
+  <content contentuid="BG3AccessLiftAcross" version="1">platforma po drugiej stronie</content>
+  <content contentuid="BG3AccessLiftMoving" version="1">platforma w ruchu</content>
+  <content contentuid="BG3AccessLiftLowerEnd" version="1">dolny koniec</content>
+  <content contentuid="BG3AccessLiftUpperEnd" version="1">górny koniec</content>
+  <content contentuid="BG3AccessLiftOnPlatform" version="1">na platformie</content>
   <content contentuid="BG3AccessLitState" version="1">pali się</content>
   <content contentuid="BG3AccessGlowing" version="1">świeci</content>
   <content contentuid="BG3AccessVisibleEffect" version="1">z widocznym efektem</content>

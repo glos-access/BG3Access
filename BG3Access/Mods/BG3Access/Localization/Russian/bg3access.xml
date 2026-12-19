@@ -1138,6 +1138,14 @@
   <content contentuid="BG3AccessPartyGroup" version="1">связанная группа [1]</content>
   <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Скрывать задания без цели</content>
   <content contentuid="BG3AccessSwitchMoving" version="1">движется</content>
+  <content contentuid="BG3AccessLiftHere" version="1">платформа здесь</content>
+  <content contentuid="BG3AccessLiftAbove" version="1">платформа наверху</content>
+  <content contentuid="BG3AccessLiftBelow" version="1">платформа внизу</content>
+  <content contentuid="BG3AccessLiftAcross" version="1">платформа на той стороне</content>
+  <content contentuid="BG3AccessLiftMoving" version="1">платформа движется</content>
+  <content contentuid="BG3AccessLiftLowerEnd" version="1">нижний конец</content>
+  <content contentuid="BG3AccessLiftUpperEnd" version="1">верхний конец</content>
+  <content contentuid="BG3AccessLiftOnPlatform" version="1">на платформе</content>
   <content contentuid="BG3AccessLitState" version="1">горит</content>
   <content contentuid="BG3AccessGlowing" version="1">светится</content>
   <content contentuid="BG3AccessVisibleEffect" version="1">с видимым эффектом</content>

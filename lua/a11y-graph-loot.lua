@@ -76,6 +76,13 @@ function M.new(ui)
         local count = tonumber(read(item, "Count")) or 1
         local label = count > 1 and ui.format("LootItemCount", "%s, quantity %s", itemName, count) or itemName
         if read(item, "IsStolen") == true then label = label .. ", " .. ui.translate("Stolen", "stolen") end
+        -- Taking it would be stealing: it belongs to someone outside the party, as the world
+        -- scanner knows from the server (a11y-world-host, h.stealing), in the game's own word.
+        -- The view model's EntityUUID is no Lua string; the scanner keys things by the text.
+        local world, id = _G.WorldUI and _G.WorldUI.host, read(item, "EntityUUID")
+        if world and world.stealing and id ~= nil and world.stealing(tostring(id)) then
+            label = label .. ", " .. ui.translate("h884b6c13g5338g497dga91bg582640938cf9", "steal")
+        end
         return label, count
     end
     local function itemDetails(item)

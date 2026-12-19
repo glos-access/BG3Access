@@ -74,6 +74,19 @@ local snapshot = assert(Host.snapshot())
 check(snapshot.key == "Loot" and snapshot.title == "Dead Imp", "loot window recognized over the HUD, titled by its container")
 check(entry(snapshot, "item/1/p-1").label == "Potion of Healing, quantity 3", "stack count spoken")
 check(entry(snapshot, "item/1/d-1").label == "Dagger, stolen", "stolen item marked")
+_G.WorldUI = { host = { stealing = function(id) return id == "p-1" end } }
+local marked = assert(Host.snapshot())
+check(entry(marked, "item/1/p-1").label == "Potion of Healing, quantity 3, steal", "an item someone else owns says steal")
+check(entry(marked, "item/1/d-1").label == "Dagger, stolen", "one nobody else owns does not")
+-- The game's EntityUUID is a value of its own, not a Lua string: asked by its text.
+local uuidValue = setmetatable({}, { __tostring = function() return "p-1" end })
+potion.props.EntityUUID = uuidValue
+local asValue = assert(Host.snapshot())
+local stealLine
+for _, e in ipairs(asValue.entries) do if e.label and e.label:find("Potion", 1, true) then stealLine = e.label end end
+check(stealLine == "Potion of Healing, quantity 3, steal", "an EntityUUID that is no string is asked by its text: " .. tostring(stealLine))
+potion.props.EntityUUID = "p-1"
+_G.WorldUI = nil
 check(#snapshot.entries == 3, "empty slots are skipped")
 check(snapshot.initialKey == "item/1/p-1", "focus starts on the first item")
 check(entry(snapshot, "takeAll").stop == "actions", "Take all is its own group")

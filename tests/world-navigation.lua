@@ -279,16 +279,28 @@ end
 do
     local shown=fixture()
     shown.items[#shown.items+1]={id="gate",name="Gate",kind="doors",closed=true,locked=true,position={0.5,0,0},visible=true}
-    shown.items[#shown.items+1]={id="lever",name="Lever",kind="objects",switch="on",lit=true,glow=true,
+    shown.items[#shown.items+1]={id="lever",name="Lever",kind="objects",switch="on",liftEnd="high",lift="below",lit=true,glow=true,
         effects={"Force Curtain"},facing="east",position={0.6,0,0},visible=true}
     shown.tick(1); shown.key("PAGEDOWN")
     local said=shown.spoken[#shown.spoken] or ""
     check(said:find("Gate, doors, locked",1,true) and not said:find("closed",1,true),"a locked door says locked alone: "..said)
     shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Lever, objects, on, Force Curtain, glowing, facing east",1,true) and not said:find("lit",1,true),
+    check(said:find("Lever, objects, on, upper end, platform below, Force Curtain, glowing, facing east",1,true) and not said:find("lit",1,true),
         "a lever says its position, effects and facing, and no flame with the setting off: "..said)
     shown.nav.config.sayLit=true; shown.key("PAGEUP"); shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Lever, objects, on, lit, Force Curtain",1,true),"with the setting on a flame is said: "..said)
+    check(said:find("Lever, objects, on, upper end, platform below, lit, Force Curtain",1,true),"with the setting on a flame is said: "..said)
+end
+-- A thing that belongs to someone outside the party says so after its name, as the game turns
+-- its name red; one that does not says nothing.
+do
+    local shown=fixture()
+    shown.items[#shown.items+1]={id="pack",name="Old backpack",kind="containers",steal=true,position={0.5,0,0},visible=true}
+    shown.items[#shown.items+1]={id="crate",name="Crate",kind="containers",position={0.6,0,0},visible=true}
+    shown.tick(1); shown.key("PAGEDOWN")
+    local said=shown.spoken[#shown.spoken] or ""
+    check(said:find("Old backpack, containers, steal",1,true),"a thing someone else owns says steal: "..said)
+    shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
+    check(said:find("Crate",1,true) and not said:find("steal",1,true),"a thing nobody owns does not: "..said)
 end
 -- Quest targets: one row per quest, followed first; its targets are stepped inside the row.
 do
