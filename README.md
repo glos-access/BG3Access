@@ -174,8 +174,8 @@ Work this mod is built on:
 - **[Ali-Bueno](https://github.com/Ali-Bueno)**, the author of
   [poe2-access](https://github.com/Ali-Bueno/poe2-access) and
   [d2r-access](https://github.com/Ali-Bueno/d2r-access): the wall radar that sounds only where
-  the way opens or closes comes from those mods, and its whistle is used with Ali-Bueno's
-  permission ([notice](THIRD-PARTY-NOTICES.md)).
+  the way opens or closes comes from those mods, and its whistle and the breath where the Jump
+  can cross are used with Ali-Bueno's permission ([notice](THIRD-PARTY-NOTICES.md)).
 - **[ahicks92](https://github.com/ahicks92)**, the author of
   [grimdark](https://github.com/ahicks92/grimdark), the accessibility mod for Grim Dawn: the
   radar's simulated walk and its wall checks follow it.

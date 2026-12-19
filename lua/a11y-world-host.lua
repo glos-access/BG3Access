@@ -1179,8 +1179,46 @@ function M.new()
     -- checked with the game's route from it, the takeoff with its route from the character. The
     -- reach is the game's Jump (Projectile_Jump: TargetRadius 4.5 m, more with Strength; its
     -- preview decides at the edge), its ceiling TargetCeiling. Kept as routes are.
-    local JUMP_BLOCK={WalkBlock=true,SlopeBlock=true,WalkBlockItem=true}
+    -- h.jumpReach is the gap test's reach and ceiling, for the walk and for the radar.
     local jumpStats
+    function h.jumpReach()
+        if jumpStats==nil then
+            local stat=soft(function() return Ext.Stats.Get("Projectile_Jump") end)
+            local radius=tonumber(stat and soft(function() return stat.TargetRadius end)) or 4.5
+            jumpStats={gapMax=math.max(4,math.min(8,math.floor(radius+1.5))),
+                up=tonumber(stat and soft(function() return stat.TargetCeiling end)) or 0.8}
+        end
+        return jumpStats
+    end
+    -- Something solid between takeoff and landing, by the game's physics ray with the mask the
+    -- wall trace uses: for the walk's jumps and the radar's breath alike. The ray runs level,
+    -- 1.5 m above the higher of the two (chest high; the jump's arc runs higher still): one
+    -- sloping down to a landing lower than the takeoff met the takeoff ledge's own face (review
+    -- of 2026-12-18). Every hit counts, see-through ones too: the physics groups say what a
+    -- look or a shot passes (CanSeeThrough, CanShootThrough; the sight ray and the combat
+    -- host's clearLine skip those), and none says what a jumping body passes; a window stops
+    -- one. A physics query that fails is no wall, and is said once in the diagnostics, since it
+    -- would bring back every jump behind a rock face.
+    function h.jumpWalled(a,b)
+        local J=_G.WorldJumps
+        if not J then return false end
+        local y=math.max(a[2],b[2])+1.5
+        local from={a[1],y,a[3]}
+        local hits=soft(function()
+            local all=Ext.Level.RaycastAll(from,{b[1],y,b[3]},5,0xC10,0,0)
+            local out={}
+            for i=1,#all.Positions do
+                local p,n=all.Positions[i],all.Normals[i]
+                out[i]={position={p[1],p[2],p[3]},normal={n[1],n[2],n[3]}}
+            end
+            return out
+        end)
+        if hits==nil and not h.jumpRayFailed then
+            h.jumpRayFailed=true
+            h.diagnostic("jump-wall-ray-failed",{from=from,to={b[1],y,b[3]}})
+        end
+        return J.wallAcross(hits,from)~=nil
+    end
     function h.jumpToward(from,goal,entity,near)
         local J=_G.WorldJumps
         if not J or not from or not goal then return nil end
@@ -1191,11 +1229,7 @@ function M.new()
         if kept and now<kept.due and distance(kept.from,from)<=ROUTE_MOVE and not (h.routesFreshUntil and now<h.routesFreshUntil) then
             return kept.jump or nil
         end
-        if jumpStats==nil then
-            local stat=soft(function() return Ext.Stats.Get("Projectile_Jump") end)
-            jumpStats={radius=tonumber(stat and soft(function() return stat.TargetRadius end)) or 4.5,
-                ceiling=tonumber(stat and soft(function() return stat.TargetCeiling end)) or 0.8}
-        end
+        local reach=h.jumpReach()
         local heights,flags={},{}
         local grid={}
         function grid.heights(x,z)
@@ -1212,12 +1246,13 @@ function M.new()
                 end)
                 local blocked=false
                 for _,f in ipairs(info and soft(function() return info.Flags end) or {}) do
-                    if JUMP_BLOCK[tostring(f)] then blocked=true; break end
+                    if J.BLOCK[tostring(f)] then blocked=true; break end
                 end
                 flags[k]=blocked
             end
             return flags[k]
         end
+        grid.wall=h.jumpWalled
         local began=now
         local nav={}
         function nav.exhausted() return h.time()-began>0.6 end
@@ -1227,9 +1262,9 @@ function M.new()
             return r
         end
         function nav.to(point) return h.path(from,point,entity,nil,1) end
-        local jump,candidates,tried=J.find(grid,nav,from,goal,
-            {gapMax=math.max(4,math.min(8,math.floor(jumpStats.radius+1.5))),up=jumpStats.ceiling})
+        local jump,candidates,tried,walled=J.find(grid,nav,from,goal,{gapMax=reach.gapMax,up=reach.up})
         h.diagnostic("route-jump",{to=copy(goal),candidates=candidates,tried=tried or (jump and jump.tried),
+            walled=walled or (jump and jump.walled),
             gap=jump and jump.gap,takeoff=jump and jump.takeoff,landing=jump and jump.landing,ms=(h.time()-began)*1000})
         h.jumpRoutes[key]={jump=jump or false,from=copy(from),due=now+ROUTE_FOR}
         return jump
@@ -1716,14 +1751,46 @@ function M.new()
                 if info and math.abs((soft(function() return info.MaxHeight end) or y)-y)<1 then
                     value={}
                     for _,flag in ipairs(soft(function() return info.Flags end) or {}) do value[tostring(flag)]=true end
-                    if hazardous[tostring(soft(function() return info.GroundSurface end))]
-                        or hazardous[tostring(soft(function() return info.CloudSurface end))] then value.Danger=true end
+                    -- DangerGround: the surface on the ground itself, which a jump clears; a cloud
+                    -- hangs in the jump's arc.
+                    if hazardous[tostring(soft(function() return info.GroundSurface end))] then value.Danger,value.DangerGround=true,true end
+                    if hazardous[tostring(soft(function() return info.CloudSurface end))] then value.Danger=true end
                 end
                 c={at=now,value=value}; s.flags[key]=c
             end
             return c.value
         end
         function grid.explored(x,z) return h.fogAt({x,0,z}) end
+        -- Ground across an edge, a fall or a hazard that the Jump reaches, through the walk's own
+        -- gap test (a11y-world-jumps) on these reads: the far side at most the climb height lower,
+        -- so the floor at the bottom of the drop is no landing; a landing in a hazard is none
+        -- either. Over a hazard, every metre between must be hazard ground or hole: a cloud
+        -- alone is not jumped over, since it hangs in the arc.
+        local J=_G.WorldJumps
+        if J then
+            local reach=h.jumpReach()
+            local o={gapMin=J.defaults.gapMin,gapMax=reach.gapMax,up=reach.up,drop=climb,hole=J.defaults.hole}
+            local jumpGrid={heights=grid.heights}
+            function jumpGrid.blocked(x,y,z)
+                local f=grid.flags(x,y,z)
+                if not f then return false end
+                if f.Danger then return true end
+                for name in pairs(J.BLOCK) do if f[name] then return true end end
+                return false
+            end
+            function jumpGrid.hazard(x,y,z)
+                local f=grid.flags(x,y,z)
+                return f~=nil and f.DangerGround==true
+            end
+            function grid.across(takeoff,dx,dz,kind)
+                local landing,gap,hole,over=J.landingAcross(jumpGrid,takeoff,dx,dz,o)
+                -- A landing behind a rock face is no jump (the walk's rule, h.jumpWalled): asked
+                -- last, since it costs a physics ray.
+                if landing and (kind=="hazard" and over or kind~="hazard" and hole) and not h.jumpWalled(takeoff,landing) then
+                    return landing,gap
+                end
+            end
+        end
         local began=now
         local nav={routes=0}
         function nav.exhausted() return h.time()-began>0.012 end
@@ -1752,10 +1819,13 @@ function M.new()
         if #events>0 or reset then
             local parts={}
             if reset then parts[1]=string.format("start over (%s %.1f)",reset.why,reset.by) end
+            -- A jump over it is named with its gap and landing, so a walk's log says where the
+            -- breath sounded.
             for _,e in ipairs(events) do
-                local r=e.reading
-                parts[#parts+1]=string.format("%s %s%s%s",e.dir or "?",e.kind,e.why and " ("..e.why..")" or e.unexplored and " (unexplored)" or "",
-                    r and string.format(" %.1f m%s",r.reach,r.stop and " "..r.stop or "") or "")
+                local r,j=e.reading,e.jumpable
+                parts[#parts+1]=string.format("%s %s%s%s%s",e.dir or "?",e.kind,e.why and " ("..e.why..")" or e.unexplored and " (unexplored)" or "",
+                    r and string.format(" %.1f m%s",r.reach,r.stop and " "..r.stop or "") or "",
+                    j and string.format(", jump %s m to %.1f,%.1f,%.1f",tostring(j.gap),j.landing[1],j.landing[2],j.landing[3]) or "")
             end
             h.radarLog(string.format("poll at %.1f,%.1f,%.1f facing %.0f: %s",point[1],point[2],point[3],facing,table.concat(parts,"; ")))
         end

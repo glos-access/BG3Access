@@ -1264,6 +1264,8 @@
   <content contentuid="BG3AccessGlossaryOpenSide" version="1">Radar: the way opens to the side</content>
   <content contentuid="BG3AccessGlossaryOpenBehind" version="1">Radar: the way opens behind</content>
   <content contentuid="BG3AccessGlossaryEdge" version="1">Radar: an edge, a drop you can walk off</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Radar: an edge the Jump can cross</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Radar: a hazard or a fall the Jump can cross</content>
   <content contentuid="BG3AccessGlossaryMelee" version="1">Planned spot: a melee attack reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryRanged" version="1">Planned spot: a ranged attack reaches an enemy</content>
   <content contentuid="BG3AccessGlossarySafe" version="1">Planned spot: no enemy can reach it</content>

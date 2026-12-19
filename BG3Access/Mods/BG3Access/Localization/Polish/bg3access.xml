@@ -1264,6 +1264,8 @@
   <content contentuid="BG3AccessGlossaryOpenSide" version="1">Radar: droga otwiera się z boku</content>
   <content contentuid="BG3AccessGlossaryOpenBehind" version="1">Radar: droga otwiera się z tyłu</content>
   <content contentuid="BG3AccessGlossaryEdge" version="1">Radar: krawędź, uskok, z którego można zejść</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Radar: krawędź, którą przekroczy skok</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Radar: zagrożenie lub spadek, które przekroczy skok</content>
   <content contentuid="BG3AccessGlossaryMelee" version="1">Planowane miejsce: atak wręcz sięga wroga</content>
   <content contentuid="BG3AccessGlossaryRanged" version="1">Planowane miejsce: atak dystansowy sięga wroga</content>
   <content contentuid="BG3AccessGlossarySafe" version="1">Planowane miejsce: żaden wróg go nie dosięgnie</content>

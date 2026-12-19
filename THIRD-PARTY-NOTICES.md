@@ -40,6 +40,37 @@ project's own.
 `assets/world-navigation/audio/radar/edge.wav` is this project's own, rendered by
 `tools/render-edge-sound.py`.
 
+# Radar jump sound, from d2r-access
+
+`assets/world-navigation/audio/radar/jump-ahead.wav`, `jump-side.wav` and `jump-behind.wav` are
+rendered by `tools/render-edge-sound.py` from a port of the radar's "breath" in
+`src/radar_synth.cpp` of [d2r-access](https://github.com/Ali-Bueno/d2r-access) by Ali-Bueno,
+levelled to the opening whistle. Ali-Bueno's permission of 2026-12-10, given for the whistle on
+the condition that the work is credited, covers it too; d2r-access is besides under the MIT
+licence:
+
+    MIT License
+
+    Copyright (c) 2026 d2r-access contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
 # Long routes, shut doors, fire and jumps, after GO Mods' BG3 Access
 
 Asking a failed route again with a larger search horizon (`h.reach` in
@@ -50,7 +81,8 @@ the shut door on the only way (`h.doorOnWay`) follows their finding that a searc
 `CheckLockedDoors` off goes through a door the character cannot open, and the fix to the
 extender's surface weighting follows their report that `UsePlayerWeighting()` left routes in
 fire. The jump across a gap (`lua/a11y-world-jumps.lua`) follows their gap search (edge cells, a
-landing within the Jump's reach, a real hole between). The code is
+landing within the Jump's reach, a real hole between), and the wall radar's jumpable edge or
+hazard asks the same test. The code is
 this project's own; the idea is theirs. Their repository carries no licence file; they claim the
 design ideas, not the code, and we credit them for each idea we take
 (`docs/ideas-from-go-mods.md`).

@@ -15,6 +15,10 @@
 --   nav.path(from,to)  -> route points {{x,y,z},...} from near `from` towards `to`, or nil
 --   nav.exhausted()    -> optional: true once this poll's pathfinding time is spent
 --   grid.explored(x,z) -> optional: false where the game's map is still fogged
+--   grid.across(takeoff,dx,dz,kind) -> optional: the landing {x,y,z} and the gap in metres when
+--                         the Jump crosses from takeoff that way to ground at its own level, over
+--                         a hole ("edge", "fall") or over hazard ground ("hazard")
+--                         (a11y-world-jumps, M.landingAcross), else nil
 local M={}
 M.defaults={
     cell=0.5,           -- AI grid tile, metres
@@ -384,7 +388,11 @@ local function coneReading(r,st,nav,grid,p,t,cfg,mayStop)
     end
     if r.stop=="hazard" and r.reach<cfg.hazardAt and (w.stop=="hazard" or w.nearFire or w.reach<cfg.openAt) then return r end
     r.bandReach,r.reach=r.reach,w.reach
-    if w.stop=="hazard" then r.stop,r.small="hazard",nil
+    -- A hazard the walk met is not where the band stopped: the band's tile (r.hx, r.hz, the
+    -- jump check's takeoff) is dropped with it, and that hazard gets no jump check.
+    if w.stop=="hazard" then
+        if r.stop~="hazard" then r.hx,r.hz=nil,nil end
+        r.stop,r.small="hazard",nil
     elseif w.reach>=cfg.openAt then r.stop,r.small=nil,nil
     elseif not r.stop then r.stop="wall" end
     return r
@@ -401,7 +409,7 @@ function M.new(options)
     radar.reset()
     -- Feed one direction's reading; an event when something is to be heard or logged:
     -- {kind="wall"|"small"|"door"|"edge"|"fall"|"hazard"|"open"} to sound, {kind="first"} silent,
-    -- {kind="held",why=...} an opening not sounded.
+    -- {kind="held",why=...} an opening not sounded. The poll adds jumpable to an edge, fall or hazard.
     local function update(st,r,t,p)
         local raw=rawVerdict(r,cfg)
         if raw and not st.confirmed then
@@ -529,6 +537,21 @@ function M.new(options)
                     for d=1,math.floor(e.reading.reach+cfg.unexploredPast) do
                         if grid.explored(p[1]+dir.dx*d,p[3]+dir.dz*d)==false then e.unexplored=true; break end
                     end
+                end
+            end
+        end
+        -- An edge, a fall or a hazard with safe ground across it that the Jump reaches: the gap or
+        -- the burning patch a sighted player sees. Asked once, when it sounds, from the last floor
+        -- before it along the lane.
+        if grid.across then
+            for _,e in ipairs(events) do
+                local r=e.reading
+                if (e.kind=="edge" or e.kind=="fall" or e.kind=="hazard") and r and r.hx then
+                    local dir=S[e.index].dir
+                    local tx,tz=r.hx-dir.dx*cfg.cell,r.hz-dir.dz*cfg.cell
+                    local ty=nearest(grid.heights(M.tileCentre(tx,cfg.cell),M.tileCentre(tz,cfg.cell)),p[2]) or p[2]
+                    local landing,gap=grid.across({tx,ty,tz},dir.dx,dir.dz,e.kind)
+                    if landing then e.jumpable={landing=landing,gap=gap} end
                 end
             end
         end

@@ -585,6 +585,38 @@ do
     h.path,Ext.Entity.GetAllEntitiesWithComponent=realPath,all
     h.doorCells=nil; h.doorRoutes={}
 end
+-- A landing behind a rock face, for the walk's jumps and the radar's breath alike: the game's
+-- physics ray between them strikes an upright face; with nothing struck, or a floor, it is free.
+do
+    local jumps=_G.WorldJumps
+    _G.WorldJumps=assert(loadfile(root.."/lua/a11y-world-jumps.lua"))()
+    local saved={rayBlocked,rayFloor,rayFail}
+    rayFail=false; rayBlocked=true; rayFloor=false
+    check(h.jumpWalled({0,0,0},{0,0,4})==true,"an upright face between takeoff and landing is a wall")
+    rayFloor=true
+    check(h.jumpWalled({0,0,0},{0,0,4})==false,"a floor under the ray is none")
+    rayBlocked=false
+    check(h.jumpWalled({0,0,0},{0,0,4})==false,"nothing struck is no wall")
+    -- The ray runs level, 1.5 m above the higher end: down to a landing 3 m lower it does not
+    -- slope into the takeoff ledge's own face.
+    local cast=Ext.Level.RaycastAll
+    local asked
+    Ext.Level.RaycastAll=function(from,to,...) asked={from,to}; return cast(from,to,...) end
+    h.jumpWalled({0,0,0},{0,-3,4})
+    check(asked and asked[1][2]==1.5 and asked[2][2]==1.5,"the wall ray is level at the higher end: "..tostring(asked and asked[2][2]))
+    h.jumpWalled({0,-3,0},{0,0,4})
+    check(asked[1][2]==1.5 and asked[2][2]==1.5,"and the same up to a higher landing")
+    Ext.Level.RaycastAll=cast
+    rayFail=true
+    check(h.jumpWalled({0,0,0},{0,0,4})==false,"no physics answer is no wall")
+    h.jumpWalled({0,0,0},{0,0,4})
+    local failed=0
+    for _,d in ipairs(h.diagnostics or {}) do if d.kind=="jump-wall-ray-failed" then failed=failed+1 end end
+    check(failed==1,"a failed wall ray is logged once: "..failed)
+    rayBlocked,rayFloor,rayFail=saved[1],saved[2],saved[3]
+    _G.WorldJumps=jumps
+end
+
 -- A jump across a gap (GO Mods' idea): a route can start from another point (the landing), and
 -- the search takes the game's Jump stats and keeps its answer while the party stands.
 do
@@ -1480,6 +1512,44 @@ do
         if x<1 and c.value then hits=hits+1 elseif x>=1 and c.value then stale=stale+1 end
     end
     check(hits>0 and stale==0,"a missed debug read is no tile, not the last column's: "..hits.." read, "..stale.." stale")
+    -- The radar's jump check as the host wires it (grid.across over the jump finder's gap test):
+    -- a radar that only hands back its grid, a gap or a patch along +z from the takeoff.
+    do
+        local real=_G.WorldRadar
+        local handed
+        _G.WorldRadar={tileCentre=real.tileCentre,new=function(o)
+            return {config={cell=real.config(o).cell},poll=function(grid) handed=grid; return {} end}
+        end}
+        _G.WorldJumps=assert(loadfile(root.."/lua/a11y-world-jumps.lua"))()
+        local far,between=0,"hole"
+        Ext.Level.GetHeightsAt=function(x,z)
+            if z>0.75 and z<3 and between=="hole" then return nil end
+            return {z>=3 and far or 0}
+        end
+        Ext.Level.GetTileDebugInfo=function(p)
+            local mid=p[3]>0.75 and p[3]<3
+            return {MaxHeight=p[2],Flags={},GroundSurface=mid and between=="fire" and "Fire" or "None",
+                CloudSurface=mid and between=="cloud" and "Fire" or "None"}
+        end
+        local jumpHost=module("a11y-world-host").new(); jumpHost.context()
+        jumpHost.radar({0.25,0,0.25},0)
+        local saved={rayBlocked,rayFloor,rayFail}
+        rayBlocked,rayFail=false,false
+        local landing=handed.across({0.25,0,0.25},0,1,"edge")
+        check(landing and landing[3]>=3,"an edge with ground across within the Jump's reach is jumpable")
+        rayBlocked,rayFloor=true,false
+        check(handed.across({0.25,0,0.25},0,1,"edge")==nil,"a landing behind a rock face is not")
+        rayBlocked=false
+        far=-(jumpHost.actor.climbHeight or 2.1)-0.5
+        jumpHost.radarState.heights={}
+        check(handed.across({0.25,0,0.25},0,1,"edge")==nil,"ground across lower than the climb height is the drop's floor, no landing")
+        far=0; between="fire"; jumpHost.radarState.heights={}; jumpHost.radarState.flags={}
+        check(handed.across({0.25,0,0.25},0,1,"hazard"),"a burning patch with safe ground beyond is jumpable")
+        between="cloud"; jumpHost.radarState.flags={}
+        check(handed.across({0.25,0,0.25},0,1,"hazard")==nil,"a cloud alone is not jumped over")
+        rayBlocked,rayFloor,rayFail=saved[1],saved[2],saved[3]
+        _G.WorldRadar,_G.WorldJumps=real,nil
+    end
     Ext.Level.GetHeightsAt,Ext.Level.GetTileDebugInfo=heights,info; _G.WorldRadar=nil
 end
 -- Background work shares one budget a frame: jobs take turns starting a frame, a job hands the

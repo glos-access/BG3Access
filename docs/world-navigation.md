@@ -818,8 +818,29 @@ heard in play. Note: h.path starts at the entity's own position whatever `from` 
 a route "from" 3.3,33.8,481.0 began where Tav stood, 100 m away). Logged as `route-jump` (candidates, tried, time).
 One jump per walk: a second gap beyond the first is found from the landing on the next press.
 
-Not done yet from the ideas: Enhanced Leap and Misty Step, jumps in the
-scanner and the exits list (V), and saying who of the party stayed behind after a jump.
+First heard in play on 2026-12-13, in the Blighted Village, and wrong: the walk offered a 3 m
+jump whose landing lay behind a rock face 0.64 m from the takeoff and more than 3 m high. The
+grid knows floors, not walls, and the rock's top, 1.6 m above the takeoff, had read as no
+ground near its height: a hole. The game's preview said "Path is interrupted!", and Enter did
+nothing four times. A probe of the spot cast the game's physics rays along the jump: every one
+from 0.3 m to 3 m up struck the face at 0.64 m. So a candidate is now dropped when the game's
+ray 1.5 m above takeoff and landing (`Ext.Level.RaycastAll`, the wall trace's mask) strikes an
+upright face on the way (`M.wallAcross`, which passes over floors and the ray's own start inside
+a shape: the probe's rays all struck one right where they began, wherever that was put), and
+the dropped ones are logged as `walled` in `route-jump`. The recorded hits are the test's case.
+The ray runs level, 1.5 m above the higher end, so it does not slope into the takeoff ledge's
+own face on a jump down. Each ray is a physics query: a search asks at most 24
+(`walls`), within its time, and a jump beside one already walled (takeoff and landing both
+within 1 m) is taken as walled without another; on a cliff every candidate can be walled.
+A real gap the game jumps has not been probed yet; the windmill's is the one to walk.
+
+Not done yet from the ideas: Enhanced Leap and Misty Step, jumps in the scanner and the exits
+list (V), and saying who of the party stayed behind after a jump.
+
+The wall radar asks the same gap test (`landingAcross`) at every edge, fall or hazard it
+sounds, so a gap or a burning patch is heard before any walk fails (2026-12-13, "Wall tones that sound only when the way
+changes"). The finder and the radar share the test, the Jump's reach (`h.jumpReach`) and the
+flags that bar a landing (`BLOCK`).
 
 ## Routes off dangerous surfaces (2026-12-12)
 
@@ -1298,8 +1319,38 @@ the door earcon, an edge `radar/edge`, a short low gust falling away (rendered b
 `hazard-zone`; a fall is `hazard-zone` too, since a drop that hurts is a hazard. Each is panned as its direction's tone, quieter the further
 away the way ends or opens, and behind is pitched lower as well as quieter. A `radarSounds`
 table in `world-navigation.json` (keys `wall`, `small`, `open`, `unexplored`, `door`, `edge`,
-`fall`, `hazard`) can name any other navigation sound, or `tone`. Turning the listener, or a jump of the cursor over 3 m, starts
-over silently.
+`fall`, `hazard`, `jump`) can name any other navigation sound, or `tone`.
+
+An edge, a fall or a hazard with safe ground across it that the Jump reaches adds a breath on
+top of its own sound, on the same side: d2r-access's "breath", a swell of filtered noise that
+rises ahead (`radar/jump-ahead`), holds level to the sides (`radar/jump-side`) and falls behind
+(`radar/jump-behind`), as the opening whistle does in its own register (rendered by
+`tools/render-edge-sound.py`, beside the edge's gust). The player chose it on 2026-12-18 over a
+tone with a landing thump.
+The edge's, the fall's or the hazard's own sound stays under it, so a jump over a drop that
+hurts or over fire is still heard as a hazard.
+The test is the jump finder's (`a11y-world-jumps`, `landingAcross`, after GO Mods' gap search),
+asked once when the edge sounds, from the last floor before it straight along that direction:
+ground 2 m to the Jump's reach away (`Projectile_Jump`'s `TargetRadius` plus 1.5 m, 6 m by
+default), at most its `TargetCeiling` (0.8 m) higher and at most the climb height lower, with a
+real hole between, and not barred or in a hazard; and no rock face between takeoff and landing,
+by the same physics ray the walk's jumps ask (`h.jumpWalled`, asked last, since it costs a ray).
+The climb-height limit keeps the floor at the
+bottom of the drop from counting: that ground is what the edge itself already says. For a
+hazard the hole is a burning patch instead: every metre between is hazard ground (the tile's
+`GroundSurface` on the hazard list) or no floor, and the landing is the first safe ground
+beyond. A cloud alone is not jumped over, since it hangs in the jump's arc; whether the game
+applies a cloud to a jump through it is not known. Fire is warned from 4 m, edges from 2 m, so
+the breath over fire can come up to 4 m before the takeoff. A small patch is nearly always
+jumpable; whether the breath then says too little is for play to show. A sighted player sees
+the far side of a gap; whether it leads anywhere is not asked, and the game's own Jump preview
+has the last word at the edge (Strength lengthens the reach, something in the arc can stop
+it). Heard in the nautiloid on 2026-12-18 (as the tone it replaced), each time at a real gap;
+the gap north of the Blighted Village windmill toward the Risen Road is still to walk. Like
+every radar sound, it is not played on the silent first reading after the listener turns or the
+cursor jumps more than 3 m. The radar's log names each jump it sounds with its gap and landing
+("west edge 2.0 m, jump 4 m to x,y,z"), since whether one had sounded could not be told from
+the log without it.
 
 The decision is `a11y-world-radar.lua` and makes no game calls; `h.radar` in the host gives it
 the AI grid's heights and tile flags (answered for a second; the flags through the fork's

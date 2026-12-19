@@ -97,6 +97,48 @@ do
     check(has(run(low,drawn({row,row,row,row,row}),1,3,7,3),"edge east"),"a character that climbs only 0.6 m hears the metre drop as an edge")
 end
 do
+    -- An edge or a fall with ground across at the character's own level, within the Jump's
+    -- reach, is marked jumpable, through the jump finder's gap test as the host wires it.
+    local J=module("a11y-world-jumps")
+    local o={gapMin=2,gapMax=6,up=0.8,drop=2.1,hole=1.5}
+    local function across(g)
+        local jg={heights=g.heights,blocked=function(x,y,z) local f=g.flags(x,y,z); return f and (f.WalkBlock or f.Danger) or false end,
+            hazard=function(x,y,z) local f=g.flags(x,y,z); return f and f.Danger or false end}
+        return function(takeoff,dx,dz,kind)
+            local landing,gap,hole,over=J.landingAcross(jg,takeoff,dx,dz,o)
+            if landing and (kind=="hazard" and over or kind~="hazard" and hole) then return landing,gap end
+        end
+    end
+    local function edgeEvent(rowText,to)
+        local g=drawn({rowText,rowText,rowText,rowText,rowText})
+        g.across=across(g)
+        local _,all=run(R.new(band),g,1,3,to or 7,3)
+        for _,e in ipairs(all) do if (e.kind=="edge" or e.kind=="fall" or e.kind=="hazard") and e.dir=="east" then return e end end
+    end
+    local gap=edgeEvent("........uuuu........")
+    check(gap and gap.kind=="edge" and gap.jumpable and gap.jumpable.gap==3,"an edge with ground 3 m across is jumpable")
+    local down=edgeEvent("........uuuuuuuuuuuu")
+    check(down and down.kind=="edge" and not down.jumpable,"an edge whose only ground is the floor below is not")
+    local chasm=edgeEvent("........xxxx........")
+    check(chasm and chasm.kind=="fall" and chasm.jumpable,"a fall with ground across is jumpable too")
+    local wide=edgeEvent("........uuuuuuuuuuuuuuuu....")
+    check(wide and not wide.jumpable,"ground beyond the Jump's reach is not")
+    local fire=edgeEvent("........uuuuFFFFFFFFFF")
+    check(fire and not fire.jumpable,"a landing in a hazard is no landing")
+    -- A burning patch: the same test, with hazard ground in place of the hole.
+    local patch=edgeEvent("............FFFF........",9)
+    check(patch and patch.kind=="hazard" and patch.jumpable and patch.jumpable.gap==3,"a 2 m burning patch with ground beyond is jumpable")
+    local field=edgeEvent("............FFFFFFFFFFFFFFFFFF",9)
+    check(field and field.kind=="hazard" and not field.jumpable,"fire wider than the Jump's reach is not")
+    local island=edgeEvent("............FF..FF......",9)
+    check(island and island.kind=="hazard" and island.jumpable and island.jumpable.gap==2,"the nearest safe ground is the landing")
+    local plain=drawn({"........uuuu........","........uuuu........","........uuuu........","........uuuu........","........uuuu........"})
+    local _,all=run(R.new(band),plain,1,3,7,3)
+    local asked=false
+    for _,e in ipairs(all) do if e.jumpable then asked=true end end
+    check(not asked,"without the gap test nothing is marked")
+end
+do
     -- A half-metre slit is no opening; a one-metre doorway is (D2R: a band and a body).
     local walls=drawn({"##############","###...########","###...########","###...........","###...........",
         "###...########","###...########","###...########","###...........","###...########",
@@ -252,6 +294,40 @@ do
         cursor={0,0,0},facing=0,held={},items={}}
     for _=1,10 do clock=clock+0.02; a.tick(state,clock,false) end
     check(cues[1]=="hazard-zone","a fall ahead plays the hazard sound")
+end
+do
+    -- A jumpable edge or fall keeps its own sound and adds the jump's on top, at the same pan;
+    -- a radarSounds "jump" override replaces only the jump's.
+    local notes={}
+    local function heard(events,overrides)
+        local clock,cues=0,{}
+        local scripted=events
+        local host={time=function() return clock end,audioActive=function() end,stopAudio=function() end,loop=function() end,
+            cue=function(name,_,pan) cues[#cues+1]={name=name,pan=pan}; return name~="no-such-sound" end,
+            radar=function() local e=scripted; scripted={}; return e end,radarReset=function() end,trace=function() return nil end,
+            diagnostic=function(kind,data) notes[#notes+1]={kind=kind,data=data} end}
+        local a=Audio.new(host)
+        local state={enabled=true,overlay="continuous",config={walls="changes",sonar="off",slope=false,volume=0.6,wallRange=4.572,sonarRange=12,
+            radarSounds=overrides},cursor={0,0,0},facing=0,held={},items={}}
+        for _=1,10 do clock=clock+0.02; a.tick(state,clock,false) end
+        return cues
+    end
+    local jumpable={gap=3,landing={0,0,3}}
+    local cues=heard({{kind="edge",index=3,dir="east",reading={reach=1},jumpable=jumpable}})
+    check(cues[1] and cues[1].name=="radar/edge" and cues[2] and cues[2].name=="radar/jump-side" and cues[1].pan==cues[2].pan,
+        "a jumpable edge plays the edge, then the jump on the same side, the side's breath")
+    cues=heard({{kind="fall",index=1,dir="north",reading={reach=1},jumpable=jumpable}})
+    check(cues[1].name=="hazard-zone" and cues[2] and cues[2].name=="radar/jump-ahead","a jumpable fall keeps the hazard sound under the jump")
+    cues=heard({{kind="edge",index=2,dir="south",reading={reach=1},jumpable=jumpable}})
+    check(cues[2] and cues[2].name=="radar/jump-behind","a jump behind plays the falling breath")
+    cues=heard({{kind="edge",index=1,dir="north",reading={reach=1}}})
+    check(#cues==1,"a plain edge plays the edge alone")
+    cues=heard({{kind="edge",index=1,dir="north",reading={reach=1},jumpable=jumpable}},{jump="mechanism"})
+    check(cues[2].name=="mechanism" and #cues==2,"an override names the jump's sound")
+    cues=heard({{kind="edge",index=1,dir="north",reading={reach=1},jumpable=jumpable}},{jump="no-such-sound"})
+    check(cues[3] and cues[3].name=="radar/jump-ahead","an override naming no sound falls back to the jump's own")
+    check(notes[1] and notes[1].kind=="radar-sound-missing" and notes[1].data.kind=="jump" and notes[1].data.name=="no-such-sound",
+        "and the misnamed jump sound is said in the diagnostics, as the other kinds' are")
 end
 do
     -- The poll's time spent after its first walk: the walks that needed a route wait, keep

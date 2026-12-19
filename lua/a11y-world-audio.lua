@@ -8,8 +8,12 @@ local M={}
 -- is `unknown`, the sonar's sound for unexplored ground (the exit earcon is the sonar's exits).
 -- An edge, a drop to fall down, is a low gust falling away (radar/edge, tools/render-edge-sound.py),
 -- not `down`, which the height tone plays. A drop deep enough to hurt (a fall) is the hazard
--- sound: falling there costs health as fire does. The others are the layer's earcons. A
--- world-navigation.json "radarSounds" table overrides any.
+-- sound: falling there costs health as fire does. An edge, a fall or a hazard with safe ground
+-- across that the Jump reaches adds the jump on top: d2r-access's "breath", rising ahead, level to
+-- the sides and falling behind as the whistle does (radar/jump-ahead, -side or -behind,
+-- tools/render-edge-sound.py).
+-- The others are the layer's earcons. A world-navigation.json "radarSounds" table overrides any,
+-- "jump" too.
 local radarSounds={wall="tone",small="tone",open="radar/open",unexplored="unknown",door="door",edge="radar/edge",fall="hazard-zone",hazard="hazard-zone"}
 local burstLength={wall=0.18,small=0.07,open=0.18,unexplored=0.18}
 local whistle={"ahead","behind","side","side"}
@@ -71,6 +75,10 @@ M.GLOSSARY={
     {id="OpenSide",label="Radar: the way opens to the side",sounds={"radar/open-side"}},
     {id="OpenBehind",label="Radar: the way opens behind",sounds={"radar/open-behind"}},
     {id="Edge",label="Radar: an edge, a drop you can walk off",sounds={"radar/edge"}},
+    -- The breath where the Jump can cross, each with the sound it lies on, as the radar plays
+    -- them together.
+    {id="EdgeJump",label="Radar: an edge the Jump can cross",sounds={"radar/edge","radar/jump-ahead"}},
+    {id="HazardJump",label="Radar: a hazard or a fall the Jump can cross",sounds={"hazard-zone","radar/jump-ahead"}},
     {id="Melee",label="Planned spot: a melee attack reaches an enemy",sounds={"combat/melee"}},
     {id="Ranged",label="Planned spot: a ranged attack reaches an enemy",sounds={"combat/ranged"}},
     {id="Safe",label="Planned spot: no enemy can reach it",sounds={"combat/safe"}},
@@ -129,14 +137,27 @@ function M.new(host)
             a.bursts[i]={untilAt=now+burstLength[kind],gain=gain,pitch=pitch}
             return true
         end
-        if override and play(override) then return end
-        -- An override that names no sound (a typo in world-navigation.json) is said once in the
-        -- diagnostics, and the verdict keeps its own sound rather than going silent.
-        if override and not a.badSound[kind..override] then
-            a.badSound[kind..override]=true
-            if host.diagnostic then host.diagnostic("radar-sound-missing",{kind=kind,name=override}) end
+        if not (override and play(override)) then
+            -- An override that names no sound (a typo in world-navigation.json) is said once in the
+            -- diagnostics, and the verdict keeps its own sound rather than going silent.
+            if override and not a.badSound[kind..override] then
+                a.badSound[kind..override]=true
+                if host.diagnostic then host.diagnostic("radar-sound-missing",{kind=kind,name=override}) end
+            end
+            play(radarSounds[kind])
         end
-        play(radarSounds[kind])
+        -- An edge, a fall or a hazard the Jump crosses: the jump's arc over its own sound, which
+        -- still says how deep the drop is or that the ground burns.
+        if e.jumpable then
+            local jump=type(cfg.radarSounds)=="table" and type(cfg.radarSounds.jump)=="string" and cfg.radarSounds.jump or nil
+            if not (jump and host.cue(jump,gain*1.3,dir[3],pitch)) then
+                if jump and not a.badSound["jump"..jump] then
+                    a.badSound["jump"..jump]=true
+                    if host.diagnostic then host.diagnostic("radar-sound-missing",{kind="jump",name=jump}) end
+                end
+                host.cue("radar/jump-"..whistle[i],gain*1.3,dir[3],pitch)
+            end
+        end
     end
     local function sampleWalk(state,now)
         if now-(a.walkAt or -math.huge)<WALK_EVERY then return end

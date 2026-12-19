@@ -1264,6 +1264,8 @@
   <content contentuid="BG3AccessGlossaryOpenSide" version="1">Radar: der Weg öffnet sich zur Seite</content>
   <content contentuid="BG3AccessGlossaryOpenBehind" version="1">Radar: der Weg öffnet sich hinten</content>
   <content contentuid="BG3AccessGlossaryEdge" version="1">Radar: eine Kante, ein Abhang zum Hinabsteigen</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Radar: eine Kante, die sich mit Springen überqueren lässt</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Radar: eine Gefahr oder ein Absturz, die sich mit Springen überqueren lassen</content>
   <content contentuid="BG3AccessGlossaryMelee" version="1">Geplanter Platz: ein Nahkampfangriff erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryRanged" version="1">Geplanter Platz: ein Fernkampfangriff erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossarySafe" version="1">Geplanter Platz: kein Feind erreicht ihn</content>

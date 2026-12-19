@@ -1264,6 +1264,8 @@
   <content contentuid="BG3AccessGlossaryOpenSide" version="1">Радар: путь открывается сбоку</content>
   <content contentuid="BG3AccessGlossaryOpenBehind" version="1">Радар: путь открывается сзади</content>
   <content contentuid="BG3AccessGlossaryEdge" version="1">Радар: край, обрыв, с которого можно сойти</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Радар: край, который можно перепрыгнуть</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Радар: опасность или обрыв, которые можно перепрыгнуть</content>
   <content contentuid="BG3AccessGlossaryMelee" version="1">Выбранное место: атака ближнего боя достаёт врага</content>
   <content contentuid="BG3AccessGlossaryRanged" version="1">Выбранное место: дальняя атака достаёт врага</content>
   <content contentuid="BG3AccessGlossarySafe" version="1">Выбранное место: ни один враг не достанет</content>

@@ -176,8 +176,8 @@ Extender хранит только свой последний дамп, поэ�
 - **[Ali-Bueno](https://github.com/Ali-Bueno)**, автор
   [poe2-access](https://github.com/Ali-Bueno/poe2-access) и
   [d2r-access](https://github.com/Ali-Bueno/d2r-access): радар стен, который звучит только там,
-  где путь открывается или закрывается, взят из этих модов, а его свист используется с
-  разрешения Ali-Bueno ([уведомление](THIRD-PARTY-NOTICES.md)).
+  где путь открывается или закрывается, взят из этих модов, а его свист и «дыхание» там, где
+  можно перепрыгнуть, используются с разрешения Ali-Bueno ([уведомление](THIRD-PARTY-NOTICES.md)).
 - **[ahicks92](https://github.com/ahicks92)**, автор
   [grimdark](https://github.com/ahicks92/grimdark) — мода доступности для Grim Dawn: по нему
   сделаны имитация шага радара и его проверка стен.

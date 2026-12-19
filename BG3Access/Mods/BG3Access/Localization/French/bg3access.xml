@@ -1254,6 +1254,8 @@
   <content contentuid="BG3AccessGlossaryOpenSide" version="1">Radar : la voie s'ouvre sur le côté</content>
   <content contentuid="BG3AccessGlossaryOpenBehind" version="1">Radar : la voie s'ouvre derrière</content>
   <content contentuid="BG3AccessGlossaryEdge" version="1">Radar : un bord, un dénivelé d'où l'on peut tomber en marchant</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Radar : un bord que le saut permet de franchir</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Radar : un danger ou une chute que le saut permet de franchir</content>
   <content contentuid="BG3AccessGlossaryMelee" version="1">Position prévue : une attaque au corps à corps atteint un ennemi</content>
   <content contentuid="BG3AccessGlossaryRanged" version="1">Position prévue : une attaque à distance atteint un ennemi</content>
   <content contentuid="BG3AccessGlossarySafe" version="1">Position prévue : aucun ennemi ne peut l'atteindre</content>
