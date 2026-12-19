@@ -246,7 +246,7 @@ function M.new(ui)
         local text = table.concat(body, ". ")
         if text == "" then text = title end
         local snapshot = { key = modal and "Tutorial" or "TutorialPopup", title = title, entries = {},
-            quietAttach = true, quietUpdates = true, repeatNavigation = true, modal = true,
+            quietAttach = true, quietUpdates = true, repeatNavigation = true, modal = true, noTypeAhead = true,
             stopTitles = { text = title, actions = ui.translate("TutorialActions", "Tutorial actions") } }
         local bindings, signature = {}, { token(widget.name), token(root), token(model), token(title),
             token(step), token(text) }

@@ -1216,6 +1216,9 @@
   <content contentuid="BG3AccessModWindowButton" version="1">кнопка</content>
   <content contentuid="BG3AccessModWindowProgress" version="1">прогресс</content>
   <content contentuid="BG3AccessKeysSwitchWindow" version="1">Ctrl+Tab, следующее окно мода</content>
+  <content contentuid="BG3AccessKeysLetters" version="1">Буквы, поиск в этой части экрана. Escape завершает поиск</content>
+  <content contentuid="BG3AccessTypeAheadNoMatch" version="1">Нет совпадений: [1]</content>
+  <content contentuid="BG3AccessTypeAheadCleared" version="1">Поиск сброшен</content>
   <content contentuid="BG3AccessAlchemyRecipes" version="1">Рецепты</content>
   <content contentuid="BG3AccessAlchemyCrafting" version="1">Изготовление</content>
   <content contentuid="BG3AccessAlchemySort" version="1">Сортировка</content>

@@ -78,8 +78,9 @@ What the installer puts in place:
   the camera toward a screen edge the mouse pointer rests on, and a pointer left in a corner
   carried the camera away from your character. Removing the mod switches it back on if it was on.
 - The mod itself, switched on in the game's mod list.
-- The game's actions on the mod's letter keys moved to Ctrl plus the same key; for example,
-  the map becomes Ctrl+M (it asks first). The list is in [All keys](docs/keys.md#the-games-own-keys-that-move-to-ctrl).
+- The game's actions on the letter keys the mod takes moved to Ctrl plus the same key: the
+  world's keys, and J, H and P, since a letter searches inside a game screen; for example, the
+  map becomes Ctrl+M (it asks first). The list is in [All keys](docs/keys.md#the-games-own-keys-that-move-to-ctrl).
 - Larian's mod terms accepted, if they were not yet; without that the game loads no mods at all
   (it asks first and gives links to both documents).
 - Steam: `--skip-launcher` in the game's launch options, because Larian's launcher cannot be

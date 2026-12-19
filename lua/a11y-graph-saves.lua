@@ -86,7 +86,7 @@ function M.new(host)
 
     local function popup(widget)
         local root = widget.object
-        local snapshot = { key = "SaveName", entries = {}, stopTitles = {},
+        local snapshot = { key = "SaveName", entries = {}, stopTitles = {}, noTypeAhead = true,
             context = "SaveName:" .. id(root) .. ":" .. id(read(root, "DataContext")) }
         local bindings, field, feedback = {}, nil, nil
         local buttons = {}

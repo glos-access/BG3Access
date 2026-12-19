@@ -2081,7 +2081,25 @@ function H.ui()
         walk = walk, class = class, children = children, buttonName = padButton }
 end
 
-function H.publish(context, keys, ctrlKeys)
+-- text: the graph also takes the keys that type a letter in the player's keyboard layout, for
+-- the search by typing; PollInput then gives each letter as its fifth value. The extender that
+-- does so says it (Ext.Graph.CanTypeLetters, which comes with the change), and the search also
+-- needs Lua's utf8 library. Without either, letters are never asked for and every screen
+-- works as before. A call that fails anyway is published without letters, once logged.
+function H.canType()
+    local graph = Ext.Graph
+    return graph ~= nil and graph.CanTypeLetters ~= nil and utf8 ~= nil
+end
+local typingFailed = false
+function H.publish(context, keys, ctrlKeys, text)
+    if text and H.canType() then
+        local ok, published = pcall(api().SetInputContext, context, keys, ctrlKeys or {}, true)
+        if ok then return published end
+        if not typingFailed then
+            typingFailed = true
+            H.trace("typed letters refused, published without them: " .. tostring(published))
+        end
+    end
     if ctrlKeys then
         -- An SE build without Ctrl ownership rejects the third argument; keep the screen working.
         local ok, published = pcall(api().SetInputContext, context, keys, ctrlKeys)

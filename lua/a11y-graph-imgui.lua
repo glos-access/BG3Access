@@ -133,6 +133,7 @@ function M.new(ui)
     function A.inspect(window)
         local title = shown(field(window, "Label")) or ui.translate("ModWindow", "Mod window")
         local snapshot = { key = "ModWindow/" .. title, title = title, entries = {}, noGameFocus = true,
+            noTypeAhead = true, -- another mod's window may hold fields of its own to type in
             stopTitles = { tabs = ui.translate("ModWindowTabs", "Tabs"), content = title } }
         local bindings, nodes = {}, 0
         -- A separator line ends what a control's description can be.

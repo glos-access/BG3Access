@@ -90,7 +90,7 @@ function M.new(ui)
         local pad = layout.pad == true
         local popup = named(root, layout.popup)
         if not popup then return nil, "no reaction asked" end
-        local snapshot = { key = "Reaction", entries = {}, modal = true, repeatNavigation = true,
+        local snapshot = { key = "Reaction", entries = {}, modal = true, repeatNavigation = true, noTypeAhead = true,
             stopTitles = { event = ui.translate("Description", "Description"),
                 choices = ui.translate("Choices", "Choices"),
                 actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") } }

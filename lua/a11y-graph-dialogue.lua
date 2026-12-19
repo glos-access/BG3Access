@@ -143,6 +143,8 @@ function M.new(ui)
         local snapshot = { key = book and "Book" or history and "DialogueHistory" or roll and "ActiveRoll" or "Dialogue",
             title = title, entries = {}, resetFocus = not reading, quietAttach = not reading,
             quietUpdates = not reading and not controller, modal = reading or roll, repeatNavigation = true,
+            -- A conversation, a roll and a page to read are no lists to search.
+            noTypeAhead = true,
             stopTitles = { line = title, replies = ui.translate("DialogueReplies", "Replies"),
                 actions = ui.translate("DialogueActions", "Dialogue actions"),
                 modifiers = ui.translate("DialogueModifiers", "Modifiers"),

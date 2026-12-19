@@ -52,6 +52,13 @@ przepadło:
 - Ctrl+R: walka dwiema broniami
 - Ctrl+U: tryb turowy
 
+Trzy kolejne przenoszą się z innego powodu. W menu i na ekranach gry litery przeszukują listę,
+na której jesteś, a J, H i P to klawisze gry otwierające jeden panel z wnętrza innego:
+
+- Ctrl+J: dziennik
+- Ctrl+H: alchemia
+- Ctrl+P: inspiracja
+
 Usunięcie moda instalatorem przywraca te klawisze do stanu sprzed instalacji.
 
 ## Menu i ekrany gry
@@ -74,6 +81,16 @@ który mod czyta.
 - Spacja: podpowiedź bieżącej pozycji (zobacz [Czytanie podpowiedzi](#czytanie-podpowiedzi)).
 - Backspace: na przedmiocie otwiera menu gry pod prawym przyciskiem myszy.
 - Escape: zamyka ekran jego własnym przyciskiem Zamknij.
+- Litery: wyszukiwanie w grupie, w której jesteś. Wpisz początek nazwy albo dowolnego słowa w
+  niej, a kursor przejdzie do pierwszej pasującej pozycji; kolejne litery zawężają wynik. Ta
+  sama litera jeszcze raz przechodzi do następnej pasującej pozycji. W trakcie wyszukiwania
+  strzałki w górę i w dół chodzą po znalezionych pozycjach, spacja jest częścią wpisywanego
+  tekstu, Backspace cofa ostatnią literę, a Escape kończy wyszukiwanie (drugi Escape zamyka
+  ekran). Każdy inny klawisz kończy wyszukiwanie i robi to, co zawsze. Litery są takie, jakie
+  wpisuje twój układ klawiatury, a znaki diakrytyczne nie mają znaczenia: „a” znajdzie też „ą”.
+  Litera, która nic nie znajduje, mówi „Brak wyników” i nie zostaje w wyszukiwaniu. Nie działa
+  w polach tekstowych, czytniku podpowiedzi, rozmowach, rzutach, historii rozmowy, książkach,
+  pytaniach, wyborze reakcji, samouczkach, polu nazwy zapisu i oknach innych modów.
 - Ctrl+F1: wymienia klawisze, które są tu ważne: klawisze danego okna albo krótką listę
   klawiszy świata, a w walce także klawisze walki.
 
@@ -313,7 +330,7 @@ Enterem potwierdzasz albo odmawiasz.
 - F1 do F4, [ i ]: zmiana członka drużyny. Mod mówi, kim teraz sterujesz.
 - Escape: menu gry.
 - Ctrl+M: mapa; z niej podróż do punktu orientacyjnego.
-- Klawisz dziennika (domyślnie J): zadania i cele.
+- Ctrl+J: dziennik: zadania i cele.
 
 ## Ustawienia moda
 

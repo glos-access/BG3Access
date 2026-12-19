@@ -59,6 +59,14 @@ pour que vous les gardiez toutes :
 - Ctrl+R : combat à deux armes
 - Ctrl+U : mode combat
 
+Trois autres passent sur Ctrl pour une autre raison. Dans un menu ou un écran du jeu, une lettre
+cherche dans la liste où vous êtes, et J, H et P sont les touches du jeu qui ouvrent un panneau
+depuis un autre :
+
+- Ctrl+J : journal
+- Ctrl+H : alchimie
+- Ctrl+P : inspiration
+
 Désinstaller le mod avec l'installateur remet ces touches comme elles étaient.
 
 ## Menus et écrans du jeu
@@ -81,6 +89,17 @@ les autres écrans que le mod lit.
 - Espace : ouvrir l'infobulle de l'entrée en cours (voir [Lire les infobulles](#lire-les-infobulles)).
 - Retour arrière : sur un objet, ouvre le menu du clic droit du jeu.
 - Échap : fermer l'écran avec son propre bouton Fermer.
+- Lettres : chercher dans le groupe où vous êtes. Tapez le début d'un nom, ou de n'importe quel
+  mot de ce nom, et le curseur va à la première entrée qui correspond ; d'autres lettres
+  affinent la recherche. La même lettre à nouveau va à l'entrée suivante qui correspond. Pendant
+  la recherche, flèche haut et flèche bas passent d'une entrée trouvée à l'autre, Espace fait
+  partie de ce que vous tapez, Retour arrière efface la dernière lettre et Échap termine la
+  recherche (un second Échap ferme l'écran). Toute autre touche termine la recherche et fait ce
+  qu'elle fait toujours. Une lettre qui ne trouve rien dit « Aucun résultat » et n'est pas
+  gardée. Les lettres sont celles que tape votre disposition de clavier, et les accents ne
+  comptent pas. Pas dans les champs de texte, le lecteur d'infobulles, les conversations, les
+  jets de dés, l'historique du dialogue, les livres, les questions, le choix d'une réaction, les
+  tutoriels, le champ du nom de sauvegarde ni les fenêtres d'autres mods.
 - Ctrl+F1 : annoncer les touches utiles ici : celles d'une fenêtre, ou la courte liste du
   monde, avec les touches de combat en plus pendant un combat.
 
@@ -340,7 +359,7 @@ flèches pour choisir, Entrée pour confirmer ou refuser.
 - Échap : le menu du jeu.
 - Ctrl+M : la carte ; c'est depuis elle que vous faites un voyage rapide vers un point de
   passage.
-- La touche du journal (J par défaut) : quêtes et objectifs.
+- Ctrl+J : le journal : quêtes et objectifs.
 
 ## Réglages du mod
 

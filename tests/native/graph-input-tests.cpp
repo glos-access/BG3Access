@@ -39,6 +39,80 @@ int main() {
         release(43);
         Check(!press(4), "text letters pass through");
         release(4);
+        // A graph that asks for typed letters takes each key for the letter its layout types.
+        auto type = [&](int key, char32_t letter, bool ctrl = false, bool other = false) {
+            return input.Process(key, true, false, false, ctrl, other, letter, time);
+        };
+        Check(!type(4, U'a'), "a typed letter passes while the graph has not asked for letters");
+        release(4);
+        Check(!input.WantsText(time), "no letters are asked for yet");
+        input.Publish("settings/2", keys, Input::Keys{}, true, time);
+        Check(input.WantsText(time), "the graph asks for letters");
+        Check(type(4, char32_t{0x444}), "a letter is taken, as the layout types it");
+        event = input.Poll(time);
+        Check(event && event->Key == 4 && event->Text == char32_t{0x444}, "the letter is handed on with its key");
+        Check(press(4, true) && !input.Poll(time), "a held letter is consumed and typed once");
+        Check(release(4), "its release is the graph's");
+        Check(!type(30, 0), "a key that types no letter in this layout stays the game's");
+        release(30);
+        Check(!type(4, U'a', true), "Ctrl with a letter stays the game's");
+        release(4);
+        Check(!type(4, U'a', false, true), "Alt with a letter stays the game's");
+        release(4);
+        Check(type(40, 0), "a key owned by its place keeps that meaning");
+        event = input.Poll(time);
+        Check(event && event->Key == 40 && event->Text == 0, "and carries no letter");
+        release(40);
+        // Shift with a letter is still the letter, and Shift is handed on.
+        auto typeShift = [&](int key, char32_t letter) {
+            return input.Process(key, true, false, true, false, false, letter, time);
+        };
+        Check(typeShift(5, U'b'), "Shift with a letter is taken");
+        event = input.Poll(time);
+        Check(event && event->Text == U'b' && event->Shift, "and keeps its Shift");
+        release(5);
+        // A key the graph owns by its place wins over the letter it would type there.
+        auto letterKeys = keys;
+        letterKeys[4] = true;
+        input.Publish("settings/2", letterKeys, Input::Keys{}, true, time);
+        Check(type(4, U'a'), "an owned key that types a letter is taken");
+        event = input.Poll(time);
+        Check(event && event->Key == 4 && event->Text == 0, "as its place, not as the letter");
+        release(4);
+        // Ctrl+F1 stays the graph's while letters are asked for.
+        auto f1 = Input::Keys{};
+        f1[58] = true;
+        input.Publish("settings/2", keys, f1, true, time);
+        Check(type(58, 0, true), "Ctrl+F1 is taken while letters are asked for");
+        event = input.Poll(time);
+        Check(event && event->Key == 58 && event->Ctrl && event->Text == 0, "as the chord it is");
+        input.Process(58, false, false, false, true, false, time);
+        // A search beginning or ending changes the owned keys on the same screen: the letters
+        // typed meanwhile stay queued, a key owned by place does not.
+        Check(type(6, U'c') && type(81, 0), "a letter and an arrow queued");
+        release(6); release(81);
+        auto searchKeys = keys;
+        searchKeys[41] = searchKeys[42] = true;
+        input.Publish("settings/2", searchKeys, f1, true, time);
+        event = input.Poll(time);
+        Check(event && event->Text == U'c' && !input.Poll(time), "the letter survives the change of owned keys, the arrow does not");
+        // Letters fill the queue like any key: past its capacity the whole burst goes.
+        for (size_t i = 0; i <= Input::Capacity; ++i) { type(7, U'd'); release(7); }
+        Check(!input.Poll(time), "a burst of letters past the capacity is dropped whole");
+        // Reset, an expired lease and focus loss each stop asking for letters.
+        input.Publish("settings/2", keys, Input::Keys{}, true, time);
+        input.Reset();
+        Check(!input.WantsText(time), "reset stops asking for letters");
+        input.Publish("settings/2", keys, Input::Keys{}, true, time);
+        Check(!input.WantsText(time + Input::Lease), "an expired lease stops asking for letters");
+        input.Publish("settings/2", keys, Input::Keys{}, true, time);
+        input.WindowFocus(false);
+        Check(!input.WantsText(time), "focus loss stops asking for letters");
+        input.WindowFocus(true);
+        input.Publish("settings/2", keys, Input::Keys{}, true, time);
+        input.Publish("settings/2", keys, time);
+        Check(!input.WantsText(time) && !type(4, U'a'), "asking no longer gives the letters back to the game");
+        release(4);
         Check(press(81), "lease test press");
         time += Input::Lease;
         Check(!input.Poll(time), "expired lease discards input");

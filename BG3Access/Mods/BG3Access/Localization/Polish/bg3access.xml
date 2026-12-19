@@ -1216,6 +1216,9 @@
   <content contentuid="BG3AccessModWindowButton" version="1">przycisk</content>
   <content contentuid="BG3AccessModWindowProgress" version="1">postęp</content>
   <content contentuid="BG3AccessKeysSwitchWindow" version="1">Ctrl+Tab, następne okno moda</content>
+  <content contentuid="BG3AccessKeysLetters" version="1">Litery, wyszukiwanie w tej części ekranu. Escape kończy wyszukiwanie</content>
+  <content contentuid="BG3AccessTypeAheadNoMatch" version="1">Brak wyników: [1]</content>
+  <content contentuid="BG3AccessTypeAheadCleared" version="1">Wyszukiwanie zakończone</content>
   <content contentuid="BG3AccessAlchemyRecipes" version="1">Receptury</content>
   <content contentuid="BG3AccessAlchemyCrafting" version="1">Rzemiosło</content>
   <content contentuid="BG3AccessAlchemySort" version="1">Sortuj</content>

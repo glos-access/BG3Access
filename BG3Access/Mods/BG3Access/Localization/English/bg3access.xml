@@ -1216,6 +1216,9 @@
   <content contentuid="BG3AccessModWindowButton" version="1">button</content>
   <content contentuid="BG3AccessModWindowProgress" version="1">progress</content>
   <content contentuid="BG3AccessKeysSwitchWindow" version="1">Ctrl+Tab, next mod window</content>
+  <content contentuid="BG3AccessKeysLetters" version="1">Letters, search this part of the screen. Escape ends the search</content>
+  <content contentuid="BG3AccessTypeAheadNoMatch" version="1">No match: [1]</content>
+  <content contentuid="BG3AccessTypeAheadCleared" version="1">Search cleared</content>
   <content contentuid="BG3AccessAlchemyRecipes" version="1">Recipes</content>
   <content contentuid="BG3AccessAlchemyCrafting" version="1">Crafting</content>
   <content contentuid="BG3AccessAlchemySort" version="1">Sort</content>

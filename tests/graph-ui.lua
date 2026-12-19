@@ -111,11 +111,12 @@ function Ext.Graph.SetControlValue(control, property, value)
     return true
 end
 function Host.time() return tick end
-function Host.publish(context, keys) published = { context = context, keys = keys }; return true end
+function Host.publish(context, keys, _, text) published = { context = context, keys = keys, text = text }; return true end
+function Ext.Graph.CanTypeLetters() return true end
 function Host.release() published = nil; queue = {} end
 function Host.poll()
     local event = table.remove(queue, 1)
-    if event then return event.context, event.key, event.shift end
+    if event then return event.context, event.key, event.shift, event.ctrl, event.letter end
 end
 function Host.speak(line) spoken[#spoken + 1] = line end
 local Fixture = assert(loadfile(root .. "/tests/localization-fixture.lua"))()
@@ -142,6 +143,151 @@ n.start(); step()
 check(n.active and n.status().focus == "button/NewGameButton", "main menu attaches")
 check(focused == newGame and hovered == newGame, "attachment focuses the real button and requests its hover event")
 check(spoken[1]:find("Главное меню", 1, true) ~= nil, "localized screen announcement")
+-- The search by typing. The extender hands over each letter as the keyboard's layout types it,
+-- lower case; the labels here are Russian, so the letters are Cyrillic.
+do
+    local function typed(letter)
+        queue[#queue + 1] = { context = published.context, key = "A", letter = letter }
+        tick = tick + 100; n.tick()
+    end
+    local function owns(key) for _, k in ipairs(published.keys) do if k == key then return true end end end
+    check(published.text == true and not owns("ESCAPE") and not owns("BACKSPACE"),
+        "the menu asks for typed letters, and leaves Escape and Backspace to the game while nothing is searched")
+    typed("п")
+    check(n.status().focus == "button/OptionsButton" and spoken[#spoken]:find("Параметры", 1, true),
+        "a typed letter finds the entry that begins with it, whatever its case: " .. spoken[#spoken])
+    step()
+    check(owns("ESCAPE") and owns("BACKSPACE"), "while a search stands, Escape and Backspace are its own")
+    typed("а")
+    check(n.status().focus == "button/OptionsButton", "a second letter narrows the search")
+    typed("я")
+    check(spoken[#spoken] == localized.f("TypeAheadNoMatch", "No match: %s", "пая") and n.status().focus == "button/OptionsButton",
+        "a letter that finds nothing says so and is not kept: " .. spoken[#spoken])
+    step("BACKSPACE")
+    check(n.status().focus == "button/OptionsButton", "Backspace takes the last letter back")
+    step("ESCAPE")
+    check(spoken[#spoken] == localized.t("TypeAheadCleared", "Search cleared") and mode == "menu",
+        "Escape ends the search and does not close the screen")
+    step()
+    check(not owns("ESCAPE"), "with the search ended, Escape is the game's again")
+    typed("и")
+    check(n.status().focus == "button/NewGameButton", "a letter also finds a later word of a label (Новая игра)")
+    step("ESCAPE")
+    typed("п"); typed("п")
+    check(n.status().focus == "button/OptionsButton", "one letter again walks its hits, round and round")
+    step("UP")
+    check(n.status().focus == "button/OptionsButton", "Up and Down walk the search's hits, and stop at its ends")
+    step("HOME")
+    check(n.status().focus == "button/NewGameButton", "any other key ends the search and does what it always does")
+    step()
+    check(not owns("ESCAPE"), "and the search is gone")
+end
+-- The search on a longer menu: three entries that begin with the same letter, one with a space,
+-- Latin letters with marks, and a label that is not valid UTF-8.
+do
+    local function typed(letter)
+        queue[#queue + 1] = { context = published.context, key = "A", letter = letter }
+        tick = tick + 100; n.tick()
+        if n.pendingAttach then tick = tick + 300; n.tick() end
+    end
+    local function owns(key) for _, k in ipairs(published.keys) do if k == key then return true end end end
+    local function focus() return n.status().focus end
+    local saved = main.children
+    local profile = node("ls.LSButton", { Name = "ProfileButton", Content = "Профиль", IsEnabled = true })
+    local help = node("ls.LSButton", { Name = "HelpButton", Content = "Помощь", IsEnabled = true })
+    local ueber = node("ls.LSButton", { Name = "AboutButton", Content = "Über uns", IsEnabled = true })
+    local tree = node("ls.LSButton", { Name = "TreeButton", Content = "Ёлка", IsEnabled = true })
+    local snake = node("ls.LSButton", { Name = "SnakeButton", Content = "Wąż", IsEnabled = true })
+    local street = node("ls.LSButton", { Name = "StreetButton", Content = "Straße", IsEnabled = true })
+    local broken = node("ls.LSButton", { Name = "BrokenButton", Content = "\xff\xfeп", IsEnabled = true })
+    main.children = { newGame, options, profile, help, ueber, tree, snake, street, broken }
+    main.VisualChildrenCount = #main.children
+    step(); step()
+    typed("п")
+    check(focus() == "button/OptionsButton", "the first of three entries that begin with the letter: " .. tostring(focus()))
+    typed("п")
+    check(focus() == "button/ProfileButton", "the same letter again goes to the second")
+    typed("п")
+    check(focus() == "button/HelpButton", "and to the third")
+    typed("п")
+    check(focus() == "button/OptionsButton", "and round to the first")
+    -- Walking one letter keeps what was typed that letter: Backspace then ends the search.
+    step("BACKSPACE")
+    check(spoken[#spoken] == localized.t("TypeAheadCleared", "Search cleared"),
+        "Backspace after walking one letter takes back that one letter: " .. tostring(spoken[#spoken]))
+    step()
+    typed("п"); typed("р")
+    check(focus() == "button/ProfileButton", "a second letter narrows to the one entry it finds")
+    -- Backspace keeps the cursor where the shorter search still finds it.
+    step("BACKSPACE")
+    check(focus() == "button/ProfileButton", "Backspace stays on an entry the shorter search still finds: " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- Up and Down walk the hits and stop at the ends.
+    typed("п")
+    step("DOWN")
+    check(focus() == "button/ProfileButton", "Down goes to the next hit")
+    step("DOWN"); step("DOWN")
+    check(focus() == "button/HelpButton", "and stops at the last")
+    step("UP")
+    check(focus() == "button/ProfileButton", "Up goes back")
+    step("ESCAPE"); step()
+    -- A letter that finds nothing leaves the walking letter as it was.
+    typed("п"); typed("ъ")
+    check(spoken[#spoken] == localized.f("TypeAheadNoMatch", "No match: %s", "пъ"), "no match: " .. tostring(spoken[#spoken]))
+    typed("п")
+    check(focus() == "button/ProfileButton", "after a letter that found nothing, the first letter walks on: " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- Space is part of what is typed.
+    typed("я"); step("SPACE"); typed("и")
+    check(focus() == "button/NewGameButton", "Space joins the words of a label (Новая игра): " .. tostring(focus()))
+    step("ESCAPE"); step()
+    -- Letters with marks are found from their base letters.
+    typed("u")
+    check(focus() == "button/AboutButton", "u finds Über")
+    step("ESCAPE"); step()
+    typed("е")
+    check(focus() == "button/TreeButton", "е finds Ёлка")
+    step("ESCAPE"); step()
+    typed("w"); typed("a"); typed("z")
+    check(focus() == "button/SnakeButton", "waz finds Wąż")
+    step("ESCAPE"); step()
+    -- ß is one letter, though it is compared as "ss".
+    typed("ß")
+    check(focus() == "button/StreetButton", "ß finds Straße")
+    step("BACKSPACE")
+    check(spoken[#spoken] == localized.t("TypeAheadCleared", "Search cleared"), "Backspace takes back the whole ß")
+    step()
+    check(#errors == 0, "a label that is not valid UTF-8 is passed over: " .. tostring(errors[1]))
+    -- A search ends with its screen: back on the menu, Escape is not the search's.
+    typed("п")
+    step()
+    check(owns("ESCAPE"), "a standing search owns Escape")
+    mode = "modal"; step(); step()
+    mode = "menu"; step(); step()
+    check(not owns("ESCAPE") and not owns("BACKSPACE"), "after another screen, the search is gone and Escape is the game's again")
+    -- Without the extender's typed letters, or without Lua's utf8, no letters are asked for.
+    local canType = Ext.Graph.CanTypeLetters
+    Ext.Graph.CanTypeLetters = nil
+    step("HOME"); step()
+    check(published.text ~= true, "an extender without typed letters is not asked for them")
+    queue[#queue + 1] = { context = published.context, key = "F1", ctrl = true }
+    step()
+    check(not spoken[#spoken]:find(localized.t("KeysLetters", "Letters, search this part of the screen. Escape ends the search"), 1, true),
+        "and Ctrl+F1 does not name the letters")
+    Ext.Graph.CanTypeLetters = canType
+    local library = utf8
+    utf8 = nil
+    step("END"); step()
+    check(published.text ~= true, "without Lua's utf8 library no letters are asked for")
+    local ok, built = pcall(Navigator.new, Host, K)
+    check(ok and built ~= nil, "and the navigator is built without it: " .. tostring(built))
+    utf8 = library
+    step("HOME"); step()
+    check(published.text == true, "with both, letters are asked for again")
+    main.children = saved
+    main.VisualChildrenCount = #main.children
+    step(); step()
+end
 step("DOWN")
 check(focused == options and hovered == options, "navigation follows real button focus")
 check(n.status().focus == "button/OptionsButton", "graph moves independently of game focus")

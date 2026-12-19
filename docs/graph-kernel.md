@@ -127,12 +127,15 @@ No game assets are included in the source change.
 | Enter / keypad Enter | Activate the current button or checkbox |
 | Escape | Invoke the screen's actual close command when one is available |
 | Space | Open the focused entry's tooltip reader |
+| Letters | Search the current group (see "The search by typing" below); not in a text field, the tooltip reader or a screen that keeps its letters |
 
-Ctrl/Alt/system shortcuts and ordinary text keys pass through, except Ctrl+F1, which
+Ctrl/Alt/system shortcuts pass through, and so do the keys that type no letter (the digits),
+except Ctrl+F1, which
 names the keys the graph takes on the focused entry (Enter where it activates, Backspace where
 it has a right click, Left and Right where it adjusts, Space for the tooltip, Ctrl+Up/Down
 where it has zones, Tab where the screen has more than one stop, Escape where it has a close
-command; the arrows are left out, moving is the same everywhere), and Ctrl+Up/Down
+command, the letters where they search; the arrows are left out, moving is the same
+everywhere), and Ctrl+Up/Down
 while focus is in a stop with zones: entries carry `region`, the navigator calls
 `setRegion` while building and `Graph:moveRegion` on the chord, and announces the
 zone's `regionTitles` name when focus crosses into it. The navigator publishes those
@@ -1793,3 +1796,59 @@ stop watches, level, place, camera and quest, the raised tooltip, the saving not
 subtitle check that gives way to the notices module. A pass of 10 ms or more is logged by its
 parts, `[pad] slow pass: world 14.2 ms (list sweep 0.0), the rest 1.1 ms`, which says whether
 what is left is worth its own look.
+
+## The search by typing (2026-12-18)
+
+On a graph screen a letter now searches the stop the cursor is in. The design is Wrath
+Access's (`TypeAheadSearch`, itself from OniAccess), written anew here in the navigator: each
+letter joins what was typed and the cursor goes to the best entry it finds, a label that
+begins with it before one with a word that begins with it before one that holds it anywhere,
+in the screen's own order within each. One letter pressed again and again walks every entry it
+finds. While a search stands, Up and Down walk its hits, Space is a letter, Backspace takes
+the last letter back and Escape ends it; any other key ends it without a word and does what
+it always does. A letter that finds nothing says "No match" and is not kept; a letter walked
+before it walks on. Backspace keeps the cursor on its entry when the shorter search still
+finds it, and Up and Down read the hits again, since the stop may have changed. A search
+belongs to its screen: it ends when the screen goes, so Escape and Backspace are never kept
+for a search left standing.
+
+This reverses a rule from the first keyboard model, that ordinary text keys pass through to
+the game. What made it possible is that the game's actions on plain letters had already moved
+to Ctrl for the world's keys. Three were left that answer inside a screen, the panel keys
+J (journal), H (alchemy) and P (inspiration), and they move to Ctrl with the rest
+(`tools/rebind-vanilla.ps1`, the installer's `kKeyMoves`). The game's Y and U (previous and
+next tab inside a screen) are given up: the tabs are a stop of their own. The digits stay the
+game's; Ctrl, Alt and GUI chords stay the game's.
+
+A search needs the letter a key types, not the key: Cyrillic on a Russian layout, an umlaut on
+a German one. SDL names keys by their place on the board. So `SetInputContext` takes a fourth
+argument, `text`; with it the capture also takes every key that types a letter in the layout
+of the game's window, and `PollInput` gives that letter, lower case, as its fifth value. The
+extender asks Windows for it (`ToUnicodeEx`, told to leave the dead-key state alone) only on a
+fresh press and only while a graph asked for letters; a key that types no letter there stays
+the game's. Windows is asked in the layout of the thread that pumps SDL's events, which is
+the game window's own (`GetKeyboardLayout(0)`). A dead key followed by a letter it does not
+combine with gives two characters; the letter is the second. The extender that does all this
+says so with `Ext.Graph.CanTypeLetters`; the host asks for letters only where that function
+exists and Lua's `utf8` library is open (`H.canType`). Without either, letters are never asked
+for and every screen works as before; a call that is refused anyway is published without
+letters and logged once. Labels and typed letters are compared in lower case and without
+accents (`fold` in the navigator: the extender's Lua lowers ASCII only), so "e" finds "ё" and a
+Polish name is found from its base letters. "ß" is compared as "ss" and taken back whole.
+Input methods for Chinese, Japanese or Korean are not covered: Windows gives the letter of
+the layout under the input method, and the text it composes goes to the game.
+
+Screens keep their letters with `snapshot.noTypeAhead`: the conversation, the roll, history
+and books, questions, the reaction prompt, tutorials, the save name box and other mods'
+windows. A text field takes all keys as before, and the tooltip reader has no search. The
+world's own keys are not touched: the world stands down while a graph screen owns input
+(`a11y-world-host.lua`, "graph screen owns input"), the action bar included.
+
+When a search begins or ends the owned keys change (Escape and Backspace). The capture drops
+what is queued on a change of the owned keys, by design: a key queued under the old set must
+not act under the new one (the difficulty's arrows). Letters are the exception: on the same
+screen a typed letter is still a letter, so those stay queued and none is lost while typing
+fast.
+Covered offline by `tests/graph-ui.lua` (Russian labels, Cyrillic letters) and
+`tests/native/graph-input-tests.cpp`. Not heard in the game; what Windows gives for each key
+on a real Russian or Polish layout is checked nowhere but there.

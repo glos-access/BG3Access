@@ -174,6 +174,8 @@ function M.new(host)
         if unsupported then return nil, unsupported end
         if dialog then
             snapshot.modal = true
+            -- A question is answered, not searched.
+            snapshot.noTypeAhead = true
             for i = #prose, 1, -1 do
                 if checkboxParents[prose[i].parent] == prose[i].value then table.remove(prose, i) end
             end

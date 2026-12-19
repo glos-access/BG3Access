@@ -984,15 +984,19 @@ static bool AddModEntry(std::string& s, const std::string& meta) {
 
 // ---------------------------------------------------------------- key bindings
 
-// Game actions whose plain key the mod takes in the world (agreed with the player
-// 2026-11-20, tools/rebind-vanilla.ps1): each moves to Ctrl + the same key in the
-// player's own bindings file, which the game's key settings screen writes too.
+// Game actions whose plain key the mod takes (tools/rebind-vanilla.ps1): the world's keys
+// (agreed with the player 2026-11-20), and the panel keys J, H and P, which answer inside a
+// game screen where a letter now searches. Each moves to Ctrl + the same key in the player's
+// own bindings file, which the game's key settings screen writes too.
 struct KeyMove { const char* action; const char* key; };
 static const KeyMove kKeyMoves[] = {
     {"ToggleSneak", "c"}, {"ToggleMap", "m"}, {"UIToggleTadpolePowers", "b"}, {"ToggleCharacterOverview", "n"},
     {"Shove", "v"}, {"ToggleInventory", "i"}, {"ToggleSpells", "k"}, {"Throw", "x"}, {"Jump", "z"},
     {"ShortRest", "y"}, {"ToggleTacticalCamera", "o"}, {"ToggleReactions", "l"}, {"TogglePartyCharacterView", "tab"},
     {"ToggleDualWielding", "r"}, {"ToggleCombatMode", "u"},
+    // The game's panel keys that answer inside another screen, where a letter now searches the
+    // list (the search by typing, 2026-12-18).
+    {"ToggleJournal", "j"}, {"UIToggleAlchemy", "h"}, {"ToggleInspiration", "p"},
 };
 
 // Replaces the binding `from` with `to` inside the action's own list ("Action": [ ... ]).
@@ -2873,8 +2877,8 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
             if (SwapBinding(after, m.action, std::string("\"key:") + m.key + "\"", std::string("\"ctrl+key:") + m.key + "\""))
                 now.push_back(m.action);
         if (!now.empty()) {
-            int r = Ask(T(L"Перенести действия игры с клавиш мода на Ctrl?\n\nВ мире мод отвечает на клавиши C, M, B, N, V, I, K, X, Z, Y, O, L, Tab, R и U. Действия игры на этих клавишах (скрытность, карта, инвентарь, заклинания, прыжок, бросок, толчок и другие) перейдут на Ctrl плюс та же клавиша, например карта станет Ctrl+M. Это меняется в настройках управления игры.",
-                          L"Move the game's actions off the mod's keys onto Ctrl?\n\nIn the world the mod answers C, M, B, N, V, I, K, X, Z, Y, O, L, Tab, R and U. The game's actions on those keys (sneak, map, inventory, spells, jump, throw, shove and others) move to Ctrl plus the same key; the map becomes Ctrl+M, for example. This changes the game's control settings."),
+            int r = Ask(T(L"Перенести действия игры с клавиш мода на Ctrl?\n\nВ мире мод отвечает на клавиши C, M, B, N, V, I, K, X, Z, Y, O, L, Tab, R и U, а в экранах игры буква ищет по списку, поэтому переезжают и J, H и P (журнал, алхимия, вдохновение). Действия игры на этих клавишах (скрытность, карта, инвентарь, заклинания, прыжок, бросок, толчок и другие) перейдут на Ctrl плюс та же клавиша, например карта станет Ctrl+M. Это меняется в настройках управления игры.",
+                          L"Move the game's actions off the mod's keys onto Ctrl?\n\nIn the world the mod answers C, M, B, N, V, I, K, X, Z, Y, O, L, Tab, R and U, and in the game's screens a letter searches the list, so J, H and P (journal, alchemy, inspiration) move too. The game's actions on those keys (sneak, map, inventory, spells, jump, throw, shove and others) move to Ctrl plus the same key; the map becomes Ctrl+M, for example. This changes the game's control settings."),
                         MB_YESNO | MB_ICONQUESTION, IDYES);
             if (r == IDYES) {
                 if (haveFile && !Backup(p.inputs, p.inputs + kBackupSuffix)) keysErr = L"backup";

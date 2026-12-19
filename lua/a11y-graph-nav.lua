@@ -41,6 +41,70 @@ function M.new(host, K, T, P)
         return value ~= nil and tostring(value) or host.translate("h823595e6g550fg4614gb1ddgdcd323bb4c69", "empty")
     end
 
+    -- The search by typing compares letters, not bytes: a label and what was typed are both
+    -- put in lower case and without their accents, so "u" finds "Über", "e" finds "ёж" and a
+    -- Polish name is found from a keyboard that types its base letters. The extender's Lua
+    -- lowers ASCII only, so the letters of the game's languages are lowered here by their place
+    -- in Unicode: Latin-1, Latin Extended-A, and Cyrillic. It needs Lua's utf8 library, which
+    -- an older extender does not open: there the search is off (canSearch) and the table is
+    -- never built, so every screen works as before.
+    local function canSearch() return utf8 ~= nil and host.canType ~= nil and host.canType() end
+    local BARE
+    local function bare()
+        if BARE then return BARE end
+        BARE = {}
+        for base, marked in pairs({ a = "àáâãäåąā", c = "çćč", d = "ď", e = "èéêëęěē", g = "ğ", i = "ìíîïıī",
+            l = "ł", n = "ñńň", o = "òóôõöőō", r = "ř", s = "śšş", t = "ť", u = "ùúûüůűū", y = "ýÿ", z = "źżž",
+            ["е"] = "ё" }) do
+            for _, code in utf8.codes(marked) do BARE[code] = base end
+        end
+        BARE[0xDF] = "ss"
+        return BARE
+    end
+    local function fold(text)
+        local BARE = bare()
+        local out = {}
+        for _, code in utf8.codes(text) do
+            if code >= 0x41 and code <= 0x5A then code = code + 32
+            elseif code >= 0xC0 and code <= 0xDE and code ~= 0xD7 then code = code + 32
+            elseif code == 0x178 then code = 0xFF
+            elseif (code >= 0x100 and code <= 0x137) or (code >= 0x14A and code <= 0x177) then
+                if code % 2 == 0 then code = code + 1 end
+            elseif (code >= 0x139 and code <= 0x148) or (code >= 0x179 and code <= 0x17E) then
+                if code % 2 == 1 then code = code + 1 end
+            elseif code >= 0x400 and code <= 0x40F then code = code + 80
+            elseif code >= 0x410 and code <= 0x42F then code = code + 32 end
+            out[#out + 1] = BARE[code] or utf8.char(code)
+        end
+        return table.concat(out)
+    end
+    -- A search stands only where it was made: on its screen, with the cursor on its hit.
+    local function searchStands()
+        local s, cur = n.search, n.state and n.state.curKey
+        return s ~= nil and n.snapshot ~= nil and s.context == n.snapshot.context and cur ~= nil
+            and s.key == cur.key and n.reader.depth() == 0
+    end
+    -- The entries of the cursor's stop that what was typed finds, best first: a label that
+    -- begins with it, then one with a word that begins with it, then one that holds it
+    -- anywhere. Within each, the screen's own order.
+    local function searchHits(typed, stop)
+        local tiers = { {}, {}, {} }
+        for _, entry in ipairs(n.snapshot.entries) do
+            if entry.stop == stop and type(entry.label) == "string" and entry.label ~= "" then
+                local ok, label = pcall(fold, entry.label)
+                local at = ok and label:find(typed, 1, true)
+                if at then
+                    local before = at > 1 and label:sub(at - 1, at - 1) or nil
+                    local tier = at == 1 and 1 or (before:match("[%s%p]") and 2 or 3)
+                    tiers[tier][#tiers[tier] + 1] = entry.key
+                end
+            end
+        end
+        local hits = {}
+        for _, tier in ipairs(tiers) do for _, key in ipairs(tier) do hits[#hits + 1] = key end end
+        return hits
+    end
+
     local function makeRender()
         n.buildProblem = nil
         local snapshot = n.snapshot
@@ -248,6 +312,8 @@ function M.new(host, K, T, P)
         clearTooltips()
         host.release()
         releasePad()
+        -- A search belongs to its screen: one left standing would keep Escape and Backspace.
+        n.search = nil
         if n.snapshot then
             n.lastScreen = { key = n.snapshot.key, follow = n.snapshot.follow == true, focus = n.lastKey, at = host.time() }
         end
@@ -293,6 +359,7 @@ function M.new(host, K, T, P)
     local function attach(snapshot)
         groupStops(snapshot)
         local changed = not n.snapshot or n.snapshot.context ~= snapshot.context
+        if changed then n.search = nil end
         local fresh = changed and not n.states[snapshot.key]
         -- The same screen rebuilt in place (one roll with a bonus added): the cursor is kept.
         local rebuilt = changed and n.snapshot ~= nil and snapshot.rebuildScope ~= nil
@@ -583,11 +650,18 @@ function M.new(host, K, T, P)
                 keys[#keys + 1] = key
             end
         end
-        if n.snapshot.back or n.reader.depth() > 0 then keys[#keys + 1] = "ESCAPE" end
+        -- Letters search the cursor's stop, except in a text field, in the tooltip reader and
+        -- on a screen that keeps them (snapshot.noTypeAhead). While a search stands, Escape ends
+        -- it and Backspace takes its last letter back, whatever they do otherwise.
+        local typing = canSearch() and n.reader.depth() == 0 and entry ~= nil and not nativeEdit
+            and not n.snapshot.noTypeAhead
+        local searching = typing and searchStands()
+        if n.snapshot.back or n.reader.depth() > 0 or searching then keys[#keys + 1] = "ESCAPE" end
         -- Backspace is the graph's right click: owned only where the entry has one.
-        if n.reader.depth() == 0 and entry and entry.secondary and entry.enabled ~= false and not nativeEdit then
+        if searching or (n.reader.depth() == 0 and entry and entry.secondary and entry.enabled ~= false and not nativeEdit) then
             keys[#keys + 1] = "BACKSPACE"
         end
+        n.typing = typing
         -- Ctrl+F1 names the keys; Ctrl+Up/Down is owned only where the current stop has zones to jump between.
         local ctrlKeys = { "F1" }
         -- Ctrl+Tab goes to the next open mod window (a11y-graph-imgui).
@@ -595,7 +669,61 @@ function M.new(host, K, T, P)
         if n.reader.depth() == 0 and entry and entry.region and not nativeEdit then
             ctrlKeys[#ctrlKeys + 1] = "UP"; ctrlKeys[#ctrlKeys + 1] = "DOWN"
         end
-        if not host.publish(n.context, keys, ctrlKeys) then detach("input policy unavailable") end
+        if not host.publish(n.context, keys, ctrlKeys, typing) then detach("input policy unavailable") end
+    end
+
+    -- The search by typing (2026-12-18), as Wrath Access has it. Each letter joins what was
+    -- typed and the cursor goes to the best entry of its stop that it finds; the same letter
+    -- again and again walks every entry it finds. While the search stands, Up and Down walk
+    -- its hits, Space is a letter, Backspace takes the last one back and Escape ends it. Any
+    -- other key ends it without a word and does what it always does.
+    local function endSearch(said)
+        if not n.search then return end
+        n.search = nil
+        if said then host.speak(host.translate("TypeAheadCleared", "Search cleared"), true) end
+    end
+    local function showHit(before)
+        local key = n.search.hits[n.search.at]
+        n.graph:focus(key)
+        clearTooltips()
+        n.waitingTooltip = nil
+        n.pendingBrowse = nil
+        focusAndAnnounce(n.state.curKey.key ~= before and before or nil)
+        n.search.key = n.state.curKey.key
+    end
+    -- units: what was typed, one typed letter each ("ß" is one, folded to "ss"), so Backspace
+    -- takes back a whole letter. keep: the entry to stay on when the search still finds it.
+    local function search(units, before, stop, keep)
+        local typed = table.concat(units)
+        local hits = searchHits(typed, stop)
+        if #hits == 0 then
+            host.speak(host.format("TypeAheadNoMatch", "No match: %s", typed), true)
+            return false
+        end
+        local at = 1
+        for i, key in ipairs(hits) do if key == keep then at = i; break end end
+        n.search = { typed = typed, units = units, hits = hits, at = at, stop = stop, context = n.snapshot.context }
+        showHit(before)
+        return true
+    end
+    local function typeLetter(letter, before, entry)
+        local ok, folded = pcall(fold, letter)
+        if not ok or folded == "" then return end
+        local standing = n.search
+        -- One letter over and over: the next entry it finds, round and round. What was typed
+        -- stays that one letter.
+        if standing and standing.letter == folded then
+            standing.at = standing.at % #standing.hits + 1
+            showHit(before)
+            return
+        end
+        local units = {}
+        -- After walking one letter's entries, another letter goes on from that one letter.
+        if standing and standing.letter then units = { standing.letter }
+        elseif standing then for i, unit in ipairs(standing.units) do units[i] = unit end end
+        units[#units + 1] = folded
+        -- A letter that finds nothing leaves the search as it stood, its walking letter too.
+        if search(units, before, entry.stop) and not standing then n.search.letter = folded end
     end
 
     local function readerKey(key)
@@ -630,13 +758,56 @@ function M.new(host, K, T, P)
             end
             if #n.graph:stopsOf() > 1 then add("KeysTab", "Tab and Shift+Tab, next and previous part of the screen") end
             if n.snapshot.back then add("KeysEscape", "Escape, back") end
+            if n.typing then
+                add("KeysLetters", "Letters, search this part of the screen. Escape ends the search")
+            end
             if n.snapshot.switchKey then add("KeysSwitchWindow", "Ctrl+Tab, next mod window") end
         end
         host.speak(table.concat(lines, ". "), true)
     end
 
-    local function operate(key, shift, ctrl)
+    local function operate(key, shift, ctrl, letter)
         if ctrl and key == "F1" then sayKeys(); return false end
+        if n.search and not searchStands() then n.search = nil end
+        if letter or n.search then
+            local before = n.state.curKey.key
+            local entry = entryFor(before)
+            if letter then
+                if entry and n.typing then typeLetter(letter, before, entry) end
+                return false
+            end
+            if key == "ESCAPE" then endSearch(true); return false end
+            if key == "SPACE" then
+                if entry then typeLetter(" ", before, entry) end
+                return false
+            end
+            if key == "BACKSPACE" then
+                local units = {}
+                for i = 1, #n.search.units - 1 do units[i] = n.search.units[i] end
+                if #units == 0 then endSearch(true)
+                else
+                    -- The shorter search still finds the entry the cursor is on: it stays there.
+                    local stop = n.search.stop
+                    n.search = nil
+                    search(units, before, stop, before)
+                end
+                return false
+            end
+            if (key == "UP" or key == "DOWN") and not ctrl then
+                -- The hits are read again: the stop may have been rebuilt since (an item used up).
+                local s = n.search
+                s.hits = searchHits(s.typed, s.stop)
+                if #s.hits == 0 then endSearch(true); return false end
+                local here = 0
+                for i, hit in ipairs(s.hits) do if hit == before then here = i; break end end
+                local at = (here > 0 and here or s.at) + (key == "UP" and -1 or 1)
+                s.at = math.max(1, math.min(#s.hits, at))
+                s.letter = nil
+                showHit(before)
+                return false
+            end
+            endSearch(false)
+        end
         if n.reader.depth() > 0 then
             readerKey(key)
             return false
@@ -858,7 +1029,7 @@ function M.new(host, K, T, P)
 
     function n.tick()
         local ok, err = pcall(function()
-            local context, key, shift, ctrl = host.poll()
+            local context, key, shift, ctrl, letter = host.poll()
             local pads = padDrain()
             local now = host.time()
             if key or #pads > 0 or now - n.lastScan >= 100 then
@@ -893,7 +1064,7 @@ function M.new(host, K, T, P)
             end
             if not n.active then return end
             if key and context == n.context then
-                if operate(tostring(key), shift, ctrl) then return end
+                if operate(tostring(key), shift, ctrl, letter) then return end
             end
             for _, event in ipairs(pads) do
                 -- A chord from before the reader opened or closed belongs to the old scope.

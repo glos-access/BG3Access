@@ -52,6 +52,13 @@ all of them:
 - Ctrl+R: dual wielding
 - Ctrl+U: combat mode
 
+Three more move for another reason. In a menu or a game screen a letter searches the list you
+are in, and J, H and P are the game's keys that open one panel from inside another:
+
+- Ctrl+J: journal
+- Ctrl+H: alchemy
+- Ctrl+P: inspiration
+
 Removing the mod with the installer puts these keys back as they were.
 
 ## Menus and game screens
@@ -72,6 +79,15 @@ map, the inventory, camp, rewards, reactions and every other screen the mod read
 - Space: open the tooltip of the current entry (see [Reading tooltips](#reading-tooltips)).
 - Backspace: on an item, opens the game's right-click menu.
 - Escape: close the screen with its own Close button.
+- Letters: search the group you are in. Type the beginning of a name, or of any word in it,
+  and the cursor goes to the first entry that fits; more letters narrow it. The same letter
+  again goes to the next entry that fits. While you search, Up and Down move between the
+  entries found, Space is part of what you type, Backspace takes the last letter back and
+  Escape ends the search (a second Escape closes the screen). Any other key ends the search and
+  does what it always does. A letter that finds nothing says "No match" and is not kept. The
+  letters are those your keyboard layout types, and accents do not matter. Not in text fields,
+  the tooltip reader, conversations, rolls, the dialogue history, books, questions, reaction
+  prompts, tutorials, the save name box and other mods' windows.
 - Ctrl+F1: name the keys that matter here: a window's own, or the world's short list, with the
   fight's keys added in a fight.
 
@@ -301,7 +317,7 @@ confirm or decline.
 - F1 to F4, [ and ]: switch party members. The mod says who you now control.
 - Escape: the game menu.
 - Ctrl+M: the map; travel to a waypoint from it.
-- The journal key (J by default): quests and objectives.
+- Ctrl+J: the journal: quests and objectives.
 
 ## Mod settings
 

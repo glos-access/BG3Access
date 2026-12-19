@@ -45,6 +45,11 @@ $moves = [ordered]@{
     "TogglePartyCharacterView" = "tab"
     "ToggleDualWielding"       = "r"
     "ToggleCombatMode"         = "u"
+    # The game's panel keys that answer inside another screen. There a letter now searches the
+    # list (the search by typing, 2026-12-18), so these three move as well.
+    "ToggleJournal"            = "j"
+    "UIToggleAlchemy"          = "h"
+    "ToggleInspiration"        = "p"
 }
 
 $profileDir = Join-Path $env:LOCALAPPDATA "Larian Studios\Baldur's Gate 3\PlayerProfiles\Public"
