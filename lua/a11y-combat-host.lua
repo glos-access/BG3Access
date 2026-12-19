@@ -335,9 +335,18 @@ function M.new()
             return nil
         end
         local content = prop(slot, "Content")
+        local prototype = prop(content, "PrototypeID")
+        if prototype == "" then prototype = nil end
+        local slotType = tostring(prop(slot, "SlotType")):match("([%w_]+)$")
+        -- The HUD can leave a reaction such as Bardic Roll in ActiveSlot while the game
+        -- previews walking. A reaction label alone is not a readied spell. Item slots
+        -- carry a VMItem instead of a spell prototype.
+        if not content or (not prototype and slotType ~= "Item") then
+            radialArmed = nil
+            return nil
+        end
         local name = text(prop(content, "Name")) or h.translate("CombatAction", "action")
-        local proto = prop(content, "PrototypeID")
-        local id = tostring(proto or name)
+        local id = tostring(prototype or name)
         -- Hovering a creature or a body makes the game preview its default attack in a slot that
         -- is not on any bar (SlotIndex -1, live 2026-11-20). Only a slot the player readied counts.
         -- The pad's radial readies the main-hand and ranged attacks into that same slot (live
@@ -356,7 +365,7 @@ function M.new()
         -- every target said "No preview for this target". The key stays the slot's, so the cast
         -- appearing a moment later is the same readied action.
         local spell = id
-        if not proto then
+        if not prototype then
             local _, _, me = selected()
             local cast = me and soft(function() return me.SpellCastIsCasting.Cast.ClientSpellCastState.Spell.Prototype end)
             if cast and tostring(cast) ~= "" then spell = tostring(cast) end

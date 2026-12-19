@@ -1139,6 +1139,20 @@ do
         "the effects are the portrait's, by name, an unnamed one left out: " .. table.concat(state.actor.conditions, ","))
     local armed = h.armed()
     check(armed and armed.name == "Fire Bolt", "the readied action is read without a HotBar")
+    local spellSlot = uiData.ActiveSlot
+    uiData.ActiveSlot = vm({ SlotIndex = 3, Content = vm({ Name = "Bardic Roll" }) })
+    check(h.armed() == nil, "a reaction left in the active slot does not put movement in aiming mode")
+    uiData.ActiveSlot = vm({ SlotIndex = 3, SlotType = "Item", Content = vm({ Name = "Potion" }) })
+    armed = h.armed()
+    check(armed and armed.name == "Potion", "an item can still be aimed without a spell prototype")
+    uiData.ActiveSlot = vm({ SlotIndex = 3, SlotType = "Item", Content = vm({ Name = "Scroll of Revivify" }) })
+    local scrollKey = h.armed().key
+    me.SpellCastIsCasting = { Cast = { ClientSpellCastState = { Spell = { Prototype = "Teleportation_Revivify_Scroll" } } } }
+    armed = h.armed()
+    check(armed and armed.key == scrollKey and armed.spell == "Teleportation_Revivify_Scroll",
+        "a scroll aims with the cast's spell and keeps its slot key")
+    me.SpellCastIsCasting = nil
+    uiData.ActiveSlot = spellSlot
     h.aim(me)
     check(subscribed == 0, "on the pad the layer never installs its aim override over the game's own hover")
     local ok, reason = h.useOn(me)
