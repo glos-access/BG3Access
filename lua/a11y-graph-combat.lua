@@ -1,7 +1,7 @@
 -- The combat HUD on Tab (docs/combat.md): a graph screen over the always-present HotBar widget
 -- (gui::DCHotBar), opened by the world's Tab and closed by Escape or by readying an action.
 -- Stops follow the bar left to right: Character, Weapons, Actions (a zone per bar section,
--- Ctrl+Up/Down), Resources, Reactions, Sections (tabs), Turn and rest, Turn order.
+-- Ctrl+Up/Down), Resources (with the reactions), Sections (tabs), Turn and rest, Turn order.
 -- Controls, commands and labels: HotBar.xaml and docs/combat.md "The game's action bar".
 --
 -- Facts (live 2026-11-20, docs/combat.md "Data and commands"):
@@ -48,6 +48,12 @@ M.expanded = {}
 -- first variant (landing); the deck's close button, on Escape, brings the cursor back to the
 -- spell it came from (returning). Each holds the slot's key until the cursor has landed.
 M.landing, M.returning = nil, nil
+-- The server's index of each keyboard bar (eoc::hotbar::Bar.Index, read 2026-12-18): the bar an
+-- action is taken from, and the Custom bar (5) whose slots the game's number keys fire
+-- (UISelectSlot1..12; which slot each key fires is the server's slotOfKey, a11y-world-server).
+-- The filtered and variants views (SingleHotBar) have no index here, so Backslash is not
+-- offered there.
+M.BAR_INDEX = { CommonHotBar = 0, ClassHotBar = 1, ItemHotBar = 2, PassivesHotBar = 3, FixedSideBar = 4, CustomHotBar = 5 }
 local AREA = { Zone = true, Cone = true, Wall = true, Cylinder = true, Storm = true }
 local SELF = { Shout = true }
 local POINT = { Teleportation = true, Throw = true, Projectile_Point = true }
@@ -123,6 +129,13 @@ function M.new(ui)
         if SELF[kind] then return T("CombatTargetsSelf", "self") end
         if AREA[kind] then return T("CombatTargetsArea", "area") end
         if POINT[kind] then return T("CombatTargetsPoint", "targets a point") end
+        -- An action the game lets aim at the ground only (its SpellFlags bar characters and items,
+        -- the combat host's groundOnly, which aiming already follows) targets a point whatever its
+        -- kind: Jump's kind is not a point's, and it was read as "targets a creature" (2026-12-18).
+        local host = _G.WorldUI and _G.WorldUI.combatHost
+        if host and host.groundOnly and host.groundOnly(tostring(read(content, "PrototypeID") or "")) then
+            return T("CombatTargetsPoint", "targets a point")
+        end
         return T("CombatTargetsCreature", "targets a creature")
     end
     -- What the slot lacks, from its own cost list: Value is what is left, MaxValue the cost.
@@ -140,6 +153,19 @@ function M.new(ui)
     -- One slot phrase for the bar, the radial and the fly-out. The radial once said a shorter
     -- one, for a stick that passes many slots in a second; but each slot's speech cuts off the
     -- one before, so the wheel says what the keyboard says.
+    -- A key as the game writes it on a slot ("1", "-", "CTRL + Z"), said as the player's keyboard
+    -- prints it (a11y-lang); a number key as the world host names it in its answer, so the slot
+    -- and "Jump on key ß" agree. Nil for no key or the game's unresolved placeholder.
+    local NUMBER_TEXT = { ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4, ["5"] = 5, ["6"] = 6, ["7"] = 7, ["8"] = 8,
+        ["9"] = 9, ["0"] = 10, ["-"] = 11, ["="] = 12 }
+    local function keyName(raw)
+        local text = raw ~= nil and tostring(raw) or ""
+        if text == "" or text == "nil" or text:find("^ResStr_") then return nil end
+        local host = _G.WorldUI and _G.WorldUI.host
+        if NUMBER_TEXT[text] and host and host.numberKeyName then return host.numberKeyName(NUMBER_TEXT[text]) end
+        if _G.Lang and _G.Lang.keyLabel then text = _G.Lang.keyLabel(text) end
+        return text
+    end
     local function slotLabel(slot, content, item)
         local parts = {}
         local usable = read(slot, "CanUse") == true
@@ -157,10 +183,8 @@ function M.new(ui)
             if read(content, "IsConcentrationSpell") == true then parts[#parts + 1] = T("CombatConcentration", "concentration") end
             if #list(content, "SpellUpcast") > 1 then parts[#parts + 1] = T("CombatHasLevels", "has higher levels") end
         end
-        local key = read(slot, "HotKey")
-        local keyText = key ~= nil and tostring(key) or ""
-        if _G.Lang and _G.Lang.keyLabel then keyText = _G.Lang.keyLabel(keyText) end
-        if keyText ~= "" and keyText ~= "nil" and not keyText:find("^ResStr_") then parts[#parts + 1] = F("CombatKey", "key %s", keyText) end
+        local keyText = keyName(read(slot, "HotKey"))
+        if keyText then parts[#parts + 1] = F("CombatKey", "key %s", keyText) end
         local out = {}
         for _, p in ipairs(parts) do if p and p ~= "" then out[#out + 1] = p end end
         return table.concat(out, ", "), usable
@@ -538,7 +562,7 @@ function M.new(ui)
         local snapshot = { key = "CombatHud", title = T("CombatHudTitle", "Action bar"), entries = {}, back = "close",
             stopTitles = { character = T("CombatHudCharacter", "Character"), weapons = T("CombatHudWeapons", "Weapons"),
                 actions = T("CombatHudActions", "Actions"), resources = T("CombatHudResources", "Resources"),
-                reactions = T("CombatHudReactions", "Reactions"), sections = T("CombatHudSections", "Sections"),
+                sections = T("CombatHudSections", "Sections"),
                 turn = T("CombatHudTurn", "Turn and rest"),
                 order = T("CombatHudOrder", "Turn order") },
             regionTitles = {},
@@ -700,6 +724,21 @@ function M.new(ui)
         local filterText = plain(read(model, "CurrentSingleHotbarFilter"))
         local variants = read(model, "IsShowingAContainerWithVariants") == true and read(model, "SingleHotBar") ~= nil
         local bars, forced = list(pcp, "KeyboardHotBars"), nil
+        -- The number key each action already sits on: the Custom bar's slots carry the key the
+        -- game shows (HotKey "1"), and the same action elsewhere on the bar says it too.
+        local numberKeys = {}
+        do
+            local custom
+            for _, bar in ipairs(bars) do
+                if enum(read(bar, "HotBarType")) == "CustomHotBar" then custom = bar end
+            end
+            custom = custom or read(pcp, "CustomHotBar")
+            for _, slot in ipairs(custom and list(custom, "SlotList") or {}) do
+                local content, hotKey = read(slot, "Content"), keyName(plain(read(slot, "HotKey")))
+                local id = content and tostring(read(content, "PrototypeID") or read(content, "EntityUUID") or "")
+                if id and id ~= "" and hotKey and not numberKeys[id] then numberKeys[id] = hotKey end
+            end
+        end
         if variants then
             -- The variants, untitled: the spell's name is in each of them.
             bars, forced = { read(model, "SingleHotBar") }, "SingleHotBar"
@@ -730,10 +769,18 @@ function M.new(ui)
                     local item = enum(read(slot, "SlotType")) == "Item"
                     local label, usable = slotLabel(slot, content, item)
                     local id = tostring(read(content, "PrototypeID") or read(content, "EntityUUID") or (b .. "/" .. s))
+                    if kind ~= "CustomHotBar" and numberKeys[id] then
+                        label = label .. ", " .. F("CombatKey", "key %s", numberKeys[id])
+                    end
                     local upcasts = (not item) and list(content, "SpellUpcast") or {}
+                    -- An action on a bar the server knows can be put on a number key (Backslash).
+                    local barIndex = M.BAR_INDEX[kind]
                     local key = add({ key = "slot/" .. kind .. "/" .. id, label = label, stop = "actions", region = region,
-                        activate = true, secondary = #upcasts > 1 or nil },
-                        { slot = slot, usable = usable, findTooltip = slotTooltip(slot), description = description(content) })
+                        activate = true, secondary = #upcasts > 1 or nil, assignKey = barIndex ~= nil or nil },
+                        { slot = slot, usable = usable, findTooltip = slotTooltip(slot), description = description(content),
+                          hotbar = barIndex and { bar = barIndex, slot = tonumber(read(slot, "SlotIndex")),
+                              action = (read(content, "PrototypeID") or read(content, "EntityUUID")) and id or nil,
+                              name = plain(read(content, "Name")) or label:match("^[^,]+") } })
                     snapshot.initialKey = snapshot.initialKey or key
                     if #upcasts > 1 and M.expanded[key] then
                         for _, upcast in ipairs(upcasts) do
@@ -816,13 +863,16 @@ function M.new(ui)
             add({ key = "resources/cantrips", label = label, stop = "resources" }, clickBinding(named.CantripResourceButton, command("FilterCantripsCommand", TIP.Cantrips)))
         end
 
-        -- Reactions: each with its on/off state. They are switched on the character panel's
-        -- reactions page (CharacterSheetTemplates_k InterruptPanelTemplate), which a click on
-        -- the bar's reactions line opens; the row is that button, not a switch of its own.
+        -- Reactions: each with its on/off state, in the Resources part after the counters. A
+        -- reaction is spent like one (Opportunity Attack takes the turn's reaction), and the
+        -- list is short; a part of its own was one more Tab for two or three rows (the player's
+        -- wish, 2026-12-18). They are switched on the character panel's reactions page
+        -- (CharacterSheetTemplates_k InterruptPanelTemplate), which a click on the bar's
+        -- reactions line opens; the row is that button, not a switch of its own.
         for i, interrupt in ipairs(list(pcp, "Interrupts")) do
             local name = plain(read(interrupt, "Name")) or plain(read(read(interrupt, "Interrupt"), "Name"))
             if name then
-                add({ key = "reactions/" .. i .. "/" .. name, label = name, stop = "reactions",
+                add({ key = "reactions/" .. i .. "/" .. name, label = name, stop = "resources",
                     value = read(interrupt, "Enabled") == true },
                     clickBinding(named.ReactionsLineBtn, command("CustomEvent", "ToggleInterrupts")))
             end
@@ -833,23 +883,31 @@ function M.new(ui)
         -- the command and turn the authored text into the deck enum, and Passives runs
         -- SetIsShowingPassivesDeckCommand after its storyboard. Calling
         -- SetCurrentShownDeckCommand with a Lua string was refused: "unavailable" (2026-11-30).
+        -- The stop is listed only while a section is picked, to show all again. With all
+        -- shown, the list of actions already holds every bar as a zone and Ctrl+Up/Down jumps
+        -- from one to the next: a stop that only narrows the list was a second way to the same
+        -- place, and confusing to meet between the actions and the turn (heard 2026-12-18).
         local shown = enum(read(read(model, "CurrentShownDeck"), "HotBarType"))
         local passives = read(model, "IsShowingPassivesDeck") == true
+        local sections, picked = {}, false
         local tabs = { { "HotbarDeckButton_Common", "CommonHotBar" }, { "HotbarDeckButton_Class", "ClassHotBar" },
             { "HotbarDeckButton_Items", "ItemHotBar" }, { "HotbarDeckButton_Passives", "PassivesHotBar" } }
         for _, tab in ipairs(tabs) do
             local title = barTitle(tab[2])
             if named[tab[1]] and title then
                 local on = tab[2] == "PassivesHotBar" and passives or shown == tab[2]
-                add({ key = "sections/" .. tab[2], label = title, stop = "sections", selected = on or nil },
-                    clickBinding(named[tab[1]], command("SetCurrentShownDeckCommand", on and "InvalidHotBar" or tab[2])))
+                picked = picked or on
+                sections[#sections + 1] = { { key = "sections/" .. tab[2], label = title, stop = "sections", selected = on or nil },
+                    clickBinding(named[tab[1]], command("SetCurrentShownDeckCommand", on and "InvalidHotBar" or tab[2])) }
             end
         end
         if named.HotbarDeckButton_Custom and barTitle("CustomHotBar") then
             local custom = read(model, "IsShowingCustomDeck") == true
-            add({ key = "sections/CustomHotBar", label = barTitle("CustomHotBar"), stop = "sections", selected = custom or nil },
-                clickBinding(named.HotbarDeckButton_Custom, command("SetIsShowingCustomDeckCommand", not custom)))
+            picked = picked or custom
+            sections[#sections + 1] = { { key = "sections/CustomHotBar", label = barTitle("CustomHotBar"), stop = "sections", selected = custom or nil },
+                clickBinding(named.HotbarDeckButton_Custom, command("SetIsShowingCustomDeckCommand", not custom)) }
         end
+        if picked then for _, section in ipairs(sections) do add(section[1], section[2]) end end
 
         -- Turn and rest.
         -- The input event's caption when the game has it, else our own word: in turn-based mode
@@ -901,7 +959,7 @@ function M.new(ui)
         return snapshot, bindings
     end
 
-    function G.perform(binding, action, key)
+    function G.perform(binding, action, key, direction)
         if action == "focus" then return true end
         if binding.close then
             if action ~= "activate" then return false end
@@ -915,6 +973,15 @@ function M.new(ui)
         if action == "secondary" and key and binding.slot then
             M.expanded[key] = not M.expanded[key] or nil
             return true
+        end
+        -- Put the action on a number key (1 to 12, the game's UISelectSlot), or take it off
+        -- every number key (0): asked of the server's hotbar system as a mouse drop is
+        -- (a11y-world-server, M.hotkey), which answers when the game has done it. The number
+        -- comes as the press's direction; key is the entry's own key.
+        if action == "assign" then
+            local hotbar, host = binding.hotbar, _G.WorldUI and _G.WorldUI.host
+            if not (hotbar and hotbar.slot and host and host.hotkey) then return false end
+            return host.hotkey(hotbar.bar, hotbar.slot, direction, hotbar.name, hotbar.action)
         end
         if action ~= "activate" then return false end
         -- A section tab: the game's own button is clicked.

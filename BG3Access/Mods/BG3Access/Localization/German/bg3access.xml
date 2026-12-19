@@ -1168,6 +1168,15 @@
   <content contentuid="BG3AccessKeysPadTapSneak" version="1">Schleichen</content>
   <content contentuid="BG3AccessKeysEnter" version="1">Eingabe, aktivieren</content>
   <content contentuid="BG3AccessKeysBackspace" version="1">Rücktaste, Rechtsklick</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], auf eine Zahlentaste legen</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Backslash</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Drücke eine Zahlentaste. Rücktaste nimmt es von seinen Tasten, Escape bricht ab</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Abgebrochen</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">Das Spiel hat es nicht übernommen</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1] liegt auf keiner Zahlentaste</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] auf Taste [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">Minus</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">Akut</content>
   <content contentuid="BG3AccessKeysAdjust" version="1">Links und Rechts, Wert ändern</content>
   <content contentuid="BG3AccessKeysSpace" version="1">Leertaste, Tooltip</content>
   <content contentuid="BG3AccessKeysZones" version="1">Strg+Hoch und Strg+Runter, zwischen Bereichen springen</content>

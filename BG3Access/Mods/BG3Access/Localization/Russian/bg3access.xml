@@ -1168,6 +1168,15 @@
   <content contentuid="BG3AccessKeysPadTapSneak" version="1">Скрытность</content>
   <content contentuid="BG3AccessKeysEnter" version="1">Enter, активировать</content>
   <content contentuid="BG3AccessKeysBackspace" version="1">Backspace, правый щелчок</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], назначить на цифровую клавишу</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Обратная косая черта</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Нажмите цифровую клавишу. Backspace снимает с клавиш, Escape отменяет</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Отменено</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">Игра этого не приняла</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1] не назначено ни на одну цифровую клавишу</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] на клавише [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">минус</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">равно</content>
   <content contentuid="BG3AccessKeysAdjust" version="1">Влево и вправо, изменить значение</content>
   <content contentuid="BG3AccessKeysSpace" version="1">Пробел, подсказка</content>
   <content contentuid="BG3AccessKeysZones" version="1">Ctrl+Вверх и Ctrl+Вниз, переход между зонами</content>

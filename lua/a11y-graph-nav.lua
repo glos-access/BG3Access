@@ -1,6 +1,12 @@
 -- Graph policy and screen lifecycle. Host functions are injected for offline tests.
 local M = {}
 local BASE_KEYS = { "UP", "DOWN", "LEFT", "RIGHT", "TAB", "HOME", "END", "RETURN", "KP_ENTER", "SPACE" }
+-- An entry that can go on a number key (entry.assignKey, the action bar's actions): Backslash,
+-- the key left of Enter on a German board (#), starts it, and the next number key places it.
+-- The game fires the Custom bar's slots with 1 to 0, Minus and Equals (UISelectSlot1..12).
+local ASSIGN_KEYS = { "BACKSLASH", "NONUSHASH" }
+local NUMBER_KEYS = { NUM_1 = 1, NUM_2 = 2, NUM_3 = 3, NUM_4 = 4, NUM_5 = 5, NUM_6 = 6, NUM_7 = 7, NUM_8 = 8,
+    NUM_9 = 9, NUM_0 = 10, MINUS = 11, EQUALS = 12 }
 -- A device change tears one twin's widgets down and builds the other's a few frames later.
 -- Within this window the same screen coming back in the other mode is the same screen.
 local TWIN_GRACE = 1500
@@ -584,6 +590,15 @@ function M.new(host, K, T, P)
             end
         end
         if n.snapshot.back or n.reader.depth() > 0 then keys[#keys + 1] = "ESCAPE" end
+        if n.reader.depth() == 0 and entry and entry.assignKey and entry.enabled ~= false and not nativeEdit then
+            for _, key in ipairs(ASSIGN_KEYS) do keys[#keys + 1] = key end
+            -- While a key is being chosen, the number keys and Backspace are the graph's.
+            if n.assigning and n.assigning.key == entry.key then
+                for key in pairs(NUMBER_KEYS) do keys[#keys + 1] = key end
+                if not entry.secondary then keys[#keys + 1] = "BACKSPACE" end
+                if not n.snapshot.back then keys[#keys + 1] = "ESCAPE" end
+            end
+        end
         -- Backspace is the graph's right click: owned only where the entry has one.
         if n.reader.depth() == 0 and entry and entry.secondary and entry.enabled ~= false and not nativeEdit then
             keys[#keys + 1] = "BACKSPACE"
@@ -624,6 +639,12 @@ function M.new(host, K, T, P)
             else
                 if usable and entry.activate then add("KeysEnter", "Enter, activate") end
                 if usable and entry.secondary then add("KeysBackspace", "Backspace, right click") end
+                if usable and entry.assignKey then
+                    -- The key left of Enter, said as printed on the player's keyboard (a11y-lang).
+                    local key = host.keyWord and host.keyWord("BACKSLASH", "KeyBackslash", "Backslash")
+                        or host.translate("KeyBackslash", "Backslash")
+                    lines[#lines + 1] = host.format("KeysNumberKey", "%s, put it on a number key", key)
+                end
                 if usable and (entry.adjust or entry.nativeAdjust) then add("KeysAdjust", "Left and Right, change the value") end
                 if not (entry and entry.stop == "line" and n.snapshot.nativeSpace) then add("KeysSpace", "Space, tooltip") end
                 if entry and entry.region then add("KeysZones", "Ctrl+Up and Ctrl+Down, jump between zones") end
@@ -645,6 +666,27 @@ function M.new(host, K, T, P)
         local entry = entryFor(before)
         if not entry then return end
         if key ~= "UP" and key ~= "DOWN" then n.pendingBrowse = nil end
+        -- Choosing a number key for the entry: a number key places it, Backspace takes it off
+        -- every number key, Escape gives up; any other key gives up and does what it does.
+        local assigning = n.assigning
+        n.assigning = nil
+        if assigning and assigning.key == before and assigning.context == n.snapshot.context then
+            local number = NUMBER_KEYS[key]
+            if number or key == "BACKSPACE" or key == "ESCAPE" then
+                if key == "ESCAPE" then host.speak(host.translate("NumberKeyCancelled", "Cancelled"), true); return false end
+                host.release()
+                n.serial = n.serial + 1
+                if not host.perform(n.snapshot.context, before, "assign", number or 0) then
+                    host.speak(host.translate("Unavailableba691ba0", "unavailable"), true)
+                end
+                return true
+            end
+        end
+        if (key == "BACKSLASH" or key == "NONUSHASH") and entry.assignKey and entry.enabled ~= false then
+            n.assigning = { key = before, context = n.snapshot.context }
+            host.speak(host.translate("NumberKeyChoose", "Press a number key. Backspace takes it off its keys, Escape cancels"), true)
+            return false
+        end
         if entry.nativeEdit and entry.enabled ~= false and key ~= "TAB" and key ~= "ESCAPE" then return false end
         if ctrl and key == "TAB" and n.snapshot.switchKey then
             host.release()

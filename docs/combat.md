@@ -26,8 +26,11 @@ The screen mirrors the game's bar left to right (agreed with the player 2026-11-
 "The game's action bar" below). Stops, Tab / Shift+Tab: Character (portrait, character sheet,
 level up while the game offers it, movement), Weapons (equipped weapons, weapon set, dual wield, light source), Actions, Resources
 ("1 of 2 left", in words: a German voice read "1/1" as a date; click = the game's filter,
-and the filtering row adds "filter on", said again under the cursor when Enter switches it),
-Reactions (on/off), Sections (the tabs; Custom is where 1–0 work),
+and the filtering row adds "filter on", said again under the cursor when Enter switches it;
+the reactions follow as rows, on or off: a reaction is spent like a resource, and a part of
+their own was one more Tab for two or three rows, the player's wish of 2026-12-18), Sections (the tabs; Custom is where 1–0 work; listed only while a section
+is picked, to show all again: with all shown, Ctrl+Up/Down already jumps between the bars as
+zones of Actions, and the stop was a second way to the same place, heard 2026-12-18),
 Turn and rest (End turn, Cancel end turn, Flee, turn-based mode, rests, camp: only what the bar
 shows), Turn order. The bar's own options (the lock and the rows) are left out: the rows only
 change how many icons are drawn, and the lock only keeps a mouse from dragging slots. Labels are the game's: tab names, button
@@ -36,9 +39,39 @@ runs in HotBar.xaml.
 
 Actions is one stop with a zone per bar section in the bar's order (Common with the side bar,
 Class, Items, Passives, Custom); arrows run through all, Ctrl+Up/Down jump between sections and
-say the section's tab name. The Custom zone stays even when empty (drop target). Planned:
-Backslash picks a slot up and Enter drops it, through the game's drag and drop commands
-(argument shape not known yet). The bar's lock (`PlayerCharacterProperties.HotBarUnlocked`,
+say the section's tab name. The Custom zone stays even when empty (drop target).
+
+Number keys (2026-12-18). The game's number keys (`UISelectSlot1`..`12`: 1 to 0, Minus,
+Equals) fire the Custom bar's first row. Its grid fills down each column first (LSGrid,
+Orientation Vertical, two rows on the keyboard), so key k is slot (k - 1) times the rows
+(`Bar.Height`): key 2 is slot 2. The first build counted the slots along the row, and an action
+asked onto 3 came to 2 (2026-12-18). A sighted player fills that bar by dragging; a drop ends
+as a request in the server's hotbar system (`esv::hotbar::System`, `AddSlot` and `RemoveSlot`,
+mapped in the extender). So no drag is played here: Backslash on an action (the key left of
+Enter, # on a German board and * on a French one; SDL reports it as BACKSLASH or, on some ISO
+boards, NONUSHASH, and both are taken), then a number key, and the server
+(`a11y-world-server.lua`, `M.hotkey`) asks the system to put that action on the key's Custom
+slot. What held that key is removed, and so is the action on any other key: it moves, as a
+drag moves it, and is not copied. An action already on the key is not asked again. Backslash
+then Backspace takes the action off every number key. The keyboard's bars are told from the
+pad's by `Bar.Controller`. The filtered and variants views (`SingleHotBar`) have no bar index
+the server knows, so Backslash is not offered there.
+
+Everything the client sends is checked on the server before it reaches the game's queue: a
+whole key number from 0 to 12, a key within the Custom bar's columns (`Bar.Width`) and a slot
+within its size, a bar and slot the character has, a slot that holds an action. The client
+names the action too (its PrototypeID, or an item's uuid), and the server takes it where it now
+sits on that bar, since a bar repacks when a potion is used up; a name it cannot match on the
+bar at all is logged and the slot asked for is taken. Each request carries a count the answer
+echoes, so two keys asked in quick succession are each answered with their own action. The
+answer is said only once the Custom bar shows the change, looked at every ten ticks for about
+two seconds at most. The bar's lock does not stop it. Tried first as a one-off on a test
+character: taken at once, key 1 then readied Jump in the world; placing and taking off heard
+for a spell, a potion and an item on keys 1, 2 and 5. Each action on a number key names it on
+its own bar too ("key 1"), as the answer names it: Minus and Equals by the key's printed sign
+where the player's layout prints another one there (ß on QWERTZ), else by their word.
+
+The bar's lock (`PlayerCharacterProperties.HotBarUnlocked`,
 `LockHotBarCommand`) is not on this screen. In HotBar.xaml it gates only the mouse's drag
 behaviour (`DragGameObjectGridBehavior.AllowDrag`); whether the commands check it too is not
 known. If they refuse while the bar is locked, the move unlocks it, moves the slot and locks it

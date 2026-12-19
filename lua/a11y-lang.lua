@@ -427,12 +427,14 @@ function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
 M.LAYOUTS = {
     azerty = {
         names = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", SEMICOLON = "M", COMMA = ";",
-            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")" },
+            PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")",
+            BACKSLASH = "*" },
         printed = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", [";"] = "M", [","] = ";",
             ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$" },
     },
     qwertz = {
-        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß" },
+        names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß",
+            BACKSLASH = "#" },
         printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü" },
     },
 }
@@ -448,6 +450,14 @@ end
 function M.keyName(name)
     local layout = M.LAYOUTS[M.keyboardLayout()]
     return layout and layout.names[name] or name
+end
+
+-- A key to name in a sentence: as printed where the layout prints another sign there, else the
+-- language's word for it (handle `key`): "#" on QWERTZ, "Backslash" on QWERTY.
+function M.keyWord(name, key, fallback)
+    local printed = M.keyName(name)
+    if printed ~= name then return printed end
+    return M.t(key, fallback)
 end
 
 -- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it.

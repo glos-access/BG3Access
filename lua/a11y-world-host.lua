@@ -272,6 +272,38 @@ function M.new()
             return true
         end)==true
     end
+    -- An action of the bar put on a number key (1 to 12) or taken off every number key (0),
+    -- for the selected character: the server asks the game's hotbar system (a11y-world-server,
+    -- M.hotkey) and answers once the game has done it, and only then is it said.
+    -- The game's number keys, by the Custom bar's slot they fire: 1 to 9, 0, then Minus and
+    -- Equals, named in the player's language for a layout of that language (German ß and ´).
+    local NUMBER_KEY_NAMES={"1","2","3","4","5","6","7","8","9","0"}
+    function h.numberKeyName(number)
+        -- Minus and Equals as printed on the player's keyboard (a11y-lang: "ß" and "´" on QWERTZ).
+        local lang=_G.Lang
+        if number==11 then return lang and lang.keyWord and lang.keyWord("MINUS","NumberKeyMinus","Minus") or h.translate("NumberKeyMinus","Minus") end
+        if number==12 then return lang and lang.keyWord and lang.keyWord("EQUALS","NumberKeyEquals","Equals") or h.translate("NumberKeyEquals","Equals") end
+        return NUMBER_KEY_NAMES[number] or tostring(number)
+    end
+    -- Each request carries its own count, which the server's answer echoes: two keys asked in
+    -- quick succession are each answered with their own action's name. action is what the server
+    -- looks for on the bar (a PrototypeID or an item's uuid), so a bar that repacked meanwhile
+    -- does not put another action on the key. Only the last few unanswered are kept.
+    local HOTKEY_KEPT=8
+    h.hotkeyAsked,h.hotkeyCount={},0
+    function h.hotkey(bar,slot,number,name,action)
+        local actor=h.actor
+        if not actor or not actor.id or type(bar)~="number" or type(slot)~="number" or type(number)~="number" then return false end
+        h.hotkeyCount=h.hotkeyCount+1
+        h.hotkeyAsked[h.hotkeyCount]={number=number,name=name}
+        h.hotkeyAsked[h.hotkeyCount-HOTKEY_KEPT]=nil
+        h.diagnostic("hotkey-ask",{actor=actor.id,bar=bar,slot=slot,number=number,action=action,request=h.hotkeyCount})
+        return soft(function()
+            Ext.Net.PostMessageToServer(M.channel,Ext.Json.Stringify({actor=actor.id,
+                hotkey={bar=bar,slot=slot,number=number,action=action,request=h.hotkeyCount}}))
+            return true
+        end)==true
+    end
     function h.walkStop(actor)
         if not actor or not actor.id then return false end
         return soft(function()
@@ -313,6 +345,17 @@ function M.new()
         end
     end
     function h.accept(snapshot)
+        if type(snapshot)=="table" and snapshot.hotkeyResult then
+            local request=tonumber(snapshot.request)
+            local asked=request and h.hotkeyAsked[request] or {}
+            if request then h.hotkeyAsked[request]=nil end
+            h.diagnostic("hotkey-result",{ok=snapshot.ok,why=snapshot.why,number=snapshot.number,request=request})
+            local name=asked.name or h.translate("CombatAction","action")
+            if not snapshot.ok then h.speak(h.translate("NumberKeyRefused","The game did not take it"),true)
+            elseif snapshot.number==0 then h.speak(h.format("NumberKeyCleared","%s is on no number key",name),true)
+            else h.speak(h.format("NumberKeySet","%s on key %s",name,h.numberKeyName(snapshot.number)),true) end
+            return false
+        end
         if type(snapshot)=="table" and snapshot.moveResult then
             h.diagnostic("combat-move-result",{ok=snapshot.ok,why=snapshot.why})
             if not snapshot.ok then h.speak(h.translate("MovementUnavailable","Movement unavailable"),true) end

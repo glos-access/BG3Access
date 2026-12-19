@@ -1948,7 +1948,7 @@ function H.perform(context, key, action, direction, large)
         local done = binding.layer(action, direction)
         if done ~= nil then return done end
     end
-    if binding.combat then return combatAdapterFor().perform(binding, action, key) end
+    if binding.combat then return combatAdapterFor().perform(binding, action, key, direction) end
     if binding.inventory and not binding.passive then
         local previous = type(direction) == "string" and bindings[direction] or nil
         return inventoryAdapterFor().perform(binding, action,
@@ -2127,6 +2127,11 @@ function H.subscribe(fn) return Ext.Events.Tick:Subscribe(fn) end
 function H.unsubscribe(id) Ext.Events.Tick:Unsubscribe(id) end
 function H.time() return Ext.Utils.MonotonicTime() end
 function H.translate(key, fallback) return _G.Lang and _G.Lang.t(key, fallback) or fallback or key end
+-- A key named in a sentence, as printed on the player's keyboard (a11y-lang keyWord).
+function H.keyWord(name, key, fallback)
+    if _G.Lang and _G.Lang.keyWord then return _G.Lang.keyWord(name, key, fallback) end
+    return H.translate(key, fallback)
+end
 function H.format(key, fallback, ...)
     return _G.Lang and _G.Lang.f(key, fallback, ...) or string.format(fallback, ...)
 end

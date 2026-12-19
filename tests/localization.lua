@@ -116,6 +116,19 @@ language.layout = "qwerty"
 check(language.keyLabel("CTRL + Z") == "CTRL + Z" and language.keyName("SEMICOLON") == "SEMICOLON", "the QWERTY setting keeps the game's names")
 language.layout = "qwertz"
 check(language.keyLabel("CTRL + Z") == "CTRL + Y", "QWERTZ swaps Y and Z")
+-- A key named in a sentence (the action bar's number keys): the printed sign where the layout
+-- has another one there, else the language's word.
+check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == "#" and language.keyWord("MINUS", "NumberKeyMinus", "Minus") == "ß",
+    "QWERTZ names the key left of Enter # and the one after 0 ß")
+-- A sign a screen reader may not say ("´") is named by the language's word instead; and a lone
+-- "-" or "=" in a game label (a keypad key) is left as the game wrote it.
+check(language.keyWord("EQUALS", "NumberKeyEquals", "Equals") ~= "´" and language.keyLabel("Num -") == "Num -"
+    and language.keyLabel("=") == "=", "QWERTZ leaves Equals to its word and keypad labels alone")
+language.layout = "azerty"
+check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == "*", "AZERTY names the key left of Enter *")
+language.layout = "qwerty"
+local word = language.keyWord("BACKSLASH", "KeyBackslash", "Backslash")
+check(word ~= "BACKSLASH" and word ~= "#" and word ~= "*", "QWERTY says the key left of Enter by the language's word: " .. tostring(word))
 language.layout = "auto"
 -- All executable source files are parsed using the same Lua dialect as SE.
 local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))

@@ -9,7 +9,7 @@ local ran = {}
 local function cmd(name) return { Execute = function(_, arg) ran[#ran + 1] = { name, arg } end } end
 local function slot(name, props)
     props = props or {}
-    return { CanUse = props.canUse ~= false, HotKey = props.key, SlotType = props.type or "Spell",
+    return { CanUse = props.canUse ~= false, HotKey = props.key, SlotType = props.type or "Spell", SlotIndex = props.index,
         Content = { Name = name, PrototypeID = props.id or name, MainCost = props.cost, TargetingType = props.target,
             CostSummary = {}, SpellUpcast = {} } }
 end
@@ -20,7 +20,7 @@ local events = {
 }
 local pcp = {
     KeyboardHotBars = {
-        { HotBarType = "CommonHotBar", SlotList = { slot("Jump", { key = "CTRL + Z", cost = "BonusAction" }) } },
+        { HotBarType = "CommonHotBar", SlotList = { slot("Jump", { key = "CTRL + Z", cost = "BonusAction", index = 0 }) } },
         { HotBarType = "ClassHotBar", SlotList = { slot("Sacred Flame", { cost = "Action", target = "Target" }) } },
         { HotBarType = "ItemHotBar", SlotList = { slot("Potion", { type = "Item" }) } },
         { HotBarType = "FixedSideBar", SlotList = {} },
@@ -80,7 +80,7 @@ for _, e in ipairs(snapshot.entries) do
     byKey[e.key] = e
     if not stops[e.stop] then stops[e.stop] = true; order[#order + 1] = e.stop end
 end
-check(table.concat(order, ",") == "character,weapons,actions,resources,reactions,sections,turn",
+check(table.concat(order, ",") == "character,weapons,actions,resources,turn",
     "stops follow the bar left to right: " .. table.concat(order, ","))
 -- The class icon says the game's own tooltip, the ToggleInventory caption and key, not the
 -- portrait's "Double-click to centre the camera" (heard 2026-12-13).
@@ -103,12 +103,32 @@ local card = { Name = "contentContainer", DataContext = jumpSlot, ToolTip = {} }
 controls[#controls + 1] = card
 check(bindings[jump.key].findTooltip and bindings[jump.key].findTooltip() == card, "an action's tooltip is its slot's own card")
 table.remove(controls)
-check(bindings["character/sheet"].tooltipControl and bindings["weapons/MeleeWeapon"].tooltipControl
-    and bindings["sections/ClassHotBar"].tooltipControl, "the bar's buttons carry the control the game hangs their tooltip on")
+check(bindings["character/sheet"].tooltipControl and bindings["weapons/MeleeWeapon"].tooltipControl,
+    "the bar's buttons carry the control the game hangs their tooltip on")
+check(not byKey["sections/ClassHotBar"] and not byKey["sections/CustomHotBar"] and not stops.sections,
+    "with every bar shown there is no Sections stop: the bars are zones of the actions")
 check(jump.region == "zone/CommonHotBar" and flame.region == "zone/ClassHotBar", "slots carry their bar's zone")
 check(snapshot.regionTitles["zone/CommonHotBar"] == "tr:haf48b625" and snapshot.regionTitles["zone/ClassHotBar"] == "Cleric",
     "zone titles are the game's tab names (class tab = class name)")
 check(jump.label == "Jump, bonus action, key CTRL + Z", "slot label with the game's key: " .. jump.label)
+-- An action aimed at the ground only (the combat host's groundOnly, from its SpellFlags) targets
+-- a point whatever its kind; another of the same kind still targets a creature (2026-12-18: Jump
+-- was read as "targets a creature").
+do
+    local bar = pcp.KeyboardHotBars[1].SlotList
+    local saved = bar[1]
+    bar[1] = slot("Jump", { id = "Projectile_Jump", cost = "BonusAction", target = "Projectile" })
+    bar[2] = slot("Fire Bolt", { id = "Projectile_FireBolt", cost = "Action", target = "Projectile" })
+    _G.WorldUI = { combatHost = { groundOnly = function(spell) return spell == "Projectile_Jump" end } }
+    local labels = {}
+    for _, e in ipairs(G.inspect(widget).entries) do labels[e.key] = e.label end
+    _G.WorldUI = nil
+    bar[1], bar[2] = saved, nil
+    check(labels["slot/CommonHotBar/Projectile_Jump"] == "Jump, bonus action, targets a point",
+        "a ground-only action targets a point: " .. tostring(labels["slot/CommonHotBar/Projectile_Jump"]))
+    check(labels["slot/CommonHotBar/Projectile_FireBolt"] == "Fire Bolt, action, targets a creature",
+        "its kind alone still targets a creature: " .. tostring(labels["slot/CommonHotBar/Projectile_FireBolt"]))
+end
 check(byKey["slot/CustomHotBar/empty"] and byKey["slot/CustomHotBar/empty"].region == "zone/CustomHotBar",
     "the empty Custom bar is still a zone")
 check(snapshot.initialKey == "slot/CommonHotBar/Jump", "focus starts on the first action")
@@ -119,24 +139,17 @@ local unpressable
 for _, row in ipairs(snapshot.entries) do
     if not row.activate and row.role ~= "Text" then unpressable = row.key end
 end
-check(byKey["sections/ClassHotBar"].activate and byKey["turn/EndTurnButton"].activate and not unpressable,
+check(byKey["turn/EndTurnButton"].activate and not unpressable,
     "every row with a command answers Enter: " .. tostring(unpressable))
 check(G.perform(bindings["turn/EndTurnButton"], "activate") and ran[#ran][1] == "EndTurn", "End turn runs EndTurn")
 check(byKey["turn/EndTurnButton"].label == "End turn, Space", "End turn is the game's caption")
 check(byKey["turn/FleeButton"] == nil, "a hidden button is not listed")
 -- Enter on a section clicks the tab's own button: the game's Click triggers choose the command
 -- and its enum parameter (a Lua string to SetCurrentShownDeckCommand was refused, 2026-11-30).
-check(G.perform(bindings["sections/ClassHotBar"], "activate") and ran[#ran][1] == "click"
-    and ran[#ran][2] == "HotbarDeckButton_Class/button" and not byKey["sections/ClassHotBar"].selected,
-    "with every section shown no tab is selected, and Enter clicks the tab's button")
-G.perform(bindings["sections/CommonHotBar"], "activate")
-check(ran[#ran][2] == "HotbarDeckButton_Common/button", "another tab clicks its own button")
-G.perform(bindings["sections/CustomHotBar"], "activate")
-check(ran[#ran][2] == "HotbarDeckButton_Custom/button", "the Custom tab clicks its button")
-check(byKey["sections/PassivesHotBar"] and not byKey["sections/PassivesHotBar"].selected,
-    "Passives is selected by IsShowingPassivesDeck, not by the shown deck")
 check(not byKey["options/lock"] and not stops.options, "the bar's lock and rows are not listed: they only serve the mouse and the eye")
 check(byKey["reactions/1/Opportunity Attack"].value == true, "reactions with their state")
+check(byKey["reactions/1/Opportunity Attack"].stop == "resources" and not stops.reactions,
+    "the reactions are rows of the Resources part, not a part of their own")
 G.perform(bindings["resources/1/Action point"], "activate")
 check(ran[#ran][1] == "click" and ran[#ran][2] == "resource/button",
     "a resource clicks its own button: the game's triggers filter or show all again")
@@ -175,6 +188,21 @@ local filteredKeys = {}
 for _, e in ipairs(filtered.entries) do filteredKeys[e.key] = e end
 check(slotsOf(filtered) == "slot/ClassHotBar/Sacred Flame" and filteredKeys["sections/ClassHotBar"].selected,
     "a section picked lists only its actions: " .. slotsOf(filtered))
+-- While a section is picked the stop is there, to show all again. Enter on a section clicks the
+-- tab's own button: the game's Click triggers choose the command and its enum parameter (a Lua
+-- string to SetCurrentShownDeckCommand was refused, 2026-11-30).
+do
+    local _, picked = G.inspect(widget)
+    check(filteredKeys["sections/ClassHotBar"].activate and G.perform(picked["sections/ClassHotBar"], "activate")
+        and ran[#ran][1] == "click" and ran[#ran][2] == "HotbarDeckButton_Class/button",
+        "Enter on the picked section clicks the tab's button, which shows all again")
+    G.perform(picked["sections/CommonHotBar"], "activate")
+    check(ran[#ran][2] == "HotbarDeckButton_Common/button", "another tab clicks its own button")
+    G.perform(picked["sections/CustomHotBar"], "activate")
+    check(ran[#ran][2] == "HotbarDeckButton_Custom/button", "the Custom tab clicks its button")
+    check(filteredKeys["sections/PassivesHotBar"] and not filteredKeys["sections/PassivesHotBar"].selected,
+        "Passives is selected by IsShowingPassivesDeck, not by the shown deck")
+end
 pcp.PassivesHotBar = { HotBarType = "PassivesHotBar", SlotList = { slot("Rage Passive", { type = "Passive" }) } }
 model.IsShowingPassivesDeck = true
 check(slotsOf(assert(G.inspect(widget))) == "slot/PassivesHotBar/Rage Passive", "Passives lists the passives deck only")
@@ -195,6 +223,37 @@ check(G.perform(bindings[jump.key], "activate") and ran[#ran][1] == "UseSlotComm
     "Enter on a slot readies it")
 check(chosen and chosen.spell ~= "" and chosen.name, "and the combat layer remembers the choice")
 _G.WorldUI = nil
+-- An action goes on a number key through the world host's request, with its bar and slot as the
+-- server knows them (Common = 0); the bar's own slots, not the variants deck, offer it.
+do
+    local asked
+    _G.WorldUI = { host = { hotkey = function(bar, slotIndex, number, name, action)
+        asked = { bar = bar, slot = slotIndex, number = number, name = name, action = action }; return true end } }
+    check(jump.assignKey and G.perform(bindings[jump.key], "assign", jump.key, 3) and asked and asked.bar == 0 and asked.slot == 0
+        and asked.number == 3 and asked.name == "Jump", "an action is asked onto number key 3 with its bar and slot")
+    check(asked.action and asked.action ~= "", "and with its own id, for the server to find it again: " .. tostring(asked.action))
+    _G.WorldUI = nil
+    check(not G.perform(bindings[jump.key], "assign", jump.key, 3), "with no world host nothing is asked and the key says so")
+    -- The same action sitting on a number key says that key on its own bar too.
+    local customBar = pcp.KeyboardHotBars[5]
+    customBar.SlotList = { slot("Jump", { key = "1", index = 0 }) }
+    local withKey = assert(G.inspect(widget))
+    local found
+    for _, e in ipairs(withKey.entries) do if e.key == "slot/CommonHotBar/Jump" then found = e end end
+    check(found and found.label:find("key 1", 1, true), "an action on a number key names it: " .. tostring(found and found.label))
+    -- The key after 0 is named as the world host names it in its answer, on both bars.
+    _G.WorldUI = { host = { numberKeyName = function(number) return number == 11 and "ß" or tostring(number) end } }
+    customBar.SlotList = { slot("Jump", { key = "-", index = 0 }) }
+    withKey = assert(G.inspect(widget))
+    local onCustom
+    for _, e in ipairs(withKey.entries) do
+        if e.key == "slot/CommonHotBar/Jump" then found = e elseif e.key == "slot/CustomHotBar/Jump" then onCustom = e end
+    end
+    check(found and found.label:find("key ß", 1, true) and onCustom and onCustom.label:find("key ß", 1, true),
+        "the bar and the answer name the key the same way: " .. tostring(found and found.label))
+    _G.WorldUI = nil
+    customBar.SlotList = {}
+end
 -- The pad's action radial: the graph follows the slot under the stick (ActionRadials.Tag), on
 -- the page the stick last moved on (HotBarList.Tag), each slot said as the bar says it.
 do

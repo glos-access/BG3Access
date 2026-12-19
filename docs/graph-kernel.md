@@ -127,12 +127,14 @@ No game assets are included in the source change.
 | Enter / keypad Enter | Activate the current button or checkbox |
 | Escape | Invoke the screen's actual close command when one is available |
 | Space | Open the focused entry's tooltip reader |
+| Backslash on an entry with `assignKey` | Choose a number key for it (the action bar's actions); until one is pressed, the number keys, Backspace and Escape are the graph's too |
 
 Ctrl/Alt/system shortcuts and ordinary text keys pass through, except Ctrl+F1, which
 names the keys the graph takes on the focused entry (Enter where it activates, Backspace where
 it has a right click, Left and Right where it adjusts, Space for the tooltip, Ctrl+Up/Down
 where it has zones, Tab where the screen has more than one stop, Escape where it has a close
-command; the arrows are left out, moving is the same everywhere), and Ctrl+Up/Down
+command, Backslash where the entry carries `assignKey`; the arrows are left out, moving is the
+same everywhere), and Ctrl+Up/Down
 while focus is in a stop with zones: entries carry `region`, the navigator calls
 `setRegion` while building and `Graph:moveRegion` on the chord, and announces the
 zone's `regionTitles` name when focus crosses into it. The navigator publishes those

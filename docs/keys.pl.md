@@ -273,7 +273,8 @@ Pytania, które możesz zadać:
 Pasek akcji:
 
 - Tab: otwiera pasek akcji. Jego części idą jak pasek gry, od lewej do prawej: Postać, Broń,
-  Akcje, Zasoby, Reakcje, Sekcje, Tura i odpoczynek, Kolejność tur.
+  Akcje, Zasoby (z reakcjami, włączonymi lub nie), Tura i odpoczynek, Kolejność tur. Gdy gra pokazuje tylko jedną
+  sekcję, przed Turą i odpoczynkiem jest część Sekcje, która znów pokazuje wszystkie.
 - Tab i Shift+Tab: następna lub poprzednia część. Tab za ostatnią częścią albo Escape wraca do
   świata.
 - Strzałki: ruch po akcjach. Każda mówi, czy można jej użyć, ile kosztuje, jak wybiera cel, jaki
@@ -282,6 +283,11 @@ Pasek akcji:
   klasy, przedmioty, pasywne, własne).
 - Enter: przygotowanie akcji. Na akcji, której nie można użyć, Enter mówi dlaczego.
 - Backspace: pokazuje albo ukrywa wyższe poziomy czaru, który można rzucić na wyższym poziomie.
+- Ukośnik wsteczny (klawisz na lewo od Enter albo nad nim), potem klawisz cyfry: przypisuje akcję
+  do tego klawisza (1 do 0, potem minus i równa się). Akcja przypisana już do innego klawisza
+  cyfry przechodzi na nowy. Klawisze cyfr używają jej potem w świecie, tak jak w grze. Ukośnik
+  wsteczny, potem Backspace: zdejmuje ją z klawiszy cyfr. Escape anuluje. Akcja przypisana do
+  klawisza cyfry podaje swój klawisz.
 - Spacja: podpowiedź akcji.
 
 Z przygotowaną akcją (celowanie):

@@ -819,6 +819,72 @@ do
     reader.stop()
     WorldUI = nil
 end
+-- An action on a number key (an entry with assignKey, the action bar's actions): Backslash, then
+-- a number key, places it; Backspace takes it off every number key; Escape gives up; any other key
+-- gives up and does what it always does. The number keys and Backspace are the graph's only while
+-- a key is being chosen.
+do
+    local now, said, owned, events, performed = 0, {}, {}, {}, {}
+    local screen = { key = "Bar", context = "bar", title = "Action bar", entries = {
+        { key = "slot/jump", label = "Jump", stop = "actions", activate = true, assignKey = true },
+        { key = "slot/bolt", label = "Fire Bolt", stop = "actions", activate = true, assignKey = true, secondary = true },
+        { key = "turn", label = "End turn", stop = "turn", activate = true } } }
+    local host = {
+        time = function() return now end,
+        speak = function(line) said[#said + 1] = line end,
+        log = function(s) error(s) end, trace = function() end,
+        translate = function(_, fallback) return fallback end,
+        format = function(_, fallback, ...) return string.format(fallback, ...) end,
+        keyWord = function() return "#" end,
+        snapshot = function() return screen end,
+        perform = function(context, key, action, direction)
+            if action == "assign" then performed[#performed + 1] = { key = key, action = action, direction = direction } end
+            return true end,
+        publish = function(context, keys) owned = { context = context }; for _, k in ipairs(keys) do owned[k] = true end; return true end,
+        poll = function() local e = table.remove(events, 1); if e then return e[1], e[2], e[3], e[4] end end,
+        release = function() events = {}; owned = {} end,
+        subscribe = function() return 1 end, unsubscribe = function() end,
+        tooltip = function() end,
+    }
+    local bar = Navigator.new(host, K)
+    local function tick() now = now + 100; bar.tick() end
+    local function press(key)
+        if not owned.context then tick() end
+        events[#events + 1] = { owned.context, key }; tick()
+        if not owned.context then tick() end
+    end
+    bar.start(); now = now + 100; bar.tick()
+    check(bar.active and bar.status().focus == "slot/jump", "the bar opens on its first action")
+    check(owned.BACKSLASH and owned.NONUSHASH and not owned.NUM_1 and not owned.BACKSPACE,
+        "an assignable action owns Backslash, not yet the number keys or Backspace")
+    press("BACKSLASH")
+    check(said[#said]:find("Press a number key", 1, true) and owned.NUM_1 and owned.EQUALS and owned.BACKSPACE and owned.ESCAPE,
+        "Backslash asks for the key and takes the number keys and Backspace: " .. tostring(said[#said]))
+    press("NUM_3")
+    check(performed[#performed] and performed[#performed].action == "assign" and performed[#performed].direction == 3
+        and performed[#performed].key == "slot/jump", "a number key places the action on that key")
+    check(not owned.NUM_1, "and the number keys are the game's again")
+    press("BACKSLASH"); press("MINUS")
+    check(performed[#performed].direction == 11, "Minus is key 11")
+    press("BACKSLASH"); press("BACKSPACE")
+    check(performed[#performed].direction == 0, "Backspace takes it off every number key")
+    local count = #performed
+    press("BACKSLASH"); press("ESCAPE")
+    check(#performed == count and said[#said] == "Cancelled" and bar.active, "Escape gives up and keeps the screen")
+    press("BACKSLASH"); press("DOWN")
+    check(#performed == count and bar.status().focus == "slot/bolt", "another key gives up and does what it does")
+    press("NUM_2")
+    check(#performed == count, "a number key with no Backslash before it is not taken")
+    check(owned.BACKSPACE, "an action with its own right click keeps Backspace")
+    press("BACKSLASH")
+    check(owned.ESCAPE, "and Escape is taken while choosing")
+    press("BACKSPACE")
+    check(performed[#performed].direction == 0 and performed[#performed].key == "slot/bolt",
+        "while choosing, Backspace takes off rather than right-clicking")
+    press("TAB"); tick()
+    check(bar.status().focus == "turn" and not owned.BACKSLASH, "an entry that cannot be assigned does not own Backslash")
+    bar.stop()
+end
 check(#errors == 0, table.concat(errors, "\n"))
 assert(loadfile(root .. "/BG3Access/Mods/BG3Access/ScriptExtender/Lua/BootstrapClient.lua"))
 assert(loadfile(root .. "/lua/a11y-pad.lua"))
