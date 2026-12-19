@@ -71,6 +71,13 @@ function M.new(host)
         return join(parts)
     end
 
+    -- The hourglass on a portrait in a shared turn: this one has ended, and while the game's
+    -- Cancel End Turn button stands (Space on that character) the ending can be taken back.
+    local function endedText(one)
+        if not one or not one.ended then return nil end
+        return one.undo and T("CombatTurnEndedUndo", "turn ended, can be taken back") or T("CombatTurnEnded", "turn ended")
+    end
+
     -- Why the game will not do it, in its own words.
     -- The game's prompts for a spell with two steps stand in its Info beside the reasons
     -- (Revivify's scroll, 2026-12-15). They are no reason: each is said once, when its step
@@ -1017,10 +1024,22 @@ function M.new(host)
         if not s or not s.actor then say(T("CombatNoCharacter", "No character")); return end
         -- Down, its state is the game's own status among the conditions, said once (2026-12-10).
         local hp = s.actor.health and s.actor.health.hp
-        local parts = { s.actor.name, hp and hp > 0 and healthText(s.actor.health) or nil }
+        local parts = { s.actor.name, endedText(s.actor), hp and hp > 0 and healthText(s.actor.health) or nil }
         if s.inCombat then parts[#parts + 1] = resources(s) end
         for _, condition in ipairs(s.actor.conditions or {}) do parts[#parts + 1] = condition end
-        say(join(parts))
+        -- A shared turn: after the selected character, the others who can act now with what
+        -- each has left, as the game's recap over the End Turn button lists them, and those who
+        -- have ended (the player's request, 2026-12-18).
+        -- One of them down only rolls its death saves: said as down, not with its resources
+        -- (the turn announcement marks it the same way, 2026-12-05).
+        local lines = { join(parts) }
+        for _, one in ipairs(s.inCombat and host.turnShared and host.turnShared() or {}) do
+            if one.id ~= s.actor.id and (one.current or one.ended) then
+                local down = one.health and one.health.hp and one.health.hp <= 0
+                lines[#lines + 1] = one.name .. ": " .. (down and T("CombatDown", "down") or endedText(one) or resources(one))
+            end
+        end
+        say(table.concat(lines, ". "))
     end
 
     local function order()
@@ -1030,7 +1049,9 @@ function M.new(host)
         for _, who in ipairs(host.order() or {}) do
             local bits = { who.name }
             if who.enemy then bits[#bits + 1] = T("CombatEnemy", "enemy") end
+            if who.selected then bits[#bits + 1] = T("h46206b54gae33g4546ga5dfg13de4a4c66aa", "selected") end
             if who.current then bits[#bits + 1] = T("CombatActingNow", "acting now") end
+            bits[#bits + 1] = endedText(who)
             local h = healthText(who.health); if h then bits[#bits + 1] = h end
             parts[#parts + 1] = table.concat(bits, " ")
         end
@@ -1098,7 +1119,17 @@ function M.new(host)
                 if not ctx or not ctx.cursor then return false end
                 if notMyTurn() then return true end
                 local name = c.armed.name
+                -- What the point's click below found in the game's preview: a refusal the click
+                -- walks past, a firing spot a walk away, or no preview known to be for the point.
+                local p, walking, away, unsure
                 local function clicked(ok, reason)
+                    if ok and walking then watchWalkFirst(p, "cursor")
+                    elseif ok and unsure then
+                        local now = host.preview()
+                        local refused = now and now.canExecute == false and #(now.info or {}) > 0
+                        watchWalkFirst(refused and now or nil, "cursor",
+                            refused and refusalText(now) or T("InteractionNothingHappened", "Nothing happened"))
+                    elseif ok and away then watchWalkFirst(p, "cursor", T("InteractionNothingHappened", "Nothing happened")) end
                     say(ok and F("CombatUsingAtCursor", "%s at the cursor", name) or reason or T("CombatActionRefused", "The game refused the action"))
                 end
                 -- A creature or an object under the cursor is the target itself, as under a
@@ -1123,9 +1154,36 @@ function M.new(host)
                 -- and "Target can't be a creature." (2026-12-15).
                 -- A thrown item is held to the same, but for a refusal the game's click walks
                 -- past: out of a fight the character walks into range and throws.
+                -- A new press on a point ends the watch on the click before, refused or not: an
+                -- old watch said "Nothing happened" a second after this press's refusal.
+                c.walkFirst = nil
                 if c.destination or c.thrown then
-                    local p = host.preview()
-                    if p and p.canExecute == false and not (c.thrown and walksFirst(p)) then say(refusalText(p)); return true end
+                    local preview = host.preview()
+                    if preview and preview.canExecute == false and not (c.thrown and walksFirst(preview)) then say(refusalText(preview)); return true end
+                else
+                    -- Any other point (a Jump, a ground action) is held to the rules I keeps on a
+                    -- creature (useTarget), once the game's preview is for the point under the
+                    -- cursor: the Jump to a landing behind a wall was clicked four times under
+                    -- "Path is interrupted!", nothing happened, and "Jump at the cursor" was said
+                    -- each time (2026-12-13). A preview still for the last point the cursor stood
+                    -- on is not this one's: the click goes, but is followed, and when nothing came
+                    -- of it the game's reason is said after all (the Jump at the character's own
+                    -- place, three times under "Not enough space | Path is interrupted!", the same
+                    -- day); why the preview did not count is traced. A cone or square whose target the
+                    -- game pulls in along the line from the caster counts as this point's, as for
+                    -- I (zone). With no input controller (nil) nothing is checked or followed, as
+                    -- before.
+                    local match, why
+                    if host.pointPreviewMatches then match, why = host.pointPreviewMatches(ctx.cursor, c.armed.spell, true) end
+                    p = match == true and host.preview() or nil
+                    walking = walksFirst(p)
+                    if p and p.canExecute == false and not walking then say(refusalText(p)); return true end
+                    away = not walking and firingWalk()
+                    unsure = match ~= true and match ~= nil
+                    if unsure and host.trace then
+                        host.trace(string.format("cursor preview not for %.1f/%.1f/%.1f: %s", ctx.cursor[1], ctx.cursor[2],
+                            ctx.cursor[3], tostring(why)))
+                    end
                 end
                 local ok, reason = host.useAt(ctx.cursor, clicked)
                 if not ok then clicked(false, reason) end
@@ -1202,7 +1260,9 @@ function M.new(host)
         -- Out of a fight there is no turn announcement to wait for.
         if s.inCombat and now - p.at < SAME_MOMENT then return end
         c.actorPending = nil
-        say(p.name)
+        -- One picked under its hourglass is said so: its bar is there, but it has ended.
+        local ended = s.actor and endedText(s.actor)
+        say(ended and (p.name .. ", " .. ended) or p.name)
     end
 
     -- Harm out of a fight (live 2026-12-01: a trap shot the whole party with fire for 25 s, no

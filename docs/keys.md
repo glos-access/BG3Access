@@ -253,8 +253,12 @@ other side's turns and every line of the combat log are read by themselves.
 
 Questions you can ask:
 
-- R: your character's status: health, action, bonus action, reaction, movement.
-- Shift+R: turn order (in a fight).
+- R: your character's status: health, action, bonus action, reaction, movement. When several
+  of your characters share a turn, the others follow with what each has left, or "turn ended"
+  ("turn ended, can be taken back" while the game still offers that).
+- Shift+R: turn order (in a fight). It marks the selected character, who is acting now, and
+  one of yours whose turn has ended while that can still be taken back: select that character
+  and press Space, the game's own key.
 - U: who is around, in groups: how many, whether the party is together, and where each group
   stands (in a fight or out of one). Shift+U: the same as a list, one line each.
 - L and Shift+L: combat log, one line older or newer.
@@ -290,14 +294,15 @@ Moving and attacking:
   this turn allows, and the rest of the way is kept for the next turns.
 - I on an enemy with nothing readied: attack it with the main weapon.
 - I on an object that can be broken, with nothing readied, in a fight or out of one: attack it once.
-- Space: end turn (the game's own key).
+- Space: end turn (the game's own key); on a character whose turn has ended, take the ending
+  back.
 
 Reaction prompts (for example "use Shield?") open as a screen: arrows to choose, Enter to
 confirm or decline.
 
 ## Game keys you will still use
 
-- Space: end turn in a fight.
+- Space: end turn in a fight, or take an ended turn back.
 - F1 to F4, [ and ]: switch party members. The mod says who you now control.
 - Escape: the game menu.
 - Ctrl+M: the map; travel to a waypoint from it.

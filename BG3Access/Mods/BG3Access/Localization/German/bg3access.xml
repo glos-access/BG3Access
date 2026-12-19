@@ -895,6 +895,8 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] kann eine Stufe aufsteigen</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">von [1] auf [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Zug beenden angefordert</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">Zug beendet</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">Zug beendet, kann zurückgenommen werden</content>
   <content contentuid="BG3AccessCombatPadUsesA" version="1">Am Controller setzt A die bereite Aktion ein</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">Seite [1] von [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">[1] übrig</content>

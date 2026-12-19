@@ -311,4 +311,23 @@ do
     check(back.landKey == spellKey and back.back == "close", "back on the bar, the cursor lands on the spell again")
     table.remove(classBar.SlotList)
 end
+-- The turn order in a fight: the hourglass on one of ours in a shared turn is in its row, and
+-- its ending changes the bar's mark; which one is selected is not (F1 to F4 said "not
+-- selected" on the row the cursor stood on).
+do
+    local fight = { inCombat = true, actor = { id = "tav", name = "Tav" }, resources = {}, acting = { "Tav" } }
+    local order = { { name = "Tav", selected = true, current = true, health = { hp = 20, max = 30 } },
+        { name = "Gale", ended = true, undo = true, health = { hp = 8, max = 8 } } }
+    _G.WorldUI = { combatHost = { state = function() return fight end, order = function() return order end } }
+    local inFight = assert(G.inspect(widget))
+    local rows = {}
+    for _, e in ipairs(inFight.entries) do if e.stop == "order" then rows[#rows + 1] = e end end
+    check(#rows == 2 and rows[1].label == "Tav, acting now, 20 of 30 health" and rows[1].selected == nil
+        and rows[2].label == "Gale, turn ended, can be taken back, 8 of 8 health",
+        "the turn order rows: " .. tostring(rows[1] and rows[1].label) .. " | " .. tostring(rows[2] and rows[2].label))
+    local before = inFight.mark(widget)
+    order[2].undo = false
+    check(inFight.mark(widget) ~= before, "an ending that can no longer be taken back changes the mark")
+    _G.WorldUI = nil
+end
 print("Graph combat: " .. checks .. " action bar layout and command checks passed")

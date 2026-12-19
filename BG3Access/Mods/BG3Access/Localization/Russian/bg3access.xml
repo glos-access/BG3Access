@@ -895,6 +895,8 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] может повысить уровень</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">с [1] до [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Запрошен конец хода</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">ход завершён</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">ход завершён, можно отменить</content>
   <content contentuid="BG3AccessCombatPadUsesA" version="1">На геймпаде готовое действие применяет кнопка A</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">страница [1] из [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">осталось [1]</content>

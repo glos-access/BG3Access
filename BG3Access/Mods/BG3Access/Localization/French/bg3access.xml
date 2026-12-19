@@ -805,6 +805,8 @@
   <content contentuid="BG3AccessJournalCategory" version="1">Catégorie</content>
   <content contentuid="BG3AccessJournalObjectiveDone" version="1">[1], [2]</content>
   <content contentuid="BG3AccessCombatActingNow" version="1">agit maintenant</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">tour terminé</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">tour terminé, peut être annulé</content>
   <content contentuid="BG3AccessCombatAction" version="1">action</content>
   <content contentuid="BG3AccessCombatActionCancelled" version="1">Action annulée</content>
   <content contentuid="BG3AccessCombatActionRefused" version="1">Le jeu a refusé l'action</content>

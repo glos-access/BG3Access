@@ -264,8 +264,12 @@ strony i każda linia dziennika walki są czytane same.
 
 Pytania, które możesz zadać:
 
-- R: stan Twojej postaci: zdrowie, akcja, akcja dodatkowa, reakcja, ruch.
-- Shift+R: kolejność tur (w walce).
+- R: stan Twojej postaci: zdrowie, akcja, akcja dodatkowa, reakcja, ruch. Gdy kilka Twoich
+  postaci dzieli turę, po niej wymieniane są pozostałe z tym, co każdej zostało, albo „tura
+  zakończona” („tura zakończona, można cofnąć”, dopóki gra jeszcze na to pozwala).
+- Shift+R: kolejność tur (w walce). Oznacza wybraną postać, tę, która teraz działa, oraz Twoją
+  postać, której tura jest zakończona, ale można to jeszcze cofnąć: wybierz tę postać i naciśnij
+  spację, klawisz samej gry.
 - U: kto jest w pobliżu, w grupach: ilu ich jest, czy drużyna trzyma się razem i gdzie stoi
   każda grupa (w walce i poza nią). Shift+U: to samo jako lista, po jednej linii.
 - L i Shift+L: dziennik walki, linia starsza albo nowsza.
@@ -302,14 +306,15 @@ Ruch i atak:
 - I na wrogu, gdy nic nie jest przygotowane: atak główną bronią.
 - I na obiekcie, który można zniszczyć, gdy nic nie jest przygotowane, w walce i poza nią:
   jeden atak na niego.
-- Spacja: koniec tury (klawisz samej gry).
+- Spacja: koniec tury (klawisz samej gry); na postaci, której tura jest zakończona, cofnięcie
+  zakończenia.
 
 Pytania o reakcję (na przykład „użyć Tarczy?”) otwierają się jako ekran: strzałkami wybierasz,
 Enterem potwierdzasz albo odmawiasz.
 
 ## Klawisze gry, których nadal używasz
 
-- Spacja: koniec tury w walce.
+- Spacja: koniec tury w walce albo cofnięcie zakończonej tury.
 - F1 do F4, [ i ]: zmiana członka drużyny. Mod mówi, kim teraz sterujesz.
 - Escape: menu gry.
 - Ctrl+M: mapa; z niej podróż do punktu orientacyjnego.

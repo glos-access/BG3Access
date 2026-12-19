@@ -288,7 +288,12 @@ d'eux-mêmes.
 Ce que vous pouvez demander :
 
 - R : l'état de votre personnage : points de vie, action, action bonus, réaction, mouvement.
-- Maj+R : ordre des tours (en combat).
+  Quand plusieurs de vos personnages partagent un tour, les autres suivent avec ce qu'il reste
+  à chacun, ou « tour terminé » (« tour terminé, peut être annulé » tant que le jeu le
+  propose encore).
+- Maj+R : ordre des tours (en combat). Il indique le personnage sélectionné, celui qui agit en
+  ce moment, et l'un des vôtres dont le tour est terminé tant que cela peut encore être annulé :
+  sélectionnez ce personnage et appuyez sur Espace, la touche du jeu.
 - U : qui est alentour, groupe par groupe : combien, si votre groupe est réuni, et où se trouve
   chaque groupe (en combat ou hors combat). Maj+U : la même chose sous forme de liste, une ligne
   par groupe.
@@ -328,14 +333,15 @@ Se déplacer et attaquer :
 - I sur un ennemi, sans rien de préparé : l'attaquer avec l'arme principale.
 - I sur un objet qui peut être cassé, sans rien de préparé, en combat ou hors combat :
   l'attaquer une fois.
-- Espace : finir le tour (la touche du jeu lui-même).
+- Espace : finir le tour (la touche du jeu lui-même) ; sur un personnage dont le tour est
+  terminé, annuler cette fin de tour.
 
 Les demandes de réaction (par exemple « utiliser Bouclier ? ») s'ouvrent comme un écran : les
 flèches pour choisir, Entrée pour confirmer ou refuser.
 
 ## Les touches du jeu qui servent toujours
 
-- Espace : finir le tour en combat.
+- Espace : finir le tour en combat, ou annuler une fin de tour.
 - F1 à F4, [ et ] : changer de membre du groupe. Le mod dit qui vous contrôlez maintenant.
 - Échap : le menu du jeu.
 - Ctrl+M : la carte ; c'est depuis elle que vous faites un voyage rapide vers un point de

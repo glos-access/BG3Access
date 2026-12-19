@@ -895,6 +895,8 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] może awansować</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">z [1] do [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Zażądano końca tury</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">tura zakończona</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">tura zakończona, można cofnąć</content>
   <content contentuid="BG3AccessCombatPadUsesA" version="1">Na padzie przygotowanej akcji używa się przyciskiem A</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">strona [1] z [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">zostało [1]</content>

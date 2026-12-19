@@ -516,6 +516,7 @@ function M.new(ui)
                 parts[#parts + 1] = tostring(#order)
                 for _, who in ipairs(order) do
                     parts[#parts + 1] = tostring(who.name) .. ":" .. tostring(who.health and who.health.hp) .. ":" .. tostring(who.current)
+                        .. ":" .. tostring(who.ended) .. ":" .. tostring(who.undo)
                 end
             end
         end
@@ -886,6 +887,14 @@ function M.new(ui)
                 local bits = { who.name }
                 if who.enemy then bits[#bits + 1] = T("CombatEnemy", "enemy") end
                 if who.current then bits[#bits + 1] = T("CombatActingNow", "acting now") end
+                -- The hourglass on one of ours in a shared turn, in a11y-combat's words (endedText;
+                -- this file repeats "acting now" and the health the same way). The row is the
+                -- portrait's state, so a turn ended under the cursor reads the row again. Which
+                -- one is selected is left to Shift+R and the bar's Character part: as the row's
+                -- `selected`, F1 to F4 said "not selected" on the row the cursor stood on.
+                if who.ended then
+                    bits[#bits + 1] = who.undo and T("CombatTurnEndedUndo", "turn ended, can be taken back") or T("CombatTurnEnded", "turn ended")
+                end
                 if who.health and who.health.hp then
                     bits[#bits + 1] = who.health.hp <= 0 and T("CombatDown", "down")
                         or F("CombatHealth", "%s of %s health", who.health.hp, who.health.max)

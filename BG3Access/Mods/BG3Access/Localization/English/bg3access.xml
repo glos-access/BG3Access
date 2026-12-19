@@ -895,6 +895,8 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] can level up</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">from [1] to [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">End turn requested</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">turn ended</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">turn ended, can be taken back</content>
   <content contentuid="BG3AccessCombatPadUsesA" version="1">On the pad, A uses the readied action</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">page [1] of [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">[1] left</content>

@@ -326,6 +326,72 @@ do
     w.tick(7)
     check(#w.spoken == said + 1 and not traced[#traced]:find("walk-first 8s", 1, true),
         "and is not followed further")
+    -- Enter at the cursor holds to the same rule, once the game's preview is for that point
+    -- (2026-12-13: the Jump to a landing behind a wall, "Jump at the cursor" said four times).
+    do
+        local j, jtraced, zoneAsked = nil, {}, nil
+        j = fixture({ trace = function(line) jtraced[#jtraced + 1] = line end,
+            pointPreviewMatches = function(_, _, zone) zoneAsked = zone; return j.pointMatch, "previews another point" end,
+            firingSpot = function() return j.spot end })
+        j.tick(1)
+        j.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; j.tick()
+        j.position = { 0, 0, 0 }
+        j.pointMatch = true
+        j.preview = { canExecute = false, info = { "Must have advantage on the target." } }
+        j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
+        check(#j.used == 0 and j.last() == "Must have advantage on the target.",
+            "Enter on a point the game refuses says why and does not click: " .. j.last())
+        j.preview = { canExecute = false, info = { "Path is interrupted!" } }
+        j.combat.action("interactCursor", { cursor = { 3, 0, 1 } })
+        check(#j.used == 1 and j.last() == "Jump at the cursor", "a refusal the game's click walks past is clicked: " .. j.last())
+        j.tick(1.1)
+        check(j.last() == "Path is interrupted!", "and when nothing came of it, the game's reason is said: " .. j.last())
+        local said = #j.spoken
+        j.pointMatch = false
+        j.preview = { canExecute = false, info = { "Not enough space", "Path is interrupted!" } }
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        check(#j.used == 2 and #j.spoken == said + 1 and j.last() == "Jump at the cursor",
+            "a preview not known to be for this point does not stop the click: " .. j.last())
+        j.tick(1.1)
+        check(j.last() == "Not enough space, Path is interrupted!",
+            "but when nothing came of it, the game's reason is said (2026-12-13, the Jump in place): " .. j.last())
+        j.preview = { canExecute = true, info = {} }
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        j.tick(1.1)
+        check(j.last() == "Nothing happened", "with no reason given, that nothing happened: " .. j.last())
+        said = #j.spoken
+        j.combat.action("interactCursor", { cursor = { 5, 0, 1 } })
+        j.position = { 4, 0, 1 }
+        j.tick(1.1)
+        check(#j.spoken == said + 1 and j.last() == "Jump at the cursor", "a click that moved the character says nothing more")
+        j.position = { 0, 0, 0 }
+        check(zoneAsked == true, "a cone pulled in toward the caster counts as this point's, as for I")
+        local why
+        for _, line in ipairs(jtraced) do if line:find("cursor preview not for", 1, true) then why = why or line end end
+        check(why and why:find("cursor preview not for 5.0/0.0/1.0: previews another point", 1, true),
+            "why a preview did not count is traced: " .. tostring(why))
+        -- A new press ends the watch on the click before: its refusal is not followed by that
+        -- click's "Nothing happened" (review, 2026-12-18).
+        j.pointMatch = false; j.preview = { canExecute = true, info = {} }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        j.pointMatch = true; j.preview = { canExecute = false, info = { "Not enough space" } }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        said = #j.spoken
+        j.tick(1.1)
+        check(#j.spoken == said and j.last() == "Not enough space", "the refusal is the last word: " .. j.last())
+        -- With no input controller nothing is checked or followed, as before.
+        j.pointMatch = nil; j.preview = { canExecute = false, info = { "Not enough space" } }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        said = #j.spoken
+        j.tick(1.1)
+        check(j.last() == "Jump at the cursor" and #j.spoken == said, "no controller: the click goes unfollowed")
+        -- Accepted, but its firing spot a walk away: followed, and nothing coming of it is said.
+        j.pointMatch = true; j.preview = { canExecute = true, info = {} }; j.spot = { 5, 0, 0 }
+        j.combat.action("interactCursor", { cursor = { 6, 0, 1 } })
+        j.tick(1.1)
+        check(j.last() == "Nothing happened", "a click whose firing spot was a walk away and that did nothing: " .. j.last())
+        j.spot = nil
+    end
     -- A new click ends the watch on the one before.
     w.combat.padConfirm()
     w.preview = { canExecute = true, hit = 85, info = {} }
@@ -1822,6 +1888,85 @@ do
         and r.last() == "Scroll of Revivify at the cursor", "Enter uses it there: " .. r.last())
     r.armed = nil; tg = nil; r.clock = r.clock + 2; r.tick()
     check(not r.combat.aimsAtGround(), "the step ends with the action")
+end
+
+-- A shared turn as the portraits show it (2026-12-18): the selected one, who acts now, and the
+-- hourglass on one that has ended while its ending can still be taken back. R names the others
+-- who can act with what each has left, after the selected character.
+do
+    local function vm(props) return { GetProperty = function(_, key) return props[key] end } end
+    local function widget(name, context, data)
+        return { Type = "ls::UIWidget", GetProperty = function(_, key)
+            return ({ Name = name, ContextName = context, DataContext = data })[key] end }
+    end
+    local fight = { CombatState = { Participants = {} } }
+    local entities = {}
+    local function fighter(id)
+        local e = { Uuid = { EntityUuid = id }, TurnBased = { CombatTeam = "1", IsActiveCombatTurn = id ~= "imp" }, PartyMember = id ~= "imp" and {} or nil,
+            Health = { Hp = 10, MaxHp = 10 }, CombatParticipant = { CombatHandle = fight, Flags = "CanFight", InitiativeRoll = 10 } }
+        entities[id] = e; fight.CombatState.Participants[#fight.CombatState.Participants + 1] = e
+        return e
+    end
+    fighter("tav"); fighter("gale"); fighter("wyll"); fighter("karlach"); fighter("imp")
+    local function inTurn(id, current, ended, canAct)
+        return vm({ EntityUUID = id, Name = id, IsCurrentTurn = current, CanAct = canAct, PlayerCharacterProperties = vm({ EndTurnRequested = ended }) })
+    end
+    local uiData = { CurrentPartyCharactersInTurn = { inTurn("tav", true, false, true), inTurn("gale", false, true, true), inTurn("wyll", false, true, false),
+        inTurn("karlach", false, true, nil) } }
+    local function pick(id, current, ended)
+        return vm({ EntityUUID = id, Name = id, IsCurrentTurn = current, StatusEffects = {},
+            PlayerCharacterProperties = vm({ EndTurnRequested = ended }) })
+    end
+    local playerProps = { SelectedCharacter = pick("tav", true, false), UIData = vm(uiData) }
+    local player = vm(playerProps)
+    local children = { widget("HotBar", "HotBar", vm({ CurrentPlayer = player })) }
+    local root = { Type = "Canvas", VisualChildrenCount = #children, VisualChild = function(_, i) return children[i] end }
+    local saved = { Ext = _G.Ext, Nav = _G.Nav }
+    _G.Ext = { UI = { GetRoot = function() return root end }, Entity = { Get = function(uuid) return entities[uuid] end },
+        StaticData = { GetAll = function() return {} end } }
+    _G.Nav = { nameOf = function(e) return e.Uuid.EntityUuid end }
+    local h = module("a11y-combat-host").new()
+    local state, order, shared = h.state(), h.order(), h.turnShared()
+    -- The selected one under its hourglass: the state says so.
+    playerProps.SelectedCharacter = pick("gale", false, true)
+    local galeState = h.state()
+    playerProps.SelectedCharacter = pick("tav", true, false)
+    _G.Ext, _G.Nav = saved.Ext, saved.Nav
+    check(#shared == 4 and shared[2].resources and table.concat(state.acting, ",") == "tav" and not state.actor.ended,
+        "the turn's party list is kept whole with what each has left for R, and only those still acting are named in the turn")
+    check(galeState.actor.ended and galeState.actor.undo, "a selected one that has ended carries the hourglass and its take-back")
+    local by = {}
+    for _, who in ipairs(order) do by[who.name] = who end
+    check(by.tav.selected and by.tav.current and not by.tav.ended, "the selected one is marked, and acts now")
+    check(not by.gale.selected and not by.gale.current and by.gale.ended and by.gale.undo,
+        "one that has ended is not acting now, though its turn flag stays set, and its ending can be taken back")
+    check(by.wyll.ended and not by.wyll.undo, "one that cannot act has no ending to take back")
+    check(by.karlach.ended and not by.karlach.undo, "an unread CanAct offers nothing to take back")
+    check(not by.imp.current and not by.imp.ended and not by.imp.selected, "an enemy carries none of it")
+
+    local g, shared
+    g = fixture({ turnShared = function() return shared end })
+    g.state.inCombat = true; g.state.acting = { "Tav", "Lae'zel" }; g.state.myTurn = true
+    g.state.actor = { id = "tav", name = "Tav", health = { hp = 20, max = 30 } }
+    shared = {
+        { id = "tav", name = "Tav", current = true, resources = g.state.resources },
+        { id = "lz", name = "Lae'zel", current = true, resources = { bonus = 1, movement = 4 } },
+        { id = "gale", name = "Gale", ended = true, undo = true, resources = {} } }
+    g.order = { { name = "Tav", selected = true, current = true }, { name = "Gale", ended = true, undo = true }, { name = "Imp", enemy = true } }
+    g.tick(); g.tick()
+    g.combat.action("combatStatus")
+    check(g.last() == "Tav, 20 of 30 health, action, bonus action, reaction, 9 m movement. Lae'zel: bonus action, 4 m movement. Gale: turn ended, can be taken back",
+        "R says the selected character first, then the others in the turn: " .. g.last())
+    -- One down in the turn only rolls its death saves.
+    shared[2].health = { hp = 0, max = 20 }
+    g.combat.action("combatStatus")
+    check(g.last():find("Lae'zel: down", 1, true) and not g.last():find("Lae'zel: bonus", 1, true),
+        "R says a downed member as down, not with its resources: " .. g.last())
+    shared[2].health = nil
+    g.combat.action("combatOrder")
+    check(g.last() == "Tav selected acting now; Gale turn ended, can be taken back; Imp enemy", "the order names the marks: " .. g.last())
+    g.state.actor = { id = "gale", name = "Gale", ended = true, undo = true }; g.tick(1); g.tick(1)
+    check(g.last() == "Gale, turn ended, can be taken back", "one picked under its hourglass is said so: " .. g.last())
 end
 
 print("Combat: " .. checks .. " announcement, aiming, movement, answer and binding checks passed")
