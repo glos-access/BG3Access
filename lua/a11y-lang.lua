@@ -430,7 +430,7 @@ M.LAYOUTS = {
             PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")",
             BACKSLASH = "*" },
         printed = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", [";"] = "M", [","] = ";",
-            ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$" },
+            ["."] = ":", ["/"] = "!", ["'"] = "ù", ["["] = "^", ["]"] = "$", ["-"] = ")", ["\\"] = "*" },
     },
     qwertz = {
         names = { Y = "Z", Z = "Y", SEMICOLON = "Ö", APOSTROPHE = "Ä", LEFTBRACKET = "Ü", MINUS = "ß",
@@ -438,18 +438,39 @@ M.LAYOUTS = {
         printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü" },
     },
 }
--- The layout setting (Ctrl+Shift+M, navigation); "auto" takes the usual one for the language.
-M.layout = "auto"
+-- The layout setting (Ctrl+Shift+M, navigation); "auto" goes by the game's language: AZERTY in
+-- French, QWERTZ in German. Kept across a hot reload of this module, which runs while the old
+-- one is still the global Lang.
+M.layout = _G.Lang and _G.Lang.layout or "auto"
 function M.keyboardLayout()
     if M.LAYOUTS[M.layout] or M.layout == "qwerty" then return M.layout end
     if M.lang == "fr" then return "azerty" elseif M.lang == "de" then return "qwertz" end
     return "qwerty"
 end
+-- Whether a key label the game writes is said as printed. The game names keys by their QWERTY
+-- place (heard in French, 2026-12-16: jump is Ctrl+W on AZERTY); in German that is not yet
+-- confirmed, so on "auto" there only the mod's own keys are said as printed.
+local function gameLabelsPrinted()
+    return not (M.layout == "auto" and M.lang == "de")
+end
 
 -- One of the mod's key names (a11y-world-keys: "Z", "SEMICOLON") as printed on the keyboard.
+-- A printed sign is said as a word: a lone "," or ")" may not be said at all, depending on the
+-- screen reader's punctuation level (review of glos-access#1, 2026-12-21).
+M.SIGN_WORDS = {
+    [","] = { "KeySignComma", "comma" }, [";"] = { "KeySignSemicolon", "semicolon" },
+    [":"] = { "KeySignColon", "colon" }, ["!"] = { "KeySignExclamation", "exclamation mark" },
+    ["^"] = { "KeySignCaret", "caret" }, ["$"] = { "KeySignDollar", "dollar" },
+    [")"] = { "KeySignRightParen", "right parenthesis" }, ["*"] = { "KeySignAsterisk", "asterisk" },
+}
+local function signWord(sign)
+    local word = sign and M.SIGN_WORDS[sign]
+    return word and M.t(word[1], word[2]) or sign
+end
+
 function M.keyName(name)
     local layout = M.LAYOUTS[M.keyboardLayout()]
-    return layout and layout.names[name] or name
+    return layout and layout.names[name] and signWord(layout.names[name]) or name
 end
 
 -- A key to name in a sentence: as printed where the layout prints another sign there, else the
@@ -463,9 +484,15 @@ end
 -- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it.
 function M.keyLabel(label)
     local layout = M.LAYOUTS[M.keyboardLayout()]
-    if type(label) ~= "string" or not layout then return label end
+    if type(label) ~= "string" or not layout or not gameLabelsPrinted() then return label end
+    -- A keypad key ("Num -") is the same on every layout.
+    local previous
     return (label:gsub("[^%s%+]+", function(part)
-        return #part == 1 and layout.printed[part:upper()] or part
+        local out = part
+        local printed = #part == 1 and layout.printed[part:upper()]
+        if printed and not (previous and previous:lower():find("^num")) then out = signWord(printed) end
+        previous = part
+        return out
     end))
 end
 

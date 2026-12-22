@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> - </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, [1] m left</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] million</content>
   <content contentuid="BG3AccessTextBox" version="1">text box</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">The choices are not finished</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">The controller interface is not on. Plug in a controller and press a button on it; the input mode can stay on Auto</content>
@@ -885,11 +884,6 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">bursts, [1] m</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">empty</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Variants</content>
-  <content contentuid="BG3AccessCombatEndTurn" version="1">End turn</content>
-  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Cancel end turn</content>
-  <content contentuid="BG3AccessCombatFlee" version="1">Flee</content>
-  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Turn-based mode</content>
-  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Leave turn-based mode</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">End turn cancelled</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Experience: [1] each for [2] party members</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] can level up</content>
@@ -964,7 +958,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">route through a shut door, [1], [2] to it</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">route through a locked door, [1], [2] to it</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Moving to the shut door on the way, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">At the shut door; M selects it, I acts on it</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">At the shut door; [1] selects it, I acts on it</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Go through passages on the way</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">through [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">through a passage</content>
@@ -982,11 +976,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">, only a small character fits through</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">, only a tiny creature fits through</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">The way needs a jump of [1]; walking to the edge, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">At the edge; the landing is under the cursor, [1] ahead. Ctrl+Z readies the jump, Enter jumps</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">At the edge; the landing is under the cursor, [1] ahead. Ctrl+[2] readies the jump, Enter jumps</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Jump across gaps on the way</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Jumping across, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">The jump is not made: [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">The jump was not made; the landing is under the cursor. Ctrl+Z readies the jump, Enter jumps</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">The jump was not made; the landing is under the cursor. Ctrl+[1] readies the jump, Enter jumps</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] ladder</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] ladders</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] ladders</content>
@@ -1063,7 +1057,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">passage toward the target</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">target in another area</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">target in [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Open the map with Ctrl+M and travel to this waypoint</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Open the map with Ctrl+[1] and travel to this waypoint</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Fight; when it is quiet, a target will appear</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">No target on the map</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">unexplored place</content>
@@ -1285,4 +1279,12 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Planned spot: the readied illusion spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planned spot: the readied necromancy spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planned spot: the readied transmutation spell reaches an enemy</content>
+  <content contentuid="BG3AccessKeySignComma" version="1">comma</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">semicolon</content>
+  <content contentuid="BG3AccessKeySignColon" version="1">colon</content>
+  <content contentuid="BG3AccessKeySignExclamation" version="1">exclamation mark</content>
+  <content contentuid="BG3AccessKeySignCaret" version="1">caret</content>
+  <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
+  <content contentuid="BG3AccessKeySignRightParen" version="1">right parenthesis</content>
+  <content contentuid="BG3AccessKeySignAsterisk" version="1">asterisk</content>
 </contentList>

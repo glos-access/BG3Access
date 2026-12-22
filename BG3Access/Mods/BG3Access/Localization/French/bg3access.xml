@@ -536,7 +536,6 @@
   <content contentuid="BG3AccessText" version="1"> - </content>
   <content contentuid="BG3AccessText0fM" version="1">[1] mètres</content>
   <content contentuid="BG3AccessText0fMLeft" version="1">, encore [1] mètres</content>
-  <content contentuid="BG3AccessText1fMillion" version="1">[1] million</content>
   <content contentuid="BG3AccessTextBox" version="1">zone de texte</content>
   <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Les choix ne sont pas terminés</content>
   <content contentuid="BG3AccessControllerInterfaceRequired" version="1">L'interface manette n'est pas active. Branchez une manette et appuyez sur l'un de ses boutons ; le mode de saisie peut rester sur Auto</content>
@@ -625,6 +624,7 @@
   <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Examiner la cible sous le curseur</content>
   <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Examiner la cible sélectionnée</content>
   <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Interagir au curseur</content>
+  <content contentuid="BG3AccessWorldBindingcastNow" version="1">Lancer avec les cibles choisies</content>
   <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Interagir avec la cible sélectionnée</content>
   <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Menu du jeu pour la cible sélectionnée</content>
   <content contentuid="BG3AccessWorldBindingleft" version="1">Déplacer le curseur à gauche</content>
@@ -814,6 +814,15 @@
   <content contentuid="BG3AccessCombatActions" version="1">[1] actions</content>
   <content contentuid="BG3AccessCombatAdvantageFrom" version="1">avantage : [1]</content>
   <content contentuid="BG3AccessCombatAiming" version="1">Visée : [1]</content>
+  <content contentuid="BG3AccessCombatAimingTargets" version="1">Visée : [1], cibles : [2]</content>
+  <content contentuid="BG3AccessCombatAimingPool" version="1">Visée : [1], cibles : jusqu'à [2], points de vie : [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosen" version="1">[1], cible [2] sur [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosenPool" version="1">[1], cible [2] sur [3], points de vie restants : [4]</content>
+  <content contentuid="BG3AccessCombatTargetsChosen" version="1">cibles choisies : [1] sur [2]</content>
+  <content contentuid="BG3AccessCombatPoolLeft" version="1">points de vie restants : [1]</content>
+  <content contentuid="BG3AccessCombatCastNow" version="1">Lancement : [1], cibles : [2]</content>
+  <content contentuid="BG3AccessCombatNoTargetsChosen" version="1">Aucune cible choisie pour l'instant</content>
+  <content contentuid="BG3AccessCombatOneTarget" version="1">[1] ne vise qu'une seule cible</content>
   <content contentuid="BG3AccessCombatAtLevel" version="1">au niveau [1]</content>
   <content contentuid="BG3AccessCombatBegins" version="1">Combat</content>
   <content contentuid="BG3AccessCombatBonusAction" version="1">action bonus</content>
@@ -875,11 +884,6 @@
   <content contentuid="BG3AccessCombatAreaBurst" version="1">explosion, [1] m</content>
   <content contentuid="BG3AccessCombatEmptySlot" version="1">vide</content>
   <content contentuid="BG3AccessCombatVariants" version="1">Variantes</content>
-  <content contentuid="BG3AccessCombatEndTurn" version="1">Fin du tour</content>
-  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Annuler la fin du tour</content>
-  <content contentuid="BG3AccessCombatFlee" version="1">Fuir</content>
-  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Mode tour par tour</content>
-  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Quitter le mode tour par tour</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Fin du tour annulée</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Expérience : [1] chacun pour [2] membres du groupe</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] peut monter de niveau</content>
@@ -954,7 +958,7 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">itinéraire par une porte fermée, [1], à [2]</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">itinéraire par une porte verrouillée, [1], à [2]</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">En route vers la porte fermée sur le chemin, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">Devant la porte fermée ; M la sélectionne, I agit dessus</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">Devant la porte fermée ; [1] la sélectionne, I agit dessus</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Emprunter les passages en chemin</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">par [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">par un passage</content>
@@ -972,11 +976,11 @@
   <content contentuid="BG3AccessPassageFitsSmall" version="1">, seul un petit personnage peut y passer</content>
   <content contentuid="BG3AccessPassageFitsTiny" version="1">, seule une minuscule créature peut y passer</content>
   <content contentuid="BG3AccessJumpOnWay" version="1">Le chemin demande un saut de [1] ; en route vers le bord, [2]</content>
-  <content contentuid="BG3AccessJumpAtEdge" version="1">Au bord ; le point d'atterrissage est sous le curseur, à [1] devant. Ctrl+Z prépare le saut, Entrée saute</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">Au bord ; le point d'atterrissage est sous le curseur, à [1] devant. Ctrl+[2] prépare le saut, Entrée saute</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Sauter par-dessus les vides en chemin</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Saut en cours, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Le saut n'est pas effectué : [1]. [2]</content>
-  <content contentuid="BG3AccessJumpNotMade" version="1">Le saut n'a pas eu lieu ; le point d'atterrissage est sous le curseur. Ctrl+Z prépare le saut, Entrée saute</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">Le saut n'a pas eu lieu ; le point d'atterrissage est sous le curseur. Ctrl+[1] prépare le saut, Entrée saute</content>
   <content contentuid="BG3AccessCountLadderOne" version="1">[1] échelle</content>
   <content contentuid="BG3AccessCountLadderFew" version="1">[1] échelles</content>
   <content contentuid="BG3AccessCountLadderMany" version="1">[1] échelles</content>
@@ -1053,7 +1057,7 @@
   <content contentuid="BG3AccessQuestTowardTarget" version="1">passage vers la cible</content>
   <content contentuid="BG3AccessQuestOtherArea" version="1">cible dans une autre zone</content>
   <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">cible dans la zone [1]</content>
-  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Ouvrez la carte avec Ctrl+M et voyagez jusqu'à ce point de passage</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Ouvrez la carte avec Ctrl+[1] et voyagez jusqu'à ce point de passage</content>
   <content contentuid="BG3AccessQuestFightFirst" version="1">Combattez ; quand le calme reviendra, une cible apparaîtra</content>
   <content contentuid="BG3AccessQuestNoMapTarget" version="1">Aucune cible sur la carte</content>
   <content contentuid="BG3AccessQuestExploreHere" version="1">lieu inexploré</content>
@@ -1275,4 +1279,12 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Position prévue : le sort d'illusion choisi atteint un ennemi</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Position prévue : le sort de nécromancie choisi atteint un ennemi</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Position prévue : le sort de transmutation choisi atteint un ennemi</content>
+  <content contentuid="BG3AccessKeySignComma" version="1">virgule</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">point-virgule</content>
+  <content contentuid="BG3AccessKeySignColon" version="1">deux-points</content>
+  <content contentuid="BG3AccessKeySignExclamation" version="1">point d'exclamation</content>
+  <content contentuid="BG3AccessKeySignCaret" version="1">accent circonflexe</content>
+  <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
+  <content contentuid="BG3AccessKeySignRightParen" version="1">parenthèse fermante</content>
+  <content contentuid="BG3AccessKeySignAsterisk" version="1">astérisque</content>
 </contentList>

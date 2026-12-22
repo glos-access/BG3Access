@@ -110,7 +110,7 @@ end
 check(language.keyboardLayout() == "azerty", "French keys default to AZERTY")
 check(language.keyLabel("CTRL + Z") == "CTRL + W" and language.keyLabel("Shift+;") == "Shift+M"
     and language.keyLabel("CTRL + C") == "CTRL + C", "a game key label as printed on AZERTY: " .. language.keyLabel("CTRL + Z"))
-check(language.keyName("SEMICOLON") == "M" and language.keyName("M") == "," and language.keyName("B") == "B",
+check(language.keyName("SEMICOLON") == "M" and language.keyName("M") == language.t("KeySignComma", "comma") and language.keyName("B") == "B",
     "the mod's own key names as printed on AZERTY")
 language.layout = "qwerty"
 check(language.keyLabel("CTRL + Z") == "CTRL + Z" and language.keyName("SEMICOLON") == "SEMICOLON", "the QWERTY setting keeps the game's names")
@@ -125,11 +125,28 @@ check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == "#" and lang
 check(language.keyWord("EQUALS", "NumberKeyEquals", "Equals") ~= "´" and language.keyLabel("Num -") == "Num -"
     and language.keyLabel("=") == "=", "QWERTZ leaves Equals to its word and keypad labels alone")
 language.layout = "azerty"
-check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == "*", "AZERTY names the key left of Enter *")
+check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == language.t("KeySignAsterisk", "asterisk"),
+    "AZERTY names the key left of Enter by the asterisk's word")
 language.layout = "qwerty"
 local word = language.keyWord("BACKSLASH", "KeyBackslash", "Backslash")
 check(word ~= "BACKSLASH" and word ~= "#" and word ~= "*", "QWERTY says the key left of Enter by the language's word: " .. tostring(word))
+language.layout = "azerty"
+-- A printed sign is a word (review of glos-access#1): a lone "," may not be said at all.
+check(language.keyName("M") == language.t("KeySignComma", "comma")
+    and language.keyLabel("Shift+-") == "Shift+" .. language.t("KeySignRightParen", "right parenthesis")
+    and language.keyLabel("\\") == language.t("KeySignAsterisk", "asterisk") and language.keyName("APOSTROPHE") == "ù",
+    "AZERTY names its signs by their words and its letters as printed")
+check(language.keyLabel("Num -") == "Num -", "a keypad key is left as the game wrote it")
+-- A hot reload of a11y-lang keeps the player's layout: the old module is still the global Lang.
+local reloaded = assert(loadfile(root .. "/lua/a11y-lang.lua"))()
+check(reloaded.layout == "azerty", "a reload keeps the layout setting: " .. tostring(reloaded.layout))
 language.layout = "auto"
+language.lang = "de"
+-- German (review of glos-access#1): the mod's own keys as printed on QWERTZ, the game's labels
+-- left as written until a German player confirms how the game names them.
+check(language.keyboardLayout() == "qwertz" and language.keyName("Y") == "Z" and language.keyLabel("CTRL + Z") == "CTRL + Z",
+    "German names the mod's keys as printed on QWERTZ and leaves the game's labels alone")
+language.lang = "fr"
 -- All executable source files are parsed using the same Lua dialect as SE.
 local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))
 local parsed = 0
