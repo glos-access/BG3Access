@@ -4,7 +4,7 @@
 local M={}
 local defaults={speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
     volume=0.6,walls="continuous",sonar="continuous",slope=true,wallSlide=false,
-    primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
+    primary="continuous",units="metres",padChords=true,padLayout="dpad",padPlayStation=false,hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
     rememberSeen=true,marks=true,usePassages=true,autoJump=true,bindings={},radarSounds={},northUp=true,sayLit=false,sayCreatureRace=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
 -- The quest helper, from what a sighted player sees to being led: see h.questHelp in
 -- a11y-world-host. "hints" is where the old "Story item hints" (on) stood. The ids are kept
@@ -1289,6 +1289,7 @@ function M.new(host,keys,audio,combat,field)
         {key="sayCreatureRace",label="Speak species with names",boolean=true},
         {key="padChords",label="Pad chords",boolean=true},
         {key="padLayout",label="Pad layout",values={"dpad","chords"}},
+        {key="padPlayStation",label="PlayStation button names",boolean=true},
         {key="hideLooted",label="Hide searched empty containers and bodies",boolean=true},
         {key="hideFurnishings",label="Furniture and tableware only in their own subcategory",boolean=true},
         {key="questHelp",label="Quest helper",values=QUEST_HELP},
@@ -1572,7 +1573,7 @@ function M.new(host,keys,audio,combat,field)
     local function actionName(id) local b=bindingNamed(id); return b and T("WorldBinding" .. id, b.label) or id end
     local function padName(button)
         local name=keys.padNames[button]
-        return name and (name[1] and T(name[1],name[2]) or name[2]) or tostring(button)
+        return name and keys.padLabel(name[1],name[2],T,n.config.padPlayStation) or tostring(button)
     end
     local function padChordName(chord)
         local button,modifier=keys.padParts(chord)
@@ -1620,9 +1621,9 @@ function M.new(host,keys,audio,combat,field)
     local function sayPadKeys()
         local fight=n.actor and n.actor.combat
         -- In a fight the game's stick moves its cursor and A walks there (combat on the pad).
-        local lines={fight and T("KeysPadStickFight", "Left stick, the game's cursor, A goes or acts there")
-            or T("KeysPadStick", "Left stick, walk"), T("KeysPadA", "A, the game's interact on what it selects"),
-            T("KeysPadX", "X, the game's menu for it")}
+        local lines={fight and F("KeysPadStickFight", "Left stick, the game's cursor, %s goes or acts there",padName("A"))
+            or T("KeysPadStick", "Left stick, walk"), F("KeysPadA", "%s, the game's interact on what it selects",padName("A")),
+            F("KeysPadX", "%s, the game's menu for it",padName("X"))}
         -- The guide only where the pad has it (padEntries leaves it out with the helper off).
         local ids=helpIds(fight); ids[#ids+1]="guide"
         for _,id in ipairs(ids) do

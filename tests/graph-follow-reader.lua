@@ -109,6 +109,43 @@ press(BOTH); tick()
 check(last() == "Accept, A. Back, B, unavailable. View button, tooltip reader. View button + Y, the game's own View button",
     "both triggers say the prompts, then the layer's own buttons: " .. tostring(last()))
 
+-- Exercise the real native templates. A fallback-only fixture cannot detect
+-- View + View in place of View + Y when the XML swaps [2] and [3].
+do
+    local fixture = assert(loadfile(root .. "/tests/localization-fixture.lua"))()
+    local oldExt, oldLang, oldWorld, oldFormat = Ext, Lang, WorldUI, host.format
+    Ext = {}
+    WorldUI = { nav = { config = { padPlayStation = true } } }
+    for _, locale in ipairs({"English","Russian","German","Polish","French","Spanish","BrazilianPortuguese"}) do
+        local lang, messages = fixture.install(root, locale)
+        host.format = lang.f
+        host.padLabel = function(key, fallback) return P.padLabel(key, fallback, lang.t, true) end
+        press(BOTH); tick()
+        local view, top = messages.BG3AccessPadPSCreate, messages.BG3AccessPadPSTriangle
+        local _, finish = last():find(view .. " + " .. top, 1, true)
+        check(finish and last():find(view, finish + 1, true), locale .. " spoken Back chord: " .. last())
+        if locale == "Russian" then
+            check(view == "Кнопка создания" and messages.BG3AccessPadPSOptions == "Кнопка параметров",
+                "Russian names both buttons as buttons")
+        elseif locale == "German" or locale == "Polish" then
+            check(messages.BG3AccessPadCameraBack:sub(1,5) == ". [1]", locale .. " camera names the button first")
+        end
+        local cross = P.spokenButton("A", lang.t)
+        for _, key in ipairs({"ButtonA","CloseButtonA","YouAreThereActionButtonA","CombatPadUsesA",
+            "EverythingIsChosenYGoesOnToTheName","RollButtonY"}) do
+            local label = (key == "EverythingIsChosenYGoesOnToTheName" or key == "RollButtonY") and top or cross
+            check(lang.f(key,"%s",label):find(label,1,true), locale .. " localized " .. key)
+        end
+        local camera = lang.f("PadCameraBack","%s %s",P.spokenButton("LEFTSTICK",lang.t),P.spokenButton("LEFTTRIGGER",lang.t))
+        check(has(camera,"L3") and has(camera,"L2"),locale .. " camera labels")
+    end
+    Ext, Lang, WorldUI, host.format, host.padLabel = oldExt, oldLang, oldWorld, oldFormat, nil
+end
+
+current.padTutorial = "Use the left stick to walk. Finish, A"
+tick(); press(BOTH); tick()
+check(last() == current.padTutorial, "both triggers repeat the tutorial body with its input instructions")
+current.padTutorial = nil
 -- Back + Y gives the game its own Back.
 press(BACK_Y); tick()
 check(pad.taps and pad.taps[#pad.taps] == P.padButtons.BACK and n.status().tooltipDepth == 0,

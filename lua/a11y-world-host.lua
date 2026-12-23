@@ -276,7 +276,9 @@ function M.new()
         local function graphSpeaks() return _G.GraphUI and _G.GraphUI.speaks and _G.GraphUI.speaks() or false end
         function h.padPublish(context,chords) if graphSpeaks() then return false end return pad.SetPadContext(context,chords) end
         function h.padRelease() if not graphSpeaks() then pad.ResetPad() end end
-        function h.padPoll() return pad.PollPad() end
+        -- Followed screens (including a tutorial toast over the HUD) share
+        -- this queue with us. Leave their presses for the graph to consume.
+        function h.padPoll() if not graphSpeaks() then return pad.PollPad() end end
         function h.padEnabled(enabled) pad.SetPadEnabled(enabled) end
         function h.padTap(button) return pad.TapPad and pad.TapPad(button) or false end
     end

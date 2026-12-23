@@ -1554,6 +1554,13 @@ do
         h.key("F1",2)
         said=h.spoken[#h.spoken] or ""
         check(said:find("Open the action bar, TAB") and said:find("Who can reach the spot, Shift%+SEMICOLON"),"in a fight Ctrl+F1 adds the fight's keys: "..said)
+        local model, setting=h.nav.settings
+        for _,row in ipairs(model.rows("navigation")) do if row.key=="padPlayStation" then setting=row end end
+        check(setting and model.change(setting,1) and h.saved().padPlayStation,"PlayStation button names are saved")
+        h.button("TRIGGERS")
+        said=h.spoken[#h.spoken] or ""
+        check(said:find("Cross goes or acts there") and said:find("Turn order, Create %+ Square")
+            and said:find("Hold Circle for navigation"),"world help uses the new names immediately: "..said)
         check(planned==0,"asking for the keys plans no move")
     end
     -- Chords only.

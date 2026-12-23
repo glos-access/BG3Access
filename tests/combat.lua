@@ -1448,6 +1448,14 @@ do
     check(subscribed == 0, "on the pad the layer never installs its aim override over the game's own hover")
     local ok, reason = h.useOn(me)
     check(not ok and reason == "On the pad, A uses the readied action", "on the pad the layer's click is refused, saying why")
+    do
+        local oldKeys, oldUI = _G.WorldKeys, _G.WorldUI
+        _G.WorldKeys = module("a11y-world-keys")
+        _G.WorldUI = { nav = { config = { padPlayStation = true } } }
+        local used, line = h.useOn(me)
+        check(not used and line == "On the pad, Cross uses the readied action", "readied actions name the PlayStation button")
+        _G.WorldKeys, _G.WorldUI = oldKeys, oldUI
+    end
     keyboardMode = true
     h.aim(me); check(subscribed == 1, "the keyboard still installs its aim override, though the graph still counts the pad")
     postUpdate()

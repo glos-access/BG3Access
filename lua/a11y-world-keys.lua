@@ -190,6 +190,29 @@ M.padNames={A={nil,"A"},B={nil,"B"},X={nil,"X"},Y={nil,"Y"},BACK={"PadView","Vie
     DPAD_DOWN={"hce3dae4ega46cg4228ga2b5ge7e28707a870","D-pad Down"},
     DPAD_LEFT={"hb5eda3d1g2411g4e6cgbea8g05f956cf7cc4","D-pad Left"},
     DPAD_RIGHT={"h9e46d015g118bg4e9dgb762g5070150c2852","D-pad Right"}}
+-- Steam Input can present a DualSense as an Xbox controller. Change what we
+-- call the buttons, never the SDL numbers or the game's input events.
+local playStationNames={
+    A={"PadPSCross","Cross"}, B={"PadPSCircle","Circle"},
+    X={"PadPSSquare","Square"}, Y={"PadPSTriangle","Triangle"},
+    PadView={"PadPSCreate","Create"}, PadMenu={"PadPSOptions","Options"},
+    PadLeftStickPress={nil,"L3"}, PadRightStickPress={nil,"R3"},
+    PadLeftBumper={nil,"L1"}, PadRightBumper={nil,"R1"},
+    PadLeftTrigger={nil,"L2"}, PadRightTrigger={nil,"R2"},
+    PadBothTriggers={nil,"L2 + R2"},
+}
+function M.padLabel(key,fallback,translate,playStation)
+    local replacement=playStation and playStationNames[key or fallback]
+    if replacement then key,fallback=replacement[1],replacement[2] end
+    return key and translate(key,fallback) or fallback
+end
+-- Other readers have no world instance of their own. Fetch the option at
+-- speech time so a change in Navigation also reaches an already-open screen.
+function M.spokenButton(button,translate)
+    local nav = _G.WorldUI and _G.WorldUI.nav
+    local name = M.padNames[button]
+    return M.padLabel(name[1],name[2],translate,nav and nav.config and nav.config.padPlayStation)
+end
 -- A chord's button and modifier names (SDL), the modifier nil when bare.
 function M.padParts(chord)
     local button,modifier=chord%32,math.floor(chord/32)-1

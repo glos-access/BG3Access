@@ -1970,6 +1970,9 @@ M.PROMPT_BUTTON = {
     UIDelete = "Y", UIMessageBoxA = "A", UIMessageBoxB = "B",
 }
 local PROMPT_BUTTON = M.PROMPT_BUTTON
+local function spokenButton(button)
+    return _G.WorldKeys and _G.WorldKeys.spokenButton(button, T) or button
+end
 
 -- Confirmation boxes ----------------------------------------------------------------
 --
@@ -2405,7 +2408,7 @@ function M.savePrompts(widget)
             if text ~= nil and A.looksLikeText(text) and not seen[text] then
                 seen[text] = true
                 local button = PROMPT_BUTTON[str(p.BoundEvent)]
-                out[#out + 1] = button and (button .. " — " .. text) or text
+                out[#out + 1] = button and (spokenButton(button) .. " — " .. text) or text
             end
         end
     end
@@ -4223,7 +4226,8 @@ function M.ccBlockers(rec)
     end
 
     if done == true then
-        out[#out + 1] = T("EverythingIsChosenYGoesOnToTheName", "Everything is chosen. Y goes on to the name")
+        out[#out + 1] = F("EverythingIsChosenYGoesOnToTheName", "Everything is chosen. %s goes on to the name",
+            spokenButton("Y"))
     elseif #out == 0 then
         -- Incomplete, and `Validity` said nothing about why. Better than silence: the player
         -- still needs to know the button is not going to work.
@@ -4647,7 +4651,7 @@ function M.hintLines(node)
                 seen[cap] = true
                 local btn = HINT_BUTTON[ev]
                 out[#out + 1] = { event = ev, caption = cap,
-                                  said = btn and (btn .. " — " .. cap) or cap }
+                                  said = btn and (spokenButton(btn) .. " — " .. cap) or cap }
             end
             return
         end

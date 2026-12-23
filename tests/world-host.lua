@@ -1623,7 +1623,9 @@ padHost.padEnabled(false); padHost.padRelease(); check(padSwitch==false and padC
 padContext="graph/pad/x"; _G.GraphUI.speaks=function() return true end
 check(not padHost.padPublish("pad/y",{33}) and padContext=="graph/pad/x","while a graph screen speaks the world does not publish on the pad")
 padHost.padRelease(); check(padContext=="graph/pad/x","nor does it reset the graph's pad context")
-_G.GraphUI.speaks=nil; padContext=nil
+padQueue={{padContext,21}}
+check(not padHost.padPoll() and #padQueue==1,"the world leaves a tutorial's both-trigger press in the graph queue")
+_G.GraphUI.speaks=nil; padContext=nil; padQueue={}
 -- The plain HUD for the pad's bare buttons: the player from a HUD widget, no readied action, no radial.
 local function vm(t) return setmetatable(t,{__index={GetProperty=function(self,name) return rawget(self,name) end}}) end
 local minimap

@@ -334,8 +334,8 @@ The action bar:
 
 With an action readied (aiming):
 
-- Period and Comma: next enemy or ally, with the game's hit chance and damage.
-- O: full breakdown of the hit chance and damage.
+- Period and Comma: next enemy or ally, with the game's hit chance.
+- O: hit chance and its modifiers. For damage, read the action tooltip before choosing it.
 - I: use the action on the selected creature.
 - Enter: use the action at the exploration cursor; on a creature or an object that can be
   targeted under the cursor, on that.
@@ -387,15 +387,25 @@ Navigation:
 - Wall tones, Wall tone range, Slope tone, Slide along walls, Sonar, Sonar range, Navigation
   audio volume.
 - Keep the camera facing north (on by default).
-- Keyboard layout: automatic (AZERTY in French, QWERTZ in German, QWERTY otherwise), QWERTY,
-  AZERTY or QWERTZ. Keys are said as printed on your keyboard: the game names them by their QWERTY
-  place, so on AZERTY its Ctrl+Z (jump) is said, and pressed, as Ctrl+W.
+- Keyboard layout: automatic, QWERTY, AZERTY or QWERTZ. Automatic follows the game language.
+  It uses AZERTY for French, QWERTZ for German, Spanish or Latin American keys for the two
+  Spanish locales, ABNT2 for Brazilian Portuguese and US QWERTY otherwise. For example, the
+  route sound is on Ñ on Spanish keyboards and Ç on ABNT2. On AZERTY the game's Ctrl+Z
+  (jump) is said, and pressed, as Ctrl+W. Choose QWERTY to hear the US key names.
 - Pad chords and Pad layout (see [Controller](#controller)).
 - Restore navigation defaults (the keys stay as they are).
 
 Key bindings: every world key, one by one, then Restore default keys.
 
 ## Controller
+
+In Navigation, turn on **PlayStation button names** for spoken prompts such as Cross,
+Circle, L1 and R2. This changes speech only. The button called View or Create may be
+mapped to the touchpad in Steam Input. Both triggers together repeat the current tutorial.
+For the sound glossary in the world, hold B and press Start (Circle and Options),
+release both, then press Up once and A (Cross).
+
+[Controller quick start](controller.md) · [Guía en español para jugar con mando](mando.es.md)
 
 The mod follows the game's own controller interface: the game moves the cursor and presses
 the buttons, and the mod says where the cursor is on every screen, in the world and in a fight.
@@ -437,7 +447,7 @@ Hold Back for information (tap Back alone for the game's Back):
 
 - Back + A: where am I (Z).
 - Back + B: cursor position (K).
-- Back + Y: status (R); while aiming, the hit chance and damage (O).
+- Back + Y: status (R); while aiming, the hit chance and modifiers (O).
 - Back + X: turn order (Shift+R).
 - Back + Start: who is around (U).
 - Back + LB and Back + RB: combat log, older or newer line.
@@ -453,7 +463,7 @@ The d-pad, with the default "Pad layout", "scanner on d-pad":
 - B + d-pad left and right: previous or next subcategory.
 - B + d-pad up and down: the game's Jump and Sneak.
 - While aiming, d-pad left and right are the game's own target cycle; each target is read
-  with its hit chance and damage.
+  with its hit chance when available.
 
 With the "chords only" layout the d-pad stays the game's, and the scanner moves to B + d-pad. "Pad
 chords" in the settings turns all of the mod's pad buttons off.

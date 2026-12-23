@@ -167,6 +167,8 @@ if ($Pak) {
     }
 
     New-Item -ItemType Directory -Force (Split-Path $pakPath) | Out-Null
+    . (Join-Path $PSScriptRoot 'localization-files.ps1')
+    Copy-BG3AccessSpanishVariant -LocalizationRoot (Join-Path $modDir 'Localization')
     Pack-Module $modRoot  $pakPath
 
     # Non-fatal on purpose: the probe is a development aid, and losing it must not cost the

@@ -39,7 +39,7 @@
   <content contentuid="BG3AccessBonus" version="1">bonus </content>
   <content contentuid="BG3AccessBook41f9695f" version="1">Livre : </content>
   <content contentuid="BG3AccessBoots" version="1">bottes</content>
-  <content contentuid="BG3AccessButtonA" version="1"> - bouton A</content>
+  <content contentuid="BG3AccessButtonA" version="2"> - bouton [1]</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">La caméra est loin, [1] m</content>
   <content contentuid="BG3AccessCampaign" version="1">Campagne </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">peut ajouter jusqu'à </content>
@@ -64,7 +64,7 @@
   <content contentuid="BG3AccessChosen" version="1">, choisi</content>
   <content contentuid="BG3AccessChosen473e51a9" version="1">choisis </content>
   <content contentuid="BG3AccessClassSkills" version="1">Compétences de classe</content>
-  <content contentuid="BG3AccessCloseButtonA" version="1">. Fermer - bouton A</content>
+  <content contentuid="BG3AccessCloseButtonA" version="2">. Fermer - bouton [1]</content>
   <content contentuid="BG3AccessCloserBy0f" version="1">[1] m plus près</content>
   <content contentuid="BG3AccessCollapsed" version="1">réduit</content>
   <content contentuid="BG3AccessCombat" version="1">Combat. </content>
@@ -182,7 +182,7 @@
   <content contentuid="BG3AccessEveryChoiceIsMade" version="1">Tous les choix sont faits</content>
   <content contentuid="BG3AccessEveryChoiceIsMadeTheLevelUpCanBeFinished" version="1">Tous les choix sont faits. La montée de niveau peut être terminée</content>
   <content contentuid="BG3AccessEverything" version="1">Tout</content>
-  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="1">Tout est choisi. Y pour passer au nom</content>
+  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="2">Tout est choisi. [1] pour passer au nom</content>
   <content contentuid="BG3AccessEverythingStandingThatWayIsNoCloserToTheArea" version="1">Rien dans cette direction ne rapproche de la zone</content>
   <content contentuid="BG3AccessEverythinga0a44ed8" version="1">tout</content>
   <content contentuid="BG3AccessExits" version="1">sorties</content>
@@ -478,7 +478,7 @@
   <content contentuid="BG3AccessRightBumper" version="1">bouton RB</content>
   <content contentuid="BG3AccessRightStick" version="1">stick droit</content>
   <content contentuid="BG3AccessRightTrigger" version="1">gâchette droite</content>
-  <content contentuid="BG3AccessRollButtonY" version="1">lancer de dé - bouton Y</content>
+  <content contentuid="BG3AccessRollButtonY" version="2">lancer de dé - bouton [1]</content>
   <content contentuid="BG3AccessRolled" version="1">résultat </content>
   <content contentuid="BG3AccessRollsAgainst" version="1">basée sur </content>
   <content contentuid="BG3AccessRuneKey" version="1">clé runique</content>
@@ -741,7 +741,7 @@
   <content contentuid="BG3AccessMapAreaReached" version="1">Vous êtes à ce point. C'est une zone de la carte, il n'y a rien à activer ici</content>
   <content contentuid="BG3AccessYouAreHere" version="1">vous êtes ici</content>
   <content contentuid="BG3AccessYouAreThere" version="1">Vous y êtes</content>
-  <content contentuid="BG3AccessYouAreThereActionButtonA" version="1">Vous y êtes, action : bouton A</content>
+  <content contentuid="BG3AccessYouAreThereActionButtonA" version="2">Vous y êtes, action : bouton [1]</content>
   <content contentuid="BG3AccessYouc76ec14b" version="1">vous </content>
   <content contentuid="BG3AccessDialogue" version="1">Dialogue</content>
   <content contentuid="BG3AccessDialogueReplies" version="1">Réponses</content>
@@ -777,10 +777,17 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">Aucune sauvegarde</content>
   <content contentuid="BG3AccessPadHold" version="1">maintenir [1]</content>
   <content contentuid="BG3AccessTextField" version="1">champ de texte</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. Un clic du stick gauche ou la gâchette gauche ramène la vue</content>
+  <content contentuid="BG3AccessPadCameraBack" version="2">. Pour ramener la vue, [1] ou [2]</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Clic du stick gauche</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Clic du stick droit</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingpadPlayStation" version="1">Noms des touches PlayStation</content>
+  <content contentuid="BG3AccessPadPSCross" version="1">Croix</content>
+  <content contentuid="BG3AccessPadPSCircle" version="1">Rond</content>
+  <content contentuid="BG3AccessPadPSSquare" version="1">Carré</content>
+  <content contentuid="BG3AccessPadPSTriangle" version="1">Triangle</content>
+  <content contentuid="BG3AccessPadPSCreate" version="1">Création</content>
+  <content contentuid="BG3AccessPadPSOptions" version="1">Options</content>
   <content contentuid="BG3AccessPadView" version="1">Bouton Retour (Back/View)</content>
   <content contentuid="BG3AccessPadMenu" version="1">Bouton Menu (Start)</content>
   <content contentuid="BG3AccessPadLeftTrigger" version="1">Gâchette gauche</content>
@@ -891,7 +898,7 @@
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] peut monter de niveau</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">de [1] à [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Fin du tour demandée</content>
-  <content contentuid="BG3AccessCombatPadUsesA" version="1">À la manette, A utilise l'action préparée</content>
+  <content contentuid="BG3AccessCombatPadUsesA" version="2">À la manette, [1] utilise l'action préparée</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">page [1] sur [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">reste [1]</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">reste [1] sur [2]</content>
@@ -1164,9 +1171,9 @@
   <content contentuid="BG3AccessKeysCursor" version="1">[1], déplacer le curseur</content>
   <content contentuid="BG3AccessKeysWhileAiming" version="1">pendant la visée de [1]</content>
   <content contentuid="BG3AccessKeysPadStick" version="1">Stick gauche, marcher</content>
-  <content contentuid="BG3AccessKeysPadStickFight" version="1">Stick gauche, le curseur du jeu, A y va ou y agit</content>
-  <content contentuid="BG3AccessKeysPadA" version="1">A, l'interaction du jeu sur ce qu'il sélectionne</content>
-  <content contentuid="BG3AccessKeysPadX" version="1">X, le menu du jeu pour cet élément</content>
+  <content contentuid="BG3AccessKeysPadStickFight" version="2">Stick gauche, le curseur du jeu, [1] y va ou y agit</content>
+  <content contentuid="BG3AccessKeysPadA" version="2">[1], l'interaction du jeu sur ce qu'il sélectionne</content>
+  <content contentuid="BG3AccessKeysPadX" version="2">[1], le menu du jeu pour cet élément</content>
   <content contentuid="BG3AccessKeysPadHolds" version="1">Maintenez [1] pour la navigation, maintenez [2] pour les informations. [3] et les deux gâchettes les annoncent toutes</content>
   <content contentuid="BG3AccessKeysPadFlick" version="1">[1] + stick gauche, déplacer le curseur d'un pas</content>
   <content contentuid="BG3AccessKeysPadTapJump" version="1">Sauter</content>
@@ -1192,8 +1199,8 @@
   <content contentuid="BG3AccessKeysEdit" version="1">La saisie va dans le champ, Tab en sort</content>
   <content contentuid="BG3AccessKeysReader" version="1">Espace, suivre la référence de la ligne. Échap, retour</content>
   <content contentuid="BG3AccessKeysPadReader" version="1">[1], lecteur d'infobulles</content>
-  <content contentuid="BG3AccessKeysPadGameBack" version="1">[1] + Y, le [2] propre au jeu</content>
-  <content contentuid="BG3AccessKeysPadReaderOpen" version="1">[1], suivre la référence de la ligne. B, retour</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="3">[1] + [2], le [3] propre au jeu</content>
+  <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], suivre la référence de la ligne. [2], retour</content>
   <content contentuid="BG3AccessStealthSeenBy" version="1">vu par [1]</content>
   <content contentuid="BG3AccessStealthCheckBy" version="1">Test de Discrétion, [1]</content>
   <content contentuid="BG3AccessFieldAround" version="1">tout autour</content>
@@ -1304,4 +1311,18 @@
   <content contentuid="BG3AccessLiftLowerEnd" version="1">extrémité basse</content>
   <content contentuid="BG3AccessLiftUpperEnd" version="1">extrémité haute</content>
   <content contentuid="BG3AccessLiftOnPlatform" version="1">sur la plateforme</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">accent aigu</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">tiret</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">accent grave</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">plus</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrophe</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">point d’exclamation inversé</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">accolade ouvrante</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">accolade fermante</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">point d’interrogation inversé</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">tilde</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">point-virgule</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">crochet ouvrant</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">crochet fermant</content>
+  <content contentuid="BG3AccessPadGameStick" version="1">[1] (dans « [2] », choisissez « [3] »)</content>
 </contentList>

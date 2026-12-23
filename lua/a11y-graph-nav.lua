@@ -1151,14 +1151,20 @@ function M.new(host, K, T, P)
     end
     -- Both triggers: the prompts, then the layer's own buttons here (the reader's while it is open).
     local function sayPadKeys()
-        local view = host.translate("PadView", "View button")
+        local view = (host.padLabel or host.translate)("PadView", "View button")
         local said
         if n.reader.depth() > 0 then
-            said = { host.format("KeysPadReaderOpen", "%s, follow the line's reference. B, back", view) }
+            local back = host.padLabel and host.padLabel(nil,"B") or "B"
+            said = { host.format("KeysPadReaderOpen", "%s, follow the line's reference. %s, back", view, back) }
+        elseif n.snapshot.padTutorial then
+            -- Repeat the whole instruction, including the buttons drawn inline.
+            host.speak(n.snapshot.padTutorial, true)
+            return
         else
             said = promptLines()
             said[#said + 1] = host.format("KeysPadReader", "%s, tooltip reader", view)
-            said[#said + 1] = host.format("KeysPadGameBack", "%s + Y, the game's own %s", view, view)
+            local top = host.padLabel and host.padLabel(nil,"Y") or "Y"
+            said[#said + 1] = host.format("KeysPadGameBack", "%s + %s, the game's own %s", view, top, view)
         end
         host.speak(table.concat(said, ". "), true)
     end

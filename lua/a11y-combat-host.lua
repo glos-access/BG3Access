@@ -1398,7 +1398,10 @@ function M.new()
     end
     -- A readied action used on the pad is the player's own A; the layer clicks for the keyboard.
     local function click(target, isPoint, settled)
-        if padMode() then return false, h.translate("CombatPadUsesA", "On the pad, A uses the readied action") end
+        if padMode() then
+            return false, h.format("CombatPadUsesA", "On the pad, %s uses the readied action",
+                _G.WorldKeys and _G.WorldKeys.spokenButton("A", h.translate) or "A")
+        end
         return fireOn(target, isPoint, "Action1", "A", "click", settled)
     end
     -- The game's own menu for an entity (Examine, Talk, Pick up...): its ContextMenu event on the

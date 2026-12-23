@@ -47,7 +47,7 @@ function M.inputGlyphText(ui, object)
                 local event = ui.read(child, property)
                 if event and type(event) ~= "string" and ui.read(event, "IEventID") ~= nil then
                     name = ui.inputName(event)
-                    break
+                    if name then break end
                 end
             end
         end
@@ -167,6 +167,7 @@ function M.new(ui)
         table.insert(said, 1, text)
         table.insert(said, 1, title)
         local spoken = sentences(said)
+        snapshot.padTutorial = spoken
         snapshot.quietAttach, snapshot.quietUpdates = true, true
         snapshot.passiveScope = "tutorial/" .. token(widget.name) .. token(widget.object)
         snapshot.passiveSpeech = { key = token(title) .. token(text), text = spoken }
@@ -219,6 +220,7 @@ function M.new(ui)
         table.insert(said, 1, heading)
         -- No focus to land on: the title holds all of it, said on each change of tutorial.
         snapshot.title = sentences(said)
+        snapshot.padTutorial = snapshot.title
         -- The description is generated after the selection moves; let the pair settle first.
         snapshot.attachDelay = 150
         return snapshot, bindings

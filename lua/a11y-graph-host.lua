@@ -364,6 +364,19 @@ local EVENT_BUTTON = {
     UIShowInfo = "RightStickPress", UICompareItems = "RightStickPress", UIMarkWares = "RightStickPress",
     UIMutePlayer = "RightStickPress", UIEnterCode = "RightStickPress", UITradeBalance = "RightStickPress",
     UITogglePhotoModeSecondary = "RightStickPress",
+    -- Input pictures in tutorial sentences also refer to gameplay actions.
+    -- Engine.pak, PlayerProfiles/Eoc/controller_1.json, build 27290467.
+    PartyManagement = "LeftTrigger", PanelSelect = "RightTrigger", ToggleInGameMenu = "ButtonStart",
+    ToggleSpells = "RightBumper", ToggleSpellsEnd = "LeftBumper", ConnectivityMenu = "ButtonBack",
+    ToggleManualTurnBasedMode = "ButtonBack", Interact = "A", Combine = "A", ActionMenu = "X",
+    ActionCancel = "B", CancelSelectorMode = "B", SkipVideo = "B", ToggleDialogueHistory = "X",
+    CharacterMove = "LeftStick", UIMove = "LeftStick", CameraRotate = "RightStick", CameraZoom = "RightStick",
+    CameraRotateLeft = "RightStick", CameraRotateRight = "RightStick", CameraZoomIn = "RightStick", CameraZoomOut = "RightStick",
+    CharacterCreationRotateLeft = "RightStick", CharacterCreationRotateRight = "RightStick",
+    ShowWorldTooltips = "RightStickPress", ShowSneakCones = "RightStickPress", ToggleInputMode = "LeftStickPress",
+    UIUp = "DPadUp", UIDown = "DPadDown", UILeft = "DPadLeft", UIRight = "DPadRight",
+    UISelectionUp = "DPadUp", UISelectionDown = "DPadDown", UISelectionLeft = "DPadLeft", UISelectionRight = "DPadRight",
+    NextObject = "DPadRight", PrevObject = "DPadLeft", Jump = "DPadUp", ToggleSneak = "DPadDown",
     -- The party line's grouping prompts (controller_1.json: GroupingSelect c:x, GroupingSplit
     -- and GroupingConfirm c:y).
     GroupingSelect = "X", GroupingSplit = "Y", GroupingConfirm = "Y",
@@ -372,14 +385,48 @@ local STICK_PRESS = {
     LeftStickPress = { key = "PadLeftStickPress", fallback = "Left stick press" },
     RightStickPress = { key = "PadRightStickPress", fallback = "Right stick press" },
 }
+local function padConfig()
+    local nav = _G.WorldUI and _G.WorldUI.nav
+    return nav and nav.config
+end
+function H.padLabel(key, fallback)
+    local cfg, keys = padConfig(), _G.WorldKeys
+    if keys and keys.padLabel then return keys.padLabel(key, fallback, H.translate, cfg and cfg.padPlayStation) end
+    return key and H.translate(key, fallback) or fallback
+end
+-- The popup itself can displace the world HUD. In that case describe the
+-- controls available on returning to the world, respecting its focus switch.
+local function scannerTakesDpad()
+    local nav = _G.WorldUI and _G.WorldUI.nav
+    local cfg = nav and nav.config
+    if not (nav and nav.enabled and not nav.menu and cfg and cfg.padChords and cfg.padLayout == "dpad") then return false end
+    local actor = nav.actor
+    return not actor or actor.plain or (actor.armed and not actor.radials)
+end
+local function scannerTakesStick()
+    if not scannerTakesDpad() then return false end
+    local actor = _G.WorldUI.nav.actor
+    return not actor or actor.plain
+end
 -- The pad button that raises a controller prompt's input event.
 local function padButton(event)
     if event == nil then return nil end
-    local button = EVENT_BUTTON[tostring(event)]
+    event = tostring(event)
+    local button = EVENT_BUTTON[event]
     if not button then return nil end
     local named = PAD_BINDINGS[button] or STICK_PRESS[button]
-    if not named then return button end
-    return H.translate(named.key, named.fallback)
+    if not named then return H.padLabel(nil, button) end
+    local label = H.padLabel(named.key, named.fallback)
+    -- Bare R3 describes the scanner selection only on the plain HUD. B + R3
+    -- already cycles exits, so name the layout that gives R3 back to the game.
+    if (event == "ShowWorldTooltips" or event == "ShowSneakCones") and scannerTakesStick() then
+        return H.format("PadGameStick", "%s (set %s to %s)", label,
+            H.translate("WorldSettingpadLayout", "Pad layout"), H.translate("Worldchords", "chords only"))
+    end
+    if (event == "Jump" or event == "ToggleSneak") and scannerTakesDpad() then
+        return H.format("PadChord", "%s + %s", H.padLabel(nil, "B"), label)
+    end
+    return label
 end
 -- What a prompt the pad presses reads as: the button its event raises, "hold" first for a held
 -- prompt. held: the held prompt's event, true when it holds its own BoundEvent, nil for a tap.
@@ -1359,7 +1406,7 @@ local function inspectUncached(widget)
         end
         for i, item in ipairs(padBindings) do
             local spec = names[tostring(item.model)]
-            local button = spec and (spec.event and padButton(spec.event) or (spec.key and H.translate(spec.key, spec.fallback)))
+            local button = spec and (spec.event and padButton(spec.event) or (spec.key and H.padLabel(spec.key, spec.fallback)))
             local key = "binding/" .. i
             add({ key = key, label = item.label, value = button, stop = "bindings", role = "Text" })
             bindings[key] = { passive = true, control = item.control }
@@ -2289,11 +2336,13 @@ function H.padNavPress()
 end
 function H.padRelease() if Ext.Graph and Ext.Graph.ResetPad then api().ResetPad() end end
 -- A value one of the prompts carries: a name padButton gives, held or not.
--- The names are built once per language: one hold line translated tells whether it changed.
+-- The same screen can be re-opened after changing controller labels or layout.
 local padNames, padNamesFor
 function H.isPadButton(value)
     if type(value) ~= "string" then return false end
-    local language = H.format("PadHold", "hold %s", "")
+    local cfg = padConfig()
+    local language = H.format("PadHold", "hold %s", "") .. (cfg and cfg.padPlayStation and "/ps" or "/default")
+        .. (scannerTakesDpad() and "/dpad" or "") .. (scannerTakesStick() and "/stick" or "")
     if padNamesFor ~= language then
         padNames, padNamesFor = {}, language
         for event in pairs(EVENT_BUTTON) do

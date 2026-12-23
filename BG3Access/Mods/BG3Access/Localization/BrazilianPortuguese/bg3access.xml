@@ -1,0 +1,1338 @@
+<?xml version='1.0' encoding='utf-8'?>
+<contentList>
+  <content contentuid="BG3AccessAChoiceIsNeeded" version="1">é preciso escolher</content>
+  <content contentuid="BG3AccessAFeatCanBeChosen" version="1">Você pode escolher um talento</content>
+  <content contentuid="BG3AccessAbilityBonuses" version="1">bônus de atributo</content>
+  <content contentuid="BG3AccessAbilityPointsAvailable" version="1">Pontos de atributo disponíveis, </content>
+  <content contentuid="BG3AccessAbilityScores" version="1">valores de atributo</content>
+  <content contentuid="BG3AccessAbove" version="1">acima</content>
+  <content contentuid="BG3AccessAccept" version="1">aceitar</content>
+  <content contentuid="BG3AccessAccessibilityOn" version="1">Acessibilidade ativada</content>
+  <content contentuid="BG3AccessActionAtCursor" version="1">Ação no cursor</content>
+  <content contentuid="BG3AccessActions12ca9c20" version="1">Ações: </content>
+  <content contentuid="BG3AccessActionsEmpty" version="1">Ações, lista vazia</content>
+  <content contentuid="BG3AccessAgainst" version="1"> contra </content>
+  <content contentuid="BG3AccessAhead" version="1">à frente</content>
+  <content contentuid="BG3AccessAllies" version="1">aliados</content>
+  <content contentuid="BG3AccessAnd" version="1"> e </content>
+  <content contentuid="BG3AccessAndDMore" version="1"> e mais [1]</content>
+  <content contentuid="BG3AccessAnnounceCharacterPosition" version="1">Anunciar a posição do personagem</content>
+  <content contentuid="BG3AccessAnnounceCursorPosition" version="1">Anunciar a posição do cursor</content>
+  <content contentuid="BG3AccessAnotherPlayerHasTakenThisOrigin" version="1">Outro jogador já escolheu esta origem</content>
+  <content contentuid="BG3AccessArea" version="1">área</content>
+  <content contentuid="BG3AccessArea7c4726d2" version="1">área </content>
+  <content contentuid="BG3AccessArmourClass" version="1">classe de armadura </content>
+  <content contentuid="BG3AccessArrived" version="1">Destino alcançado: </content>
+  <content contentuid="BG3AccessArrowDown" version="1">seta para baixo</content>
+  <content contentuid="BG3AccessArrowUp" version="1">seta para cima</content>
+  <content contentuid="BG3AccessAtMost" version="1"> no máximo</content>
+  <content contentuid="BG3AccessBag" version="1">Bolsa</content>
+  <content contentuid="BG3AccessBagaa0f5e30" version="1">Bolsa: </content>
+  <content contentuid="BG3AccessBardicInspiration" version="1">inspiração de bardo</content>
+  <content contentuid="BG3AccessBehind" version="1">atrás</content>
+  <content contentuid="BG3AccessBelow" version="1">abaixo</content>
+  <content contentuid="BG3AccessBodyFemale" version="1">figura feminina, esbelta e de estatura média</content>
+  <content contentuid="BG3AccessBodyFemaleStrong" version="1">figura feminina forte, mais alta, musculosa e de ombros largos</content>
+  <content contentuid="BG3AccessBodyMale" version="1">figura masculina, esbelta e de estatura média</content>
+  <content contentuid="BG3AccessBodyMaleStrong" version="1">figura masculina forte, mais alta, musculosa e de ombros largos</content>
+  <content contentuid="BG3AccessBodyTypeDescribed" version="1">[1] [2]: [3]</content>
+  <content contentuid="BG3AccessBonus" version="1">bônus </content>
+  <content contentuid="BG3AccessBook41f9695f" version="1">Livro: </content>
+  <content contentuid="BG3AccessBoots" version="1">botas</content>
+  <content contentuid="BG3AccessButtonA" version="2"> - botão [1]</content>
+  <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">A câmera está longe, a [1] m</content>
+  <content contentuid="BG3AccessCampaign" version="1">Campanha </content>
+  <content contentuid="BG3AccessCanAddUpTo" version="1">você pode adicionar até </content>
+  <content contentuid="BG3AccessCanBeLowered" version="1">pode diminuir</content>
+  <content contentuid="BG3AccessCanBeRaised" version="1">pode aumentar</content>
+  <content contentuid="BG3AccessCancelled" version="1">Cancelado</content>
+  <content contentuid="BG3AccessCannotBeChanged" version="1">não é possível alterar</content>
+  <content contentuid="BG3AccessCannotBeChosenHere" version="1">não é possível escolher aqui</content>
+  <content contentuid="BG3AccessCannotBeLoaded" version="1">não é possível carregar</content>
+  <content contentuid="BG3AccessCannotBePicked" version="1">não é possível arrombar a fechadura</content>
+  <content contentuid="BG3AccessCantrip" version="1">truque, </content>
+  <content contentuid="BG3AccessCantrips" version="1">Truques</content>
+  <content contentuid="BG3AccessCaptured" version="1">Captura concluída, </content>
+  <content contentuid="BG3AccessChannelDivinity" version="1">canalizar divindade</content>
+  <content contentuid="BG3AccessChannelOath" version="1">canalizar juramento</content>
+  <content contentuid="BG3AccessCharacterNotFound" version="1">Personagem não encontrado</content>
+  <content contentuid="BG3AccessCharacterSheet" version="1">Ficha do personagem</content>
+  <content contentuid="BG3AccessCharismaSavingThrow" version="1">teste de resistência de Carisma</content>
+  <content contentuid="BG3AccessCheckbox" version="1">caixa de seleção</content>
+  <content contentuid="BG3AccessChest" version="1">peito</content>
+  <content contentuid="BG3AccessChoices" version="1">Opções</content>
+  <content contentuid="BG3AccessChosen" version="1">, selecionado</content>
+  <content contentuid="BG3AccessChosen473e51a9" version="1">seleções: </content>
+  <content contentuid="BG3AccessClassSkills" version="1">Perícias de classe</content>
+  <content contentuid="BG3AccessCloseButtonA" version="2">. Feche com o botão [1]</content>
+  <content contentuid="BG3AccessCloserBy0f" version="1">[1] mais perto</content>
+  <content contentuid="BG3AccessCollapsed" version="1">recolhido</content>
+  <content contentuid="BG3AccessCombat" version="1">Combate. </content>
+  <content contentuid="BG3AccessCombatOver" version="1">Fim do combate</content>
+  <content contentuid="BG3AccessConditions" version="1">Condições: </content>
+  <content contentuid="BG3AccessConflictingOrInvalidKeyBinding" version="1">Atribuição de tecla em conflito ou inválida</content>
+  <content contentuid="BG3AccessConsole" version="1">console</content>
+  <content contentuid="BG3AccessConstitutionSavingThrow" version="1">teste de resistência de Constituição</content>
+  <content contentuid="BG3AccessConsumable" version="1">consumível</content>
+  <content contentuid="BG3AccessContainers" version="1">recipientes</content>
+  <content contentuid="BG3AccessContinuous" version="1">contínuo</content>
+  <content contentuid="BG3AccessControllerInterface" version="1">Interface de controle</content>
+  <content contentuid="BG3AccessControllerInterfaceOff" version="1">Interface de controle desativada</content>
+  <content contentuid="BG3AccessCouldNotPress" version="1">, não foi possível pressionar</content>
+  <content contentuid="BG3AccessCouldNotStartWalking" version="1">Não foi possível começar a andar</content>
+  <content contentuid="BG3AccessCouldNotWalkThere" version="1">Não foi possível chegar a pé</content>
+  <content contentuid="BG3AccessCountCampaignFew" version="1">[1] campanhas</content>
+  <content contentuid="BG3AccessCountCampaignMany" version="1">[1] campanhas</content>
+  <content contentuid="BG3AccessCountCampaignOne" version="1">[1] campanha</content>
+  <content contentuid="BG3AccessCountCharacterFew" version="1">[1] caracteres</content>
+  <content contentuid="BG3AccessCountCharacterMany" version="1">[1] caracteres</content>
+  <content contentuid="BG3AccessCountCharacterOne" version="1">[1] caractere</content>
+  <content contentuid="BG3AccessCountEntryFew" version="1">[1] entradas</content>
+  <content contentuid="BG3AccessCountEntryMany" version="1">[1] entradas</content>
+  <content contentuid="BG3AccessCountEntryOne" version="1">[1] entrada</content>
+  <content contentuid="BG3AccessCountHourFew" version="1">[1] horas</content>
+  <content contentuid="BG3AccessCountHourMany" version="1">[1] horas</content>
+  <content contentuid="BG3AccessCountHourOne" version="1">[1] hora</content>
+  <content contentuid="BG3AccessCountItemFew" version="1">[1] itens</content>
+  <content contentuid="BG3AccessCountItemMany" version="1">[1] itens</content>
+  <content contentuid="BG3AccessCountItemOne" version="1">[1] item</content>
+  <content contentuid="BG3AccessCountLineFew" version="1">[1] linhas</content>
+  <content contentuid="BG3AccessCountLineMany" version="1">[1] linhas</content>
+  <content contentuid="BG3AccessCountLineOne" version="1">[1] linha</content>
+  <content contentuid="BG3AccessCountMarkFew" version="1">[1] marcas</content>
+  <content contentuid="BG3AccessCountMarkMany" version="1">[1] marcas</content>
+  <content contentuid="BG3AccessCountMarkOne" version="1">[1] marca</content>
+  <content contentuid="BG3AccessCountMinuteFew" version="1">[1] minutos</content>
+  <content contentuid="BG3AccessCountMinuteMany" version="1">[1] minutos</content>
+  <content contentuid="BG3AccessCountMinuteOne" version="1">[1] minuto</content>
+  <content contentuid="BG3AccessCountModFew" version="1">[1] mods</content>
+  <content contentuid="BG3AccessCountModMany" version="1">[1] mods</content>
+  <content contentuid="BG3AccessCountModOne" version="1">[1] mod</content>
+  <content contentuid="BG3AccessCountObjectFew" version="1">[1] objetos</content>
+  <content contentuid="BG3AccessCountObjectMany" version="1">[1] objetos</content>
+  <content contentuid="BG3AccessCountObjectOne" version="1">[1] objeto</content>
+  <content contentuid="BG3AccessCountOptionFew" version="1">[1] opções</content>
+  <content contentuid="BG3AccessCountOptionMany" version="1">[1] opções</content>
+  <content contentuid="BG3AccessCountOptionOne" version="1">[1] opção</content>
+  <content contentuid="BG3AccessCountPageFew" version="1">[1] páginas</content>
+  <content contentuid="BG3AccessCountPageMany" version="1">[1] páginas</content>
+  <content contentuid="BG3AccessCountPageOne" version="1">[1] página</content>
+  <content contentuid="BG3AccessCountParagraphFew" version="1">[1] parágrafos</content>
+  <content contentuid="BG3AccessCountParagraphMany" version="1">[1] parágrafos</content>
+  <content contentuid="BG3AccessCountParagraphOne" version="1">[1] parágrafo</content>
+  <content contentuid="BG3AccessCountSaveFew" version="1">[1] jogos salvos</content>
+  <content contentuid="BG3AccessCountSaveMany" version="1">[1] jogos salvos</content>
+  <content contentuid="BG3AccessCountSaveOne" version="1">[1] jogo salvo</content>
+  <content contentuid="BG3AccessCountSpellFew" version="1">[1] magias</content>
+  <content contentuid="BG3AccessCountSpellMany" version="1">[1] magias</content>
+  <content contentuid="BG3AccessCountSpellOne" version="1">[1] magia</content>
+  <content contentuid="BG3AccessCountTurnFew" version="1">[1] turnos</content>
+  <content contentuid="BG3AccessCountTurnMany" version="1">[1] turnos</content>
+  <content contentuid="BG3AccessCountTurnOne" version="1">[1] turno</content>
+  <content contentuid="BG3AccessCreature" version="1">criatura</content>
+  <content contentuid="BG3AccessCreatures" version="1">criaturas</content>
+  <content contentuid="BG3AccessCrossing" version="1">passagem</content>
+  <content contentuid="BG3AccessCursor" version="1">Cursor</content>
+  <content contentuid="BG3AccessCursorAtCharacter" version="1">Cursor sobre o personagem</content>
+  <content contentuid="BG3AccessCursorOn" version="1">Cursor sobre </content>
+  <content contentuid="BG3AccessCursorOnTarget" version="1">Cursor sobre [1]</content>
+  <content contentuid="BG3AccessCursorSpeed" version="1">Velocidade do cursor</content>
+  <content contentuid="BG3AccessCursorStepSize" version="1">Tamanho do passo do cursor</content>
+  <content contentuid="BG3AccessCycleNavigationOverlay" version="1">Alternar camada de navegação</content>
+  <content contentuid="BG3AccessCycleSonar" version="1">Alternar modo do sonar</content>
+  <content contentuid="BG3AccessCycleWallTones" version="1">Alternar sons das paredes</content>
+  <content contentuid="BG3AccessDCrossings" version="1">, [1] passagens</content>
+  <content contentuid="BG3AccessDKB" version="1">[1] KB</content>
+  <content contentuid="BG3AccessDMB" version="1">[1] MB</content>
+  <content contentuid="BG3AccessDMore" version="1">mais [1]</content>
+  <content contentuid="BG3AccessDMoreNearestS" version="1">mais [1], o mais próximo: [2]</content>
+  <content contentuid="BG3AccessDOn" version="1">[1] ativados</content>
+  <content contentuid="BG3AccessDPadDownOrUpBringsTheViewBack" version="1">. Pressione para baixo ou para cima no direcional para voltar à vista anterior</content>
+  <content contentuid="BG3AccessDThousand" version="1">[1] mil</content>
+  <content contentuid="BG3AccessDecimalSeparator" version="1">,</content>
+  <content contentuid="BG3AccessDeflectMissiles" version="1">desviar projéteis</content>
+  <content contentuid="BG3AccessDeleted" version="1">excluído </content>
+  <content contentuid="BG3AccessDeprecated" version="1">obsoleto</content>
+  <content contentuid="BG3AccessDescribeCurrentPlace" version="1">Descrever o local atual</content>
+  <content contentuid="BG3AccessDescribeReviewTarget" version="1">Descrever o alvo selecionado</content>
+  <content contentuid="BG3AccessDescription" version="1">Descrição</content>
+  <content contentuid="BG3AccessDexteritySavingThrow" version="1">teste de resistência de Destreza</content>
+  <content contentuid="BG3AccessDialogueOver" version="1">Fim do diálogo</content>
+  <content contentuid="BG3AccessDiceSeparator" version="1">d</content>
+  <content contentuid="BG3AccessDidNotArrive" version="1">Não foi possível chegar ao destino: </content>
+  <content contentuid="BG3AccessDifficulty275c1b06" version="1">Dificuldade </content>
+  <content contentuid="BG3AccessDistanceUnits" version="1">Unidades de distância</content>
+  <content contentuid="BG3AccessDown" version="1">para baixo</content>
+  <content contentuid="BG3AccessDraconicAncestry" version="1">Ancestralidade dracônica</content>
+  <content contentuid="BG3AccessEast" version="1">leste</content>
+  <content contentuid="BG3AccessEightOClock" version="1">às oito horas</content>
+  <content contentuid="BG3AccessElevenOClock" version="1">às onze horas</content>
+  <content contentuid="BG3AccessEmailAddress" version="1">endereço de e-mail</content>
+  <content contentuid="BG3AccessEmpty" version="1">, vazio</content>
+  <content contentuid="BG3AccessEmpty00ad24a7" version="1">vazio, </content>
+  <content contentuid="BG3AccessEnd" version="1">fim</content>
+  <content contentuid="BG3AccessEndOfTheList" version="1">fim da lista</content>
+  <content contentuid="BG3AccessEnemiesd9a04af8" version="1">inimigos </content>
+  <content contentuid="BG3AccessEnoughForALongRest" version="1">suficiente para um descanso longo</content>
+  <content contentuid="BG3AccessEntries" version="1"> entradas. </content>
+  <content contentuid="BG3AccessEntriesArrowsMoveEnterSelects" version="1"> entradas. Use as setas para navegar e Enter para selecionar.</content>
+  <content contentuid="BG3AccessEntry" version="1">entrada</content>
+  <content contentuid="BG3AccessEquipment12499cb6" version="1">Equipamento: </content>
+  <content contentuid="BG3AccessEquipped" version="1">equipado</content>
+  <content contentuid="BG3AccessEveryChoiceIsMade" version="1">Você já fez todas as escolhas</content>
+  <content contentuid="BG3AccessEveryChoiceIsMadeTheLevelUpCanBeFinished" version="1">Você já fez todas as escolhas. Pode concluir a subida de nível</content>
+  <content contentuid="BG3AccessEverything" version="1">Tudo</content>
+  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="2">Você já fez todas as escolhas. Pressione [1] para ir ao nome</content>
+  <content contentuid="BG3AccessEverythingStandingThatWayIsNoCloserToTheArea" version="1">Nada nessa direção leva você para mais perto da área</content>
+  <content contentuid="BG3AccessEverythinga0a44ed8" version="1">tudo</content>
+  <content contentuid="BG3AccessExits" version="1">saídas</content>
+  <content contentuid="BG3AccessExpanded" version="1">expandido</content>
+  <content contentuid="BG3AccessExpertise" version="1">Especialização</content>
+  <content contentuid="BG3AccessExpertise2b3bcb2b" version="1">especialização</content>
+  <content contentuid="BG3AccessFacing" version="1">De frente para</content>
+  <content contentuid="BG3AccessFailure" version="1">falha</content>
+  <content contentuid="BG3AccessFeatures" version="1">Características</content>
+  <content contentuid="BG3AccessFeet" version="1">pés</content>
+  <content contentuid="BG3AccessFileName" version="1">nome do arquivo</content>
+  <content contentuid="BG3AccessFilledIn" version="1">preenchido</content>
+  <content contentuid="BG3AccessFilmPlaying" version="1">Vídeo em reprodução</content>
+  <content contentuid="BG3AccessFilmPlayingEscapeSkips" version="1">Vídeo em reprodução. Pressione Escape para pular</content>
+  <content contentuid="BG3AccessFiveOClock" version="1">às cinco horas</content>
+  <content contentuid="BG3AccessFocusLost" version="1">foco perdido</content>
+  <content contentuid="BG3AccessFocusWatcherEnabled" version="1">Monitoramento de foco ativado. Use o controle. As telas sem foco serão lidas por completo.</content>
+  <content contentuid="BG3AccessFollowSurfaceDown" version="1">Ir para a superfície abaixo</content>
+  <content contentuid="BG3AccessFollowSurfaceUp" version="1">Ir para a superfície acima</content>
+  <content contentuid="BG3AccessFourOClock" version="1">às quatro horas</content>
+  <content contentuid="BG3AccessFromMemoryOpenTheJournalToRefreshIt" version="1">Dados salvos. Abra o diário para atualizar</content>
+  <content contentuid="BG3AccessFullRespec" version="1">Redistribuição completa</content>
+  <content contentuid="BG3AccessFurtherBy0f" version="1">[1] mais longe</content>
+  <content contentuid="BG3AccessGameMenu" version="1">Menu do jogo</content>
+  <content contentuid="BG3AccessGoingNoFurther" version="1">, não dá para avançar mais</content>
+  <content contentuid="BG3AccessGold" version="1">ouro </content>
+  <content contentuid="BG3AccessGoneTheListHasBeenRefreshed" version="1">Não está mais aqui. Lista atualizada</content>
+  <content contentuid="BG3AccessGraphRoleComboBox" version="1">lista</content>
+  <content contentuid="BG3AccessGraphRoleEdit" version="1">campo de texto</content>
+  <content contentuid="BG3AccessGraphRoleSlider" version="1">controle deslizante</content>
+  <content contentuid="BG3AccessGraphRoleString" version="1">título</content>
+  <content contentuid="BG3AccessGraphRoleTickBox" version="1">caixa de seleção</content>
+  <content contentuid="BG3AccessGridPlace" version="1">linha [1], coluna [2]</content>
+  <content contentuid="BG3AccessGuardian" version="1">Guardião</content>
+  <content contentuid="BG3AccessHalfMeleeWeaponDamage" version="1">metade do dano da arma corpo a corpo</content>
+  <content contentuid="BG3AccessHalfOffHandWeaponDamage" version="1">metade do dano da arma secundária</content>
+  <content contentuid="BG3AccessHalfRangedOffHandWeaponDamage" version="1">metade do dano da arma secundária à distância</content>
+  <content contentuid="BG3AccessHalfRangedWeaponDamage" version="1">metade do dano da arma à distância</content>
+  <content contentuid="BG3AccessHalfSDamage" version="1">metade do dano de [1]</content>
+  <content contentuid="BG3AccessHalfThrownItemDamage" version="1">metade do dano do objeto arremessado</content>
+  <content contentuid="BG3AccessHalfUnarmedDamage" version="1">metade do dano desarmado</content>
+  <content contentuid="BG3AccessHalfWeaponDamage" version="1">metade do dano da arma</content>
+  <content contentuid="BG3AccessHazardousSurface" version="1">Superfície perigosa</content>
+  <content contentuid="BG3AccessHazards" version="1">Perigos</content>
+  <content contentuid="BG3AccessHazards88da2def" version="1">perigos</content>
+  <content contentuid="BG3AccessHeading" version="1">título</content>
+  <content contentuid="BG3AccessHealth" version="1">vida</content>
+  <content contentuid="BG3AccessHealth5595463e" version="1">vida </content>
+  <content contentuid="BG3AccessHere" version="1">aqui</content>
+  <content contentuid="BG3AccessHoldingTheController" version="1">Controle em uso</content>
+  <content contentuid="BG3AccessHonourMode" version="1">modo honra</content>
+  <content contentuid="BG3AccessHour" version="1">hora</content>
+  <content contentuid="BG3AccessIncludingABonusOf" version="1">inclui um bônus de +</content>
+  <content contentuid="BG3AccessInformation" version="1">Informações</content>
+  <content contentuid="BG3AccessInside" version="1">dentro de </content>
+  <content contentuid="BG3AccessInspectReviewTarget" version="1">Examinar o alvo selecionado</content>
+  <content contentuid="BG3AccessInspectTargetUnderCursor" version="1">Examinar o alvo sob o cursor</content>
+  <content contentuid="BG3AccessInspectionUnavailable" version="1">Não é possível examinar</content>
+  <content contentuid="BG3AccessGameMenuUnavailable" version="1">Menu do jogo indisponível</content>
+  <content contentuid="BG3AccessInstalledOff" version="1">instalado, desativado</content>
+  <content contentuid="BG3AccessInstalledOn" version="1">instalado, ativado</content>
+  <content contentuid="BG3AccessIntelligenceSavingThrow" version="1">teste de resistência de Inteligência</content>
+  <content contentuid="BG3AccessInteractAtCursor" version="1">Interagir na posição do cursor</content>
+  <content contentuid="BG3AccessInteractWithReviewTarget" version="1">Interagir com o alvo selecionado</content>
+  <content contentuid="BG3AccessInteractables" version="1">Elementos interativos</content>
+  <content contentuid="BG3AccessInteractingWith" version="1">Interagindo com </content>
+  <content contentuid="BG3AccessInteractingWithTarget" version="1">Interagindo com [1]</content>
+  <content contentuid="BG3AccessInteractionUnavailable" version="1">Não é possível interagir</content>
+  <content contentuid="BG3AccessInteractionNothingHappened" version="1">Nada aconteceu</content>
+  <content contentuid="BG3AccessInteractionNoWay" version="1">Não há caminho até lá</content>
+  <content contentuid="BG3AccessStillOnTheWay" version="1">Ainda a caminho</content>
+  <content contentuid="BG3AccessInteractionNoWayUp" version="1">Não há caminho até lá, [1] m acima</content>
+  <content contentuid="BG3AccessInteractionNoWayDown" version="1">Não há caminho até lá, [1] m abaixo</content>
+  <content contentuid="BG3AccessInvalidName" version="1">Nome inválido</content>
+  <content contentuid="BG3AccessItem" version="1">item</content>
+  <content contentuid="BG3AccessJournal" version="1">Diário</content>
+  <content contentuid="BG3AccessKeyDownEvent" version="1">evento de tecla pressionada</content>
+  <content contentuid="BG3AccessKeyHeldBy" version="1">chave em posse de </content>
+  <content contentuid="BG3AccessKeyNearby" version="1">chave por perto</content>
+  <content contentuid="BG3AccessKi" version="1">ki</content>
+  <content contentuid="BG3AccessLandmarks" version="1">pontos de orientação</content>
+  <content contentuid="BG3AccessLayOnHands" version="1">imposição das mãos</content>
+  <content contentuid="BG3AccessLeft" version="1">esquerda</content>
+  <content contentuid="BG3AccessLeftBumper" version="1">botão superior esquerdo</content>
+  <content contentuid="BG3AccessLeftStick" version="1">analógico esquerdo</content>
+  <content contentuid="BG3AccessLeftTrigger" version="1">gatilho esquerdo</content>
+  <content contentuid="BG3AccessLevel" version="1">Nível </content>
+  <content contentuid="BG3AccessLevelDSlot" version="1">espaço de magia de nível [1]</content>
+  <content contentuid="BG3AccessLevelDSpell" version="1">magia de nível [1]</content>
+  <content contentuid="BG3AccessLevelUp" version="1">Subir de nível</content>
+  <content contentuid="BG3AccessLevelUpNextClass" version="1">Próxima classe</content>
+  <content contentuid="BG3AccessLevelUpPreviousClass" version="1">Classe anterior</content>
+  <content contentuid="BG3AccessLine" version="1">linha</content>
+  <content contentuid="BG3AccessList" version="1">lista</content>
+  <content contentuid="BG3AccessLocationUnknown" version="1">Localização desconhecida</content>
+  <content contentuid="BG3AccessLockpicking" version="1">CD para arrombar a fechadura </content>
+  <content contentuid="BG3AccessLoot" version="1">Espólios</content>
+  <content contentuid="BG3AccessM" version="1"> m</content>
+  <content contentuid="BG3AccessMapPoint" version="1">ponto do mapa</content>
+  <content contentuid="BG3AccessMark" version="1">marca</content>
+  <content contentuid="BG3AccessMarkers" version="1">marcadores</content>
+  <content contentuid="BG3AccessMarks" version="1"> marcas</content>
+  <content contentuid="BG3AccessMartial" version="1">marcial</content>
+  <content contentuid="BG3AccessMechanism" version="1">mecanismo</content>
+  <content contentuid="BG3AccessMeleeMainHand" version="1">corpo a corpo, mão principal</content>
+  <content contentuid="BG3AccessMeleeOffHand" version="1">corpo a corpo, mão secundária</content>
+  <content contentuid="BG3AccessMeleeRange" version="1">alcance corpo a corpo</content>
+  <content contentuid="BG3AccessMeleeSpellAttack" version="1">ataque mágico corpo a corpo</content>
+  <content contentuid="BG3AccessMeleeWeaponAttack" version="1">ataque com arma corpo a corpo</content>
+  <content contentuid="BG3AccessMeleeWeaponDamage" version="1">dano da arma corpo a corpo</content>
+  <content contentuid="BG3AccessMenuSpeechOff" version="1">Leitura de menus desativada</content>
+  <content contentuid="BG3AccessMenuSpeechOn" version="1">Leitura de menus ativada. </content>
+  <content contentuid="BG3AccessMetres" version="1"> metros, </content>
+  <content contentuid="BG3AccessMetres8c206186" version="1">metros</content>
+  <content contentuid="BG3AccessMinute" version="1">minuto</content>
+  <content contentuid="BG3AccessMod" version="1">mod</content>
+  <content contentuid="BG3AccessModifier" version="1">modificador </content>
+  <content contentuid="BG3AccessModsMissing" version="1">faltam mods</content>
+  <content contentuid="BG3AccessMonthApril" version="1">abril</content>
+  <content contentuid="BG3AccessMonthAugust" version="1">agosto</content>
+  <content contentuid="BG3AccessMonthDecember" version="1">dezembro</content>
+  <content contentuid="BG3AccessMonthFebruary" version="1">fevereiro</content>
+  <content contentuid="BG3AccessMonthJanuary" version="1">janeiro</content>
+  <content contentuid="BG3AccessMonthJuly" version="1">julho</content>
+  <content contentuid="BG3AccessMonthJune" version="1">junho</content>
+  <content contentuid="BG3AccessMonthMarch" version="1">março</content>
+  <content contentuid="BG3AccessMonthMay" version="1">maio</content>
+  <content contentuid="BG3AccessMonthNovember" version="1">novembro</content>
+  <content contentuid="BG3AccessMonthOctober" version="1">outubro</content>
+  <content contentuid="BG3AccessMonthSeptember" version="1">setembro</content>
+  <content contentuid="BG3AccessMoveCursorBackward" version="1">Mover o cursor para trás</content>
+  <content contentuid="BG3AccessMoveCursorForward" version="1">Mover o cursor para a frente</content>
+  <content contentuid="BG3AccessMoveCursorLeft" version="1">Mover o cursor para a esquerda</content>
+  <content contentuid="BG3AccessMoveCursorRight" version="1">Mover o cursor para a direita</content>
+  <content contentuid="BG3AccessMoveCursorToReviewTarget" version="1">Mover o cursor até o alvo selecionado</content>
+  <content contentuid="BG3AccessMoveToCursor" version="1">Ir até a posição do cursor</content>
+  <content contentuid="BG3AccessMovementUnavailable" version="1">Não é possível se mover</content>
+  <content contentuid="BG3AccessMoving" version="1">Em movimento</content>
+  <content contentuid="BG3AccessMoving6e862940" version="1">em movimento</content>
+  <content contentuid="BG3AccessNavigationAudioVolume" version="1">Volume do áudio de navegação</content>
+  <content contentuid="BG3AccessNavigationFocus" version="1">Foco de navegação</content>
+  <content contentuid="BG3AccessNavigationFocusOff" version="1">Foco de navegação desativado</content>
+  <content contentuid="BG3AccessNavigationFocusOn" version="1">Foco de navegação ativado</content>
+  <content contentuid="BG3AccessNavigationOverlay" version="1">Camada de navegação</content>
+  <content contentuid="BG3AccessNavigationSettings" version="1">Configurações de navegação</content>
+  <content contentuid="BG3AccessNearby" version="1">Por perto: </content>
+  <content contentuid="BG3AccessNearestMarker" version="1">marcador mais próximo: </content>
+  <content contentuid="BG3AccessNeed" version="1">é necessário </content>
+  <content contentuid="BG3AccessNeutrals" version="1">neutros</content>
+  <content contentuid="BG3AccessNew" version="1">novo</content>
+  <content contentuid="BG3AccessNewInside" version="1">itens novos dentro</content>
+  <content contentuid="BG3AccessNewLevel" version="1">Novo nível</content>
+  <content contentuid="BG3AccessNewWaypoint" version="1">Novo ponto de rota</content>
+  <content contentuid="BG3AccessNextScannerCategory" version="1">Próxima categoria do scanner</content>
+  <content contentuid="BG3AccessNextScannerItem" version="1">Próximo elemento do scanner</content>
+  <content contentuid="BG3AccessNextScannerSubcategory" version="1">Próxima subcategoria do scanner</content>
+  <content contentuid="BG3AccessNoChange" version="1">sem alterações</content>
+  <content contentuid="BG3AccessNoConditions" version="1">Sem condições</content>
+  <content contentuid="BG3AccessNoData" version="1">Sem dados</content>
+  <content contentuid="BG3AccessNoDetails" version="1">Sem detalhes</content>
+  <content contentuid="BG3AccessNoDirectRoute" version="1">: sem rota direta</content>
+  <content contentuid="BG3AccessNoDirectRoute7b7acebd" version="1">sem rota direta</content>
+  <content contentuid="BG3AccessNoEnemiesInSight" version="1">nenhum inimigo à vista</content>
+  <content contentuid="BG3AccessNoEntries" version="1">sem entradas</content>
+  <content contentuid="BG3AccessNoFocus" version="1">sem foco</content>
+  <content contentuid="BG3AccessNoKey" version="1">sem chave</content>
+  <content contentuid="BG3AccessNoLines" version="1">sem linhas</content>
+  <content contentuid="BG3AccessNoObjectiveInSight" version="1">Nenhum objetivo à vista</content>
+  <content contentuid="BG3AccessNoObjectsInThisCategory" version="1">Nenhum objeto nesta categoria</content>
+  <content contentuid="BG3AccessNoPathToCursor" version="1">Não há caminho até o cursor</content>
+  <content contentuid="BG3AccessNoPrompts" version="1">Sem instruções</content>
+  <content contentuid="BG3AccessNoRouteThere" version="1">Não há rota até lá</content>
+  <content contentuid="BG3AccessNoRouteThereItIsNoLongerHere" version="1">Não há rota, não está mais aqui</content>
+  <content contentuid="BG3AccessNoRouteThereThatIsAnotherPlace" version="1">Não há rota, fica em outro local</content>
+  <content contentuid="BG3AccessNoTargetFoundNearby" version="1">nenhum alvo encontrado por perto</content>
+  <content contentuid="BG3AccessNoTargetSelected" version="1">Nenhum alvo selecionado</content>
+  <content contentuid="BG3AccessNoTooltip" version="1">Sem dica</content>
+  <content contentuid="BG3AccessNoWalkableSurfaceAbove" version="1">Não há superfície transitável acima</content>
+  <content contentuid="BG3AccessNoWalkableSurfaceBelow" version="1">Não há superfície transitável abaixo</content>
+  <content contentuid="BG3AccessNorth" version="1">norte</content>
+  <content contentuid="BG3AccessNortheast" version="1">nordeste</content>
+  <content contentuid="BG3AccessNorthwest" version="1">noroeste</content>
+  <content contentuid="BG3AccessNotEnoughForALongRest" version="1">não é suficiente para um descanso longo</content>
+  <content contentuid="BG3AccessNotGettingCloser" version="1">Você não se aproxima do destino: </content>
+  <content contentuid="BG3AccessNotGoingAnywhere" version="1">Você não está indo a lugar nenhum</content>
+  <content contentuid="BG3AccessNotHoldingTheController" version="1">Controle fora de uso</content>
+  <content contentuid="BG3AccessNotInCombat" version="1">Fora de combate</content>
+  <content contentuid="BG3AccessNotInstalled" version="1">não instalado</content>
+  <content contentuid="BG3AccessNotSearched" version="1">não vasculhado</content>
+  <content contentuid="BG3AccessNotSelected" version="1">não selecionado</content>
+  <content contentuid="BG3AccessNotStoppingPressAgain" version="1">Você ainda não parou. Pressione de novo</content>
+  <content contentuid="BG3AccessStopUnsupported" version="1">Não é possível parar. Esta versão não permite limpar a fila de ações</content>
+  <content contentuid="BG3AccessNotTrained" version="1">sem proficiência</content>
+  <content contentuid="BG3AccessNotWalkable" version="1">Não dá para andar aqui</content>
+  <content contentuid="BG3AccessNotWalkingSelected" version="1">Você não está andando. Seleção: </content>
+  <content contentuid="BG3AccessNothingIsOpen" version="1">Nada aberto</content>
+  <content contentuid="BG3AccessNothingMore" version="1">Nada mais</content>
+  <content contentuid="BG3AccessNothingNearby" version="1">Nada por perto</content>
+  <content contentuid="BG3AccessNothingSelected" version="1">Nada selecionado</content>
+  <content contentuid="BG3AccessNothingStandsThatWayTurnOrComeCloser" version="1">Não há nada nessa direção. Vire ou chegue mais perto</content>
+  <content contentuid="BG3AccessNothingToCapture" version="1">Nada para capturar</content>
+  <content contentuid="BG3AccessNothingToHeadForThatWay" version="1">Nenhum destino nessa direção</content>
+  <content contentuid="BG3AccessNothingToPress" version="1">nada para pressionar</content>
+  <content contentuid="BG3AccessNothingToRepeat" version="1">nada para repetir</content>
+  <content contentuid="BG3AccessNothingToSearch" version="1">nada para vasculhar</content>
+  <content contentuid="BG3AccessNothingUnderTheCursor" version="1">Nada sob o cursor</content>
+  <content contentuid="BG3AccessNumber" version="1">número</content>
+  <content contentuid="BG3AccessObjective" version="1">Objetivo</content>
+  <content contentuid="BG3AccessObjectived454bec6" version="1">objetivo</content>
+  <content contentuid="BG3AccessObjects" version="1">objetos</content>
+  <content contentuid="BG3AccessOf" version="1"> de </content>
+  <content contentuid="BG3AccessOff" version="1">desativado</content>
+  <content contentuid="BG3AccessOffHandAttack" version="1">ataque com a mão secundária</content>
+  <content contentuid="BG3AccessOffHandWeaponDamage" version="1">dano da arma secundária</content>
+  <content contentuid="BG3AccessOn" version="1">ativado</content>
+  <content contentuid="BG3AccessOncePerRest" version="1">uma vez por descanso</content>
+  <content contentuid="BG3AccessOncePerShortRest" version="1">uma vez por descanso curto</content>
+  <content contentuid="BG3AccessOncePerTurn" version="1">uma vez por turno</content>
+  <content contentuid="BG3AccessOpenState" version="1">aberto</content>
+  <content contentuid="BG3AccessOneOClock" version="1">à uma hora</content>
+  <content contentuid="BG3AccessOption" version="1">opção</content>
+  <content contentuid="BG3AccessOverloaded" version="1">sobrecarregado</content>
+  <content contentuid="BG3AccessPadDownEvent" version="1">evento de botão do controle pressionado</content>
+  <content contentuid="BG3AccessPage" version="1">página</content>
+  <content contentuid="BG3AccessParagraph" version="1">parágrafo</content>
+  <content contentuid="BG3AccessPassiveFeature" version="1">característica passiva</content>
+  <content contentuid="BG3AccessPasswordBox" version="1">campo de senha</content>
+  <content contentuid="BG3AccessPathLength" version="1">Comprimento do caminho</content>
+  <content contentuid="BG3AccessPcs" version="1"> unidades</content>
+  <content contentuid="BG3AccessPercent" version="1"> por cento</content>
+  <content contentuid="BG3AccessPingReviewTarget" version="1">Emitir um sinal sonoro no alvo selecionado</content>
+  <content contentuid="BG3AccessPlace" version="1">Local: </content>
+  <content contentuid="BG3AccessPlaces" version="1">locais</content>
+  <content contentuid="BG3AccessPlaySonarWhileHeld" version="1">Ativar o sonar enquanto estiver pressionado</content>
+  <content contentuid="BG3AccessPlayTime" version="1">Tempo de jogo </content>
+  <content contentuid="BG3AccessPlayWallTonesWhileHeld" version="1">Tons de parede enquanto estiver pressionado</content>
+  <content contentuid="BG3AccessPlaythrough" version="1">Campanha</content>
+  <content contentuid="BG3AccessPointsOfInterest" version="1">Pontos de interesse</content>
+  <content contentuid="BG3AccessPositionOf" version="1">[1] de [2]</content>
+  <content contentuid="BG3AccessPositionUnknown" version="1">Posição desconhecida</content>
+  <content contentuid="BG3AccessPressAgainToWalk" version="1">pressione de novo para andar</content>
+  <content contentuid="BG3AccessPressEnterThenTheNewKeyOrChordEscapeCancels" version="1">Pressione Enter e depois a nova tecla ou combinação. Escape para cancelar.</content>
+  <content contentuid="BG3AccessPressTheNewKeyOrChordEscapeCancels" version="1">Pressione a nova tecla ou combinação. Escape para cancelar.</content>
+  <content contentuid="BG3AccessPreviousScannerCategory" version="1">Categoria anterior do scanner</content>
+  <content contentuid="BG3AccessPreviousScannerItem" version="1">Elemento anterior do scanner</content>
+  <content contentuid="BG3AccessPreviousScannerSubcategory" version="1">Subcategoria anterior do scanner</content>
+  <content contentuid="BG3AccessPrice" version="1">preço </content>
+  <content contentuid="BG3AccessPrimaryAbility" version="1">atributo principal</content>
+  <content contentuid="BG3AccessPrimaryCursorMode" version="1">Modo principal do cursor</content>
+  <content contentuid="BG3AccessPublished" version="1">data de publicação </content>
+  <content contentuid="BG3AccessQuestTarget" version="1">alvo da missão</content>
+  <content contentuid="BG3AccessQuickMenu" version="1">Menu rápido</content>
+  <content contentuid="BG3AccessRaceSkills" version="1">Perícias raciais</content>
+  <content contentuid="BG3AccessRadialMenu" version="1">Menu radial</content>
+  <content contentuid="BG3AccessRadioButton" version="1">botão de opção</content>
+  <content contentuid="BG3AccessRadius" version="1">Raio </content>
+  <content contentuid="BG3AccessRageCharge" version="1">carga de fúria</content>
+  <content contentuid="BG3AccessRaisingTo" version="1">, sobe para </content>
+  <content contentuid="BG3AccessRange" version="1">alcance </content>
+  <content contentuid="BG3AccessRangedMainHand" version="1">à distância, mão principal</content>
+  <content contentuid="BG3AccessRangedOffHand" version="1">à distância, mão secundária</content>
+  <content contentuid="BG3AccessRangedOffHandAttack" version="1">ataque à distância com a mão secundária</content>
+  <content contentuid="BG3AccessRangedOffHandWeaponDamage" version="1">dano da arma à distância da mão secundária</content>
+  <content contentuid="BG3AccessRangedSpellAttack" version="1">ataque mágico à distância</content>
+  <content contentuid="BG3AccessRangedWeapon" version="1">arma à distância</content>
+  <content contentuid="BG3AccessRangedWeaponAttack" version="1">ataque com arma à distância</content>
+  <content contentuid="BG3AccessRangedWeaponDamage" version="1">dano de arma à distância</content>
+  <content contentuid="BG3AccessRatingD" version="1">avaliação [1]</content>
+  <content contentuid="BG3AccessReaction" version="1">reação</content>
+  <content contentuid="BG3AccessRecenterOnCharacter" version="1">Centralizar de novo no personagem</content>
+  <content contentuid="BG3AccessReferences" version="1">Referências</content>
+  <content contentuid="BG3AccessRemainingMovement" version="1">Movimento restante</content>
+  <content contentuid="BG3AccessRespec" version="1">Redistribuir pontos</content>
+  <content contentuid="BG3AccessRestoreNavigationDefaults" version="1">Restaurar configurações padrão de navegação</content>
+  <content contentuid="BG3AccessReviewAllies" version="1">Revisar aliados</content>
+  <content contentuid="BG3AccessReviewEnemies" version="1">Revisar inimigos</content>
+  <content contentuid="BG3AccessReviewExits" version="1">Revisar saídas</content>
+  <content contentuid="BG3AccessReviewInteractables" version="1">Revisar elementos interativos</content>
+  <content contentuid="BG3AccessReviewNeutralCharacters" version="1">Revisar personagens neutros</content>
+  <content contentuid="BG3AccessReviewPointsOfInterest" version="1">Revisar pontos de interesse</content>
+  <content contentuid="BG3AccessReviewPreviousAlly" version="1">Revisar aliado anterior</content>
+  <content contentuid="BG3AccessReviewPreviousEnemy" version="1">Revisar inimigo anterior</content>
+  <content contentuid="BG3AccessReviewPreviousExit" version="1">Revisar saída anterior</content>
+  <content contentuid="BG3AccessReviewPreviousInteractable" version="1">Revisar elemento interativo anterior</content>
+  <content contentuid="BG3AccessReviewPreviousNeutralCharacter" version="1">Revisar personagem neutro anterior</content>
+  <content contentuid="BG3AccessReviewPreviousPointOfInterest" version="1">Revisar ponto de interesse anterior</content>
+  <content contentuid="BG3AccessReviewPreviousUnexploredOpening" version="1">Revisar passagem inexplorada anterior</content>
+  <content contentuid="BG3AccessReviewUnexploredOpenings" version="1">Revisar passagens inexploradas</content>
+  <content contentuid="BG3AccessReviewWithPageUpAndPageDown" version="1">Revisar com Page Up e Page Down</content>
+  <content contentuid="BG3AccessRight" version="1">direita</content>
+  <content contentuid="BG3AccessRightBumper" version="1">botão superior direito</content>
+  <content contentuid="BG3AccessRightStick" version="1">analógico direito</content>
+  <content contentuid="BG3AccessRightTrigger" version="1">gatilho direito</content>
+  <content contentuid="BG3AccessRollButtonY" version="2">rolar o dado, botão [1]</content>
+  <content contentuid="BG3AccessRolled" version="1">resultado da rolagem </content>
+  <content contentuid="BG3AccessRollsAgainst" version="1">rolagens contra </content>
+  <content contentuid="BG3AccessRuneKey" version="1">chave rúnica</content>
+  <content contentuid="BG3AccessRuneTablet" version="1">placa rúnica</content>
+  <content contentuid="BG3AccessSDamage" version="1">dano de [1]</content>
+  <content contentuid="BG3AccessSDownloads" version="1">[1] downloads</content>
+  <content contentuid="BG3AccessSMore" version="1">, mais [1]</content>
+  <content contentuid="BG3AccessSave" version="1">Jogo salvo</content>
+  <content contentuid="BG3AccessSave157dca92" version="1">jogo salvo</content>
+  <content contentuid="BG3AccessSaveGroup" version="1">, grupo de jogos salvos, </content>
+  <content contentuid="BG3AccessSaved" version="1">Salvo</content>
+  <content contentuid="BG3AccessSaving" version="1">Salvando</content>
+  <content contentuid="BG3AccessScannerRange" version="1">Alcance do scanner</content>
+  <content contentuid="BG3AccessScanningUnavailable" version="1">Scanner indisponível</content>
+  <content contentuid="BG3AccessScreenReadingOn" version="1">Leitura de tela ativada</content>
+  <content contentuid="BG3AccessScreenWithNoEntries" version="1">tela sem entradas</content>
+  <content contentuid="BG3AccessSections" version="1">Seções</content>
+  <content contentuid="BG3AccessSelectionEditingInThisSectionIsNotSupportedYet" version="1">Ainda não é possível alterar a seleção nesta seção</content>
+  <content contentuid="BG3AccessSevenOClock" version="1">às sete horas</content>
+  <content contentuid="BG3AccessShiftTab" version="1">Shift Tab</content>
+  <content contentuid="BG3AccessSlideAlongWalls" version="1">Deslizar ao longo das paredes</content>
+  <content contentuid="BG3AccessSlider" version="1">controle deslizante</content>
+  <content contentuid="BG3AccessSlopeTone" version="1">Tom de inclinação</content>
+  <content contentuid="BG3AccessSonar" version="1">Sonar</content>
+  <content contentuid="BG3AccessSonarRange" version="1">Alcance do sonar</content>
+  <content contentuid="BG3AccessSorceryPoint" version="1">ponto de feitiçaria</content>
+  <content contentuid="BG3AccessSouth" version="1">sul</content>
+  <content contentuid="BG3AccessSoutheast" version="1">sudeste</content>
+  <content contentuid="BG3AccessSouthwest" version="1">sudoeste</content>
+  <content contentuid="BG3AccessSpellPreparation" version="1">Preparação de magias</content>
+  <content contentuid="BG3AccessSpellReplacement" version="1">Substituição de magias</content>
+  <content contentuid="BG3AccessStandingStill" version="1">Sem se mover</content>
+  <content contentuid="BG3AccessStart" version="1">Start</content>
+  <content contentuid="BG3AccessStepCursorBackward" version="1">Recuar o cursor um passo</content>
+  <content contentuid="BG3AccessStepCursorForward" version="1">Avançar o cursor um passo</content>
+  <content contentuid="BG3AccessStepCursorLeft" version="1">Mover o cursor um passo à esquerda</content>
+  <content contentuid="BG3AccessStepCursorRight" version="1">Mover o cursor um passo à direita</content>
+  <content contentuid="BG3AccessSteps" version="1">passos</content>
+  <content contentuid="BG3AccessStillToChoose" version="1">Falta escolher: </content>
+  <content contentuid="BG3AccessStolen" version="1">roubado</content>
+  <content contentuid="BG3AccessStop" version="1">Parada</content>
+  <content contentuid="BG3AccessStopHard" version="1">Parada forçada</content>
+  <content contentuid="BG3AccessStopWithTheStick" version="1">. Pare com o analógico</content>
+  <content contentuid="BG3AccessStrengthSavingThrow" version="1">Teste de resistência de Força</content>
+  <content contentuid="BG3AccessSuccess" version="1">sucesso</content>
+  <content contentuid="BG3AccessSuperiorityDie" version="1">dado de superioridade</content>
+  <content contentuid="BG3AccessSupplies" version="1">suprimentos </content>
+  <content contentuid="BG3AccessSurfaceAbove" version="1">Superfície acima</content>
+  <content contentuid="BG3AccessSurfaceBelow" version="1">Superfície abaixo</content>
+  <content contentuid="BG3AccessTabOne" version="1">aba um</content>
+  <content contentuid="BG3AccessTabTwo" version="1">aba dois</content>
+  <content contentuid="BG3AccessTags" version="1">etiquetas: </content>
+  <content contentuid="BG3AccessTaken" version="1">Já escolhido: </content>
+  <content contentuid="BG3AccessTargetGone" version="1">O alvo desapareceu: </content>
+  <content contentuid="BG3AccessTargetNoLongerAvailable" version="1">O alvo não está mais disponível</content>
+  <content contentuid="BG3AccessTenOClock" version="1">às dez horas</content>
+  <content contentuid="BG3AccessText" version="1"> - </content>
+  <content contentuid="BG3AccessText0fM" version="1">[1] m</content>
+  <content contentuid="BG3AccessText0fMLeft" version="1">, faltam [1] m</content>
+  <content contentuid="BG3AccessText1fMillion" version="1">[1] milhões</content>
+  <content contentuid="BG3AccessTextBox" version="1">caixa de texto</content>
+  <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">Ainda faltam escolhas</content>
+  <content contentuid="BG3AccessControllerInterfaceRequired" version="1">A interface de controle está desativada. Conecte um controle e pressione um dos botões. Você pode deixar o modo de entrada em automático.</content>
+  <content contentuid="BG3AccessTheGameIsAsking" version="1">O jogo pergunta. </content>
+  <content contentuid="BG3AccessTheGameIsWaitingForAnAnswer" version="1">O jogo aguarda uma resposta</content>
+  <content contentuid="BG3AccessTheNameIsNotAccepted" version="1">O nome não é válido</content>
+  <content contentuid="BG3AccessTheTargetIsInAnotherPlace" version="1">o alvo está em outro lugar: </content>
+  <content contentuid="BG3AccessTheirTurn" version="1">é a vez desse personagem</content>
+  <content contentuid="BG3AccessThereAreTargetsInOtherPlaces" version="1">Há alvos em outros lugares: </content>
+  <content contentuid="BG3AccessThereIsNoGroundThatWay" version="1">Não há chão nessa direção</content>
+  <content contentuid="BG3AccessThereIsNoWalkingToThatTarget" version="1">Não dá para chegar a pé a esse alvo</content>
+  <content contentuid="BG3AccessThisObjectiveHasNoPointOnTheMap" version="1">este objetivo não tem marcador no mapa</content>
+  <content contentuid="BG3AccessThisObjectiveIsNotInTheGameSOwnQuestList" version="1">este objetivo não está na lista de missões do jogo</content>
+  <content contentuid="BG3AccessThisObjectiveSTargetIsInAnotherPlace" version="1">o alvo deste objetivo está em outro lugar: </content>
+  <content contentuid="BG3AccessThisObjectiveSTargetIsNotInThisPlace" version="1">o alvo deste objetivo não está aqui</content>
+  <content contentuid="BG3AccessThisScreenCannotBeRead" version="1">Não é possível ler esta tela</content>
+  <content contentuid="BG3AccessThisScreenCannotBeReadThroughTheTree" version="1">Não é possível ler esta tela pela árvore da interface</content>
+  <content contentuid="BG3AccessThrow" version="1">arremessar</content>
+  <content contentuid="BG3AccessThrownItemDamage" version="1">dano do item arremessado</content>
+  <content contentuid="BG3AccessToTheArea" version="1">, em direção à área </content>
+  <content contentuid="BG3AccessTooltipDepthLimitReached" version="1">Limite de profundidade das dicas atingido</content>
+  <content contentuid="BG3AccessTopOfTheList" version="1">início da lista</content>
+  <content contentuid="BG3AccessTotal" version="1">, total </content>
+  <content contentuid="BG3AccessTrade" version="1">Negociar</content>
+  <content contentuid="BG3AccessTrained" version="1">proficiente</content>
+  <content contentuid="BG3AccessTraps" version="1">armadilhas</content>
+  <content contentuid="BG3AccessTurn" version="1">Turno: </content>
+  <content contentuid="BG3AccessTurn9b473845" version="1">turno</content>
+  <content contentuid="BG3AccessTurnLeft45Degrees" version="1">Girar 45 graus à esquerda</content>
+  <content contentuid="BG3AccessTurnListenerLeft" version="1">Virar o ouvinte para a esquerda</content>
+  <content contentuid="BG3AccessTurnListenerRight" version="1">Virar o ouvinte para a direita</content>
+  <content contentuid="BG3AccessTurnRight45Degrees" version="1">Girar 45 graus à direita</content>
+  <content contentuid="BG3AccessTutorial" version="1">Tutorial. </content>
+  <content contentuid="BG3AccessTwoOClock" version="1">às duas horas</content>
+  <content contentuid="BG3AccessTypeWithTheKeyboard" version="1">digite com o teclado</content>
+  <content contentuid="BG3AccessUnarmedAttack" version="1">ataque desarmado</content>
+  <content contentuid="BG3AccessUnarmedDamage" version="1">dano desarmado</content>
+  <content contentuid="BG3AccessUnavailable" version="1">, indisponível</content>
+  <content contentuid="BG3AccessUnavailableba691ba0" version="1">indisponível</content>
+  <content contentuid="BG3AccessUnbound" version="1">sem atribuição</content>
+  <content contentuid="BG3AccessUnderwear" version="1">roupa íntima</content>
+  <content contentuid="BG3AccessUnexplored" version="1">inexplorado</content>
+  <content contentuid="BG3AccessUnexploredBoundary" version="1">Limite inexplorado</content>
+  <content contentuid="BG3AccessUnexploredOrBlocked" version="1">Inexplorado ou bloqueado</content>
+  <content contentuid="BG3AccessUnspentAbilityPoints" version="1">Pontos de atributo não gastos: </content>
+  <content contentuid="BG3AccessUpdateAvailable" version="1">atualização disponível</content>
+  <content contentuid="BG3AccessUpdated" version="1">data de atualização </content>
+  <content contentuid="BG3AccessUseLeftAndRightToChangeThisSettingEscapeClosesSettings" version="1">Use as setas para a esquerda e para a direita para alterar esta configuração. Escape para fechar as configurações.</content>
+  <content contentuid="BG3AccessVanity" version="1">de acampamento</content>
+  <content contentuid="BG3AccessVanityBoots" version="1">botas de acampamento</content>
+  <content contentuid="BG3AccessVanityClothes" version="1">roupas de acampamento</content>
+  <content contentuid="BG3AccessVersatile" version="1">versátil</content>
+  <content contentuid="BG3AccessVersion" version="1">Versão </content>
+  <content contentuid="BG3AccessVersion10fb8127" version="1">versão </content>
+  <content contentuid="BG3AccessWalkable" version="1">Transitável</content>
+  <content contentuid="BG3AccessWalking" version="1">Andando </content>
+  <content contentuid="BG3AccessWalking5774f7b3" version="1">Andando: </content>
+  <content contentuid="BG3AccessWalkingThatWay" version="1">. Andando nessa direção: </content>
+  <content contentuid="BG3AccessWalkingTo" version="1">Indo a pé até: </content>
+  <content contentuid="BG3AccessWalkingToTheCrossing" version="1">andando até a passagem</content>
+  <content contentuid="BG3AccessWallToneRange" version="1">Alcance dos tons de parede</content>
+  <content contentuid="BG3AccessWallTones" version="1">Tons de parede</content>
+  <content contentuid="BG3AccessWarPriestAction" version="1">ação de sacerdote da guerra</content>
+  <content contentuid="BG3AccessWaypoint" version="1">ponto de rota</content>
+  <content contentuid="BG3AccessWeaponDamage" version="1">dano de arma</content>
+  <content contentuid="BG3AccessWeight" version="1">peso </content>
+  <content contentuid="BG3AccessWest" version="1">oeste</content>
+  <content contentuid="BG3AccessWhereAmI" version="1">Onde estou?</content>
+  <content contentuid="BG3AccessWisdomSavingThrow" version="1">Teste de resistência de Sabedoria</content>
+  <content contentuid="BG3AccessWithMods" version="1">com mods</content>
+  <content contentuid="BG3AccessWorldBindingallies" version="1">Revisar aliados</content>
+  <content contentuid="BG3AccessWorldBindingalliesPrevious" version="1">Revisar aliado anterior</content>
+  <content contentuid="BG3AccessWorldBindingbackward" version="1">Mover o cursor para trás</content>
+  <content contentuid="BG3AccessWorldBindingcategoryNext" version="1">Próxima categoria do scanner</content>
+  <content contentuid="BG3AccessWorldBindingcategoryPrevious" version="1">Categoria anterior do scanner</content>
+  <content contentuid="BG3AccessWorldBindingdescribe" version="1">Descrever o alvo selecionado</content>
+  <content contentuid="BG3AccessWorldBindingdescribePlace" version="1">Descrever o local atual</content>
+  <content contentuid="BG3AccessWorldBindingdownFloor" version="1">Seguir a superfície para baixo</content>
+  <content contentuid="BG3AccessWorldBindingenemies" version="1">Revisar inimigos</content>
+  <content contentuid="BG3AccessWorldBindingenemiesPrevious" version="1">Revisar inimigo anterior</content>
+  <content contentuid="BG3AccessWorldBindingexits" version="1">Revisar saídas</content>
+  <content contentuid="BG3AccessWorldBindingexitsPrevious" version="1">Revisar saída anterior</content>
+  <content contentuid="BG3AccessWorldBindingforward" version="1">Mover o cursor para a frente</content>
+  <content contentuid="BG3AccessWorldBindingholdSonar" version="1">Sonar enquanto estiver pressionado</content>
+  <content contentuid="BG3AccessWorldBindingholdWalls" version="1">Tons de parede enquanto estiver pressionado</content>
+  <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Inspecionar o alvo sob o cursor</content>
+  <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Inspecionar o alvo selecionado</content>
+  <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Interagir na posição do cursor</content>
+  <content contentuid="BG3AccessWorldBindingcastNow" version="1">Lançar com os alvos selecionados</content>
+  <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Interagir com o alvo selecionado</content>
+  <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Menu do jogo para o alvo selecionado</content>
+  <content contentuid="BG3AccessWorldBindingleft" version="1">Mover o cursor para a esquerda</content>
+  <content contentuid="BG3AccessWorldBindingmarkers" version="1">Revisar pontos de interesse</content>
+  <content contentuid="BG3AccessWorldBindingmarkersPrevious" version="1">Revisar ponto de interesse anterior</content>
+  <content contentuid="BG3AccessWorldBindingmove" version="1">Ir até o cursor</content>
+  <content contentuid="BG3AccessWorldBindingneutrals" version="1">Revisar personagens neutros</content>
+  <content contentuid="BG3AccessWorldBindingneutralsPrevious" version="1">Revisar personagem neutro anterior</content>
+  <content contentuid="BG3AccessWorldBindingnext" version="1">Próximo elemento do scanner</content>
+  <content contentuid="BG3AccessWorldBindingobjects" version="1">Revisar elementos interativos</content>
+  <content contentuid="BG3AccessWorldBindingobjectsPrevious" version="1">Revisar elemento interativo anterior</content>
+  <content contentuid="BG3AccessWorldBindingoverlay" version="1">Alternar a camada de navegação</content>
+  <content contentuid="BG3AccessWorldBindingpartyPosition" version="1">Anunciar a posição do personagem</content>
+  <content contentuid="BG3AccessWorldBindingping" version="1">Emitir um sinal sonoro no alvo selecionado</content>
+  <content contentuid="BG3AccessWorldBindingposition" version="1">Anunciar a posição do cursor</content>
+  <content contentuid="BG3AccessWorldBindingprevious" version="1">Elemento anterior do scanner</content>
+  <content contentuid="BG3AccessWorldBindingrecenter" version="1">Centralizar de novo no personagem</content>
+  <content contentuid="BG3AccessWorldBindingreviewToCursor" version="1">Mover o cursor até o alvo selecionado</content>
+  <content contentuid="BG3AccessWorldBindingright" version="1">Mover o cursor para a direita</content>
+  <content contentuid="BG3AccessWorldBindingsettings" version="1">Configurações de navegação</content>
+  <content contentuid="BG3AccessWorldBindingsonarMode" version="1">Alternar modo do sonar</content>
+  <content contentuid="BG3AccessWorldBindingstepBackward" version="1">Recuar o cursor um passo</content>
+  <content contentuid="BG3AccessWorldBindingstepForward" version="1">Avançar o cursor um passo</content>
+  <content contentuid="BG3AccessWorldBindingstepLeft" version="1">Mover o cursor um passo à esquerda</content>
+  <content contentuid="BG3AccessWorldBindingstepRight" version="1">Mover o cursor um passo à direita</content>
+  <content contentuid="BG3AccessWorldBindingsubcategoryNext" version="1">Próxima subcategoria do scanner</content>
+  <content contentuid="BG3AccessWorldBindingsubcategoryPrevious" version="1">Subcategoria anterior do scanner</content>
+  <content contentuid="BG3AccessWorldBindingtoggle" version="1">Foco de navegação</content>
+  <content contentuid="BG3AccessWorldBindingturnLeft" version="1">Virar o ouvinte para a esquerda</content>
+  <content contentuid="BG3AccessWorldBindingturnRight" version="1">Virar o ouvinte para a direita</content>
+  <content contentuid="BG3AccessWorldBindingturnStepLeft" version="1">Girar 45 graus à esquerda</content>
+  <content contentuid="BG3AccessWorldBindingturnStepRight" version="1">Girar 45 graus à direita</content>
+  <content contentuid="BG3AccessWorldBindingupFloor" version="1">Seguir a superfície para cima</content>
+  <content contentuid="BG3AccessWorldBindingwallMode" version="1">Alternar modo dos tons de parede</content>
+  <content contentuid="BG3AccessWorldBindingwhere" version="1">Onde estou?</content>
+  <content contentuid="BG3AccessWorldCategoryall" version="1">Tudo</content>
+  <content contentuid="BG3AccessWorldCategorycharacters" version="1">Personagens</content>
+  <content contentuid="BG3AccessWorldCategoryhazards" version="1">Perigos</content>
+  <content contentuid="BG3AccessWorldCategoryitems" version="1">Itens</content>
+  <content contentuid="BG3AccessWorldCategorymarkers" version="1">Pontos de interesse</content>
+  <content contentuid="BG3AccessWorldCategoryunexplored" version="1">Inexplorado</content>
+  <content contentuid="BG3AccessWorldCategoryobjects" version="1">Elementos interativos</content>
+  <content contentuid="BG3AccessWorldSettingnorthUp" version="1">Manter a câmera voltada para o norte</content>
+  <content contentuid="BG3AccessWorldSettingpadChords" version="1">Combinações de botões do controle</content>
+  <content contentuid="BG3AccessWorldSettingpadLayout" version="1">Layout do controle</content>
+  <content contentuid="BG3AccessWorldSettingkeyboardLayout" version="1">Layout do teclado</content>
+  <content contentuid="BG3AccessWorldlayoutAuto" version="1">automático</content>
+  <content contentuid="BG3AccessWorldqwerty" version="1">QWERTY</content>
+  <content contentuid="BG3AccessWorldazerty" version="1">AZERTY</content>
+  <content contentuid="BG3AccessWorldqwertz" version="1">QWERTZ</content>
+  <content contentuid="BG3AccessWorldSettinghideLooted" version="1">Ocultar recipientes e cadáveres já vasculhados e vazios</content>
+  <content contentuid="BG3AccessWorldSettinghideFurnishings" version="1">Mostrar móveis e louça só na própria subcategoria</content>
+  <content contentuid="BG3AccessWorldSettingprimary" version="1">Modo principal do cursor</content>
+  <content contentuid="BG3AccessWorldSettingrange" version="1">Alcance do scanner</content>
+  <content contentuid="BG3AccessWorldSettingreset" version="1">Restaurar configurações padrão de navegação</content>
+  <content contentuid="BG3AccessWorldSettingslope" version="1">Tom de altura</content>
+  <content contentuid="BG3AccessWorldSettingsonar" version="1">Sonar</content>
+  <content contentuid="BG3AccessWorldSettingsonarRange" version="1">Alcance do sonar</content>
+  <content contentuid="BG3AccessWorldSettingspeed" version="1">Velocidade do cursor</content>
+  <content contentuid="BG3AccessWorldSettingstep" version="1">Tamanho do passo do cursor</content>
+  <content contentuid="BG3AccessWorldSettingunits" version="1">Unidades de distância</content>
+  <content contentuid="BG3AccessWorldSettingvolume" version="1">Volume do áudio de navegação</content>
+  <content contentuid="BG3AccessWorldSettingwallRange" version="1">Alcance dos tons de parede</content>
+  <content contentuid="BG3AccessWorldSettingwallSlide" version="1">Deslizar ao longo das paredes</content>
+  <content contentuid="BG3AccessWorldSettingwalls" version="1">Tons de parede</content>
+  <content contentuid="BG3AccessWorldSettinghazardCues" version="1">Sons de perigo sob o cursor</content>
+  <content contentuid="BG3AccessWorldSettingfootsteps" version="1">Som de passos sob o cursor</content>
+  <content contentuid="BG3AccessWorldSettingfootstepVolume" version="1">Volume dos passos</content>
+  <content contentuid="BG3AccessWorldveryQuiet" version="1">muito baixo</content>
+  <content contentuid="BG3AccessWorldquiet" version="1">baixo</content>
+  <content contentuid="BG3AccessWorldmedium" version="1">médio</content>
+  <content contentuid="BG3AccessWorldVisibilityUnavailable" version="1">Dados de visibilidade indisponíveis</content>
+  <content contentuid="BG3AccessWorldchords" version="1">só combinações de botões</content>
+  <content contentuid="BG3AccessWorlddpad" version="1">scanner no direcional</content>
+  <content contentuid="BG3AccessWorldabove" version="1">acima</content>
+  <content contentuid="BG3AccessWorldall" version="1">tudo</content>
+  <content contentuid="BG3AccessWorldallies" version="1">aliados</content>
+  <content contentuid="BG3AccessWorldbelow" version="1">abaixo</content>
+  <content contentuid="BG3AccessWorldchanges" version="1">ao mudar</content>
+  <content contentuid="BG3AccessWorldcharacters" version="1">personagens</content>
+  <content contentuid="BG3AccessWorldcontainers" version="1">recipientes</content>
+  <content contentuid="BG3AccessWorldcontinuous" version="1">contínuo</content>
+  <content contentuid="BG3AccessWorlddoors" version="1">portas</content>
+  <content contentuid="BG3AccessWorldeast" version="1">leste</content>
+  <content contentuid="BG3AccessWorldenemies" version="1">inimigos</content>
+  <content contentuid="BG3AccessWorldexits" version="1">saídas</content>
+  <content contentuid="BG3AccessWorldfeet" version="1">pés</content>
+  <content contentuid="BG3AccessWorldhazards" version="1">perigos</content>
+  <content contentuid="BG3AccessWorlditems" version="1">itens</content>
+  <content contentuid="BG3AccessWorldmarkers" version="1">marcadores</content>
+  <content contentuid="BG3AccessWorldmetres" version="1">metros</content>
+  <content contentuid="BG3AccessWorldmoving" version="1">em movimento</content>
+  <content contentuid="BG3AccessWorldneutrals" version="1">neutros</content>
+  <content contentuid="BG3AccessWorldcorpses" version="1">cadáveres</content>
+  <content contentuid="BG3AccessWorldnorth" version="1">norte</content>
+  <content contentuid="BG3AccessWorldnortheast" version="1">nordeste</content>
+  <content contentuid="BG3AccessWorldnorthwest" version="1">noroeste</content>
+  <content contentuid="BG3AccessWorldobjects" version="1">elementos interativos</content>
+  <content contentuid="BG3AccessWorldfurniture" version="1">móveis</content>
+  <content contentuid="BG3AccessWorldtableware" version="1">louça</content>
+  <content contentuid="BG3AccessWorldsearched" version="1">vasculhados</content>
+  <content contentuid="BG3AccessWorldoff" version="1">desativado</content>
+  <content contentuid="BG3AccessWorldon" version="1">ativado</content>
+  <content contentuid="BG3AccessWorldsouth" version="1">sul</content>
+  <content contentuid="BG3AccessWorldsoutheast" version="1">sudeste</content>
+  <content contentuid="BG3AccessWorldsouthwest" version="1">sudoeste</content>
+  <content contentuid="BG3AccessWorldsteps" version="1">passos</content>
+  <content contentuid="BG3AccessWorldtraps" version="1">armadilhas</content>
+  <content contentuid="BG3AccessWorldunexplored" version="1">inexplorado</content>
+  <content contentuid="BG3AccessWorldwest" version="1">oeste</content>
+  <content contentuid="BG3AccessYou" version="1">você</content>
+  <content contentuid="BG3AccessMapAreaReached" version="1">Você chegou a este ponto. É uma área do mapa. Não há nada para pressionar aqui</content>
+  <content contentuid="BG3AccessYouAreHere" version="1">você está aqui</content>
+  <content contentuid="BG3AccessYouAreThere" version="1">Você chegou</content>
+  <content contentuid="BG3AccessYouAreThereActionButtonA" version="2">Você chegou. Para agir, pressione o botão [1]</content>
+  <content contentuid="BG3AccessYouc76ec14b" version="1">você </content>
+  <content contentuid="BG3AccessDialogue" version="1">Diálogo</content>
+  <content contentuid="BG3AccessDialogueReplies" version="1">Respostas</content>
+  <content contentuid="BG3AccessDialogueActions" version="1">Ações de diálogo</content>
+  <content contentuid="BG3AccessDialogueModifiers" version="1">Modificadores</content>
+  <content contentuid="BG3AccessDialogueBonusesAdded" version="1">Bônus adicionados</content>
+  <content contentuid="BG3AccessDialogueBonusesAvailable" version="1">Bônus disponíveis</content>
+  <content contentuid="BG3AccessDialogueBonusSwapped" version="1">Troca de [1] por [2]</content>
+  <content contentuid="BG3AccessDialogueBonusFrom" version="1">[1], de [2]</content>
+  <content contentuid="BG3AccessDialogueSkillCheck" version="1">Teste de perícia</content>
+  <content contentuid="BG3AccessDialogueTarget" version="1">Classe de dificuldade [1]</content>
+  <content contentuid="BG3AccessDialogueRollResult" version="1">[1]. Resultado da rolagem: [2]</content>
+  <content contentuid="BG3AccessLootItemCount" version="1">[1], quantidade [2]</content>
+  <content contentuid="BG3AccessLootValue" version="1">Valor em ouro: [1]</content>
+  <content contentuid="BG3AccessLootWeight" version="1">Peso: [1] kg</content>
+  <content contentuid="BG3AccessLootEmpty" version="1">Vazio</content>
+  <content contentuid="BG3AccessLootActions" version="1">Ações</content>
+  <content contentuid="BG3AccessLootContainerOf" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessTutorialTitle" version="1">Tutorial</content>
+  <content contentuid="BG3AccessTutorialActions" version="1">Ações do tutorial</content>
+  <content contentuid="BG3AccessTutorialPrevious" version="1">Página anterior</content>
+  <content contentuid="BG3AccessTutorialNext" version="1">Próxima página</content>
+  <content contentuid="BG3AccessRestPanel" version="1">Descanso</content>
+  <content contentuid="BG3AccessLoadGame" version="1">Carregar jogo</content>
+  <content contentuid="BG3AccessSaveGame" version="1">Salvar jogo</content>
+  <content contentuid="BG3AccessSaveName" version="1">Nome do jogo salvo</content>
+  <content contentuid="BG3AccessSaveEntry" version="1">[1], [2], [3]</content>
+  <content contentuid="BG3AccessSaveEntryShort" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessSaveDetail" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessSaveHonourMode" version="1">Modo honra</content>
+  <content contentuid="BG3AccessSavePlaythrough" version="1">Campanha</content>
+  <content contentuid="BG3AccessSaveUnnamed" version="1">Jogo salvo sem nome</content>
+  <content contentuid="BG3AccessSavesEmpty" version="1">Nenhum jogo salvo</content>
+  <content contentuid="BG3AccessPadHold" version="1">mantenha [1] pressionado</content>
+  <content contentuid="BG3AccessTextField" version="1">campo de texto</content>
+  <content contentuid="BG3AccessPadCameraBack" version="2">. Para restaurar a visão, use [1] ou [2]</content>
+  <content contentuid="BG3AccessPadLeftStickPress" version="1">Botão do analógico esquerdo</content>
+  <content contentuid="BG3AccessPadRightStickPress" version="1">Botão do analógico direito</content>
+  <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingpadPlayStation" version="1">Nomes dos botões do PlayStation</content>
+  <content contentuid="BG3AccessPadPSCross" version="1">Xis</content>
+  <content contentuid="BG3AccessPadPSCircle" version="1">Círculo</content>
+  <content contentuid="BG3AccessPadPSSquare" version="1">Quadrado</content>
+  <content contentuid="BG3AccessPadPSTriangle" version="1">Triângulo</content>
+  <content contentuid="BG3AccessPadPSCreate" version="1">Criar</content>
+  <content contentuid="BG3AccessPadPSOptions" version="1">Options</content>
+  <content contentuid="BG3AccessPadView" version="1">Botão Exibir</content>
+  <content contentuid="BG3AccessPadMenu" version="1">Botão Menu</content>
+  <content contentuid="BG3AccessPadLeftTrigger" version="1">Gatilho esquerdo</content>
+  <content contentuid="BG3AccessPadRightTrigger" version="1">Gatilho direito</content>
+  <content contentuid="BG3AccessPadLeftBumper" version="1">Botão superior esquerdo</content>
+  <content contentuid="BG3AccessPadRightBumper" version="1">Botão superior direito</content>
+  <content contentuid="BG3AccessSaveList" version="1">Jogos salvos</content>
+  <content contentuid="BG3AccessJournalUpdated" version="1">atualizado</content>
+  <content contentuid="BG3AccessJournalEmpty" version="1">Nenhuma missão</content>
+  <content contentuid="BG3AccessInventoryNew" version="1">novo</content>
+  <content contentuid="BG3AccessInventoryGold" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessInventoryWeight" version="1">Peso: [1] de [2]</content>
+  <content contentuid="BG3AccessInventorySlotItem" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessInventoryPageUnsupported" version="1">Ainda não é possível usar esta página com o teclado</content>
+  <content contentuid="BG3AccessSheetProficient" version="1">proficiente</content>
+  <content contentuid="BG3AccessSheetExpertise" version="1">especialização</content>
+  <content contentuid="BG3AccessSheetSavingThrowProficient" version="1">proficiente em testes de resistência</content>
+  <content contentuid="BG3AccessSheetPrimaryAbility" version="1">atributo principal</content>
+  <content contentuid="BG3AccessSheetImmune" version="1">imune</content>
+  <content contentuid="BG3AccessSheetResistant" version="1">resistente</content>
+  <content contentuid="BG3AccessSheetVulnerable" version="1">vulnerável</content>
+  <content contentuid="BG3AccessInventoryMenuSubItem" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessInventoryPanelTitle" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessJournalCategory" version="1">Categoria</content>
+  <content contentuid="BG3AccessJournalObjectiveDone" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessCombatActingNow" version="1">agindo agora</content>
+  <content contentuid="BG3AccessCombatAction" version="1">ação</content>
+  <content contentuid="BG3AccessCombatActionCancelled" version="1">Ação cancelada</content>
+  <content contentuid="BG3AccessCombatActionRefused" version="1">O jogo recusou a ação</content>
+  <content contentuid="BG3AccessCombatNoAttackOn" version="1">O jogo não oferece ataques contra [1]</content>
+  <content contentuid="BG3AccessCombatChoiceNotReadied" version="1">O jogo não preparou [1]</content>
+  <content contentuid="BG3AccessCombatPointerCovered" version="1">O ponteiro está sobre a interface do jogo e não há espaço livre para posicioná-lo</content>
+  <content contentuid="BG3AccessCombatActions" version="1">[1] ações</content>
+  <content contentuid="BG3AccessCombatAdvantageFrom" version="1">vantagem: [1]</content>
+  <content contentuid="BG3AccessCombatAiming" version="1">Mirando com [1]</content>
+  <content contentuid="BG3AccessCombatAimingTargets" version="1">Mirando com [1], alvos: [2]</content>
+  <content contentuid="BG3AccessCombatAimingPool" version="1">Mirando com [1], até [2] alvos, pontos de vida: [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosen" version="1">[1], alvo [2] de [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosenPool" version="1">[1], alvo [2] de [3], pontos de vida restantes: [4]</content>
+  <content contentuid="BG3AccessCombatTargetsChosen" version="1">Alvos selecionados: [1] de [2]</content>
+  <content contentuid="BG3AccessCombatPoolLeft" version="1">Pontos de vida restantes: [1]</content>
+  <content contentuid="BG3AccessCombatCastNow" version="1">Lançando [1], alvos: [2]</content>
+  <content contentuid="BG3AccessCombatNoTargetsChosen" version="1">Nenhum alvo selecionado ainda</content>
+  <content contentuid="BG3AccessCombatOneTarget" version="1">[1] só aceita um alvo</content>
+  <content contentuid="BG3AccessCombatAtLevel" version="1">no nível [1]</content>
+  <content contentuid="BG3AccessCombatBegins" version="1">Combate</content>
+  <content contentuid="BG3AccessCombatBonusAction" version="1">ação bônus</content>
+  <content contentuid="BG3AccessCombatCanKill" version="1">pode matar</content>
+  <content contentuid="BG3AccessCombatCannotUseHere" version="1">não pode ser usado aqui</content>
+  <content contentuid="BG3AccessCombatCanUseHere" version="1">pode ser usado aqui</content>
+  <content contentuid="BG3AccessCombatNoTarget" version="1">Sem alvo</content>
+  <content contentuid="BG3AccessCombatConcentration" version="1">concentração</content>
+  <content contentuid="BG3AccessCombatCostAction" version="1">ação</content>
+  <content contentuid="BG3AccessCombatCostBonus" version="1">ação bônus</content>
+  <content contentuid="BG3AccessCombatCostReaction" version="1">reação</content>
+  <content contentuid="BG3AccessCombatDisadvantageFrom" version="1">desvantagem: [1]</content>
+  <content contentuid="BG3AccessCombatDown" version="1">caído</content>
+  <content contentuid="BG3AccessCombatEnds" version="1">Fim do combate</content>
+  <content contentuid="BG3AccessCombatEnemy" version="1">inimigo</content>
+  <content contentuid="BG3AccessCombatHasLevels" version="2">tem níveis superiores</content>
+  <content contentuid="BG3AccessCombatHealth" version="1">[1] de [2] de vida</content>
+  <content contentuid="BG3AccessCombatHitChance" version="1">[1]% de chance de acertar</content>
+  <content contentuid="BG3AccessCombatHudActions" version="1">Ações</content>
+  <content contentuid="BG3AccessCombatHudClosed" version="1">Barra de ações fechada</content>
+  <content contentuid="BG3AccessCombatHudOrder" version="1">Ordem dos turnos</content>
+  <content contentuid="BG3AccessCombatHudCharacter" version="1">Personagem</content>
+  <content contentuid="BG3AccessCombatHudWeapons" version="1">Armas</content>
+  <content contentuid="BG3AccessCombatHudResources" version="1">Recursos</content>
+  <content contentuid="BG3AccessCombatHudReactions" version="1">Reações</content>
+  <content contentuid="BG3AccessCombatHudSections" version="1">Seções</content>
+  <content contentuid="BG3AccessCombatHudTurn" version="1">Turno e descanso</content>
+  <content contentuid="BG3AccessCombatHudTitle" version="1">Barra de ações</content>
+  <content contentuid="BG3AccessCombatHudUnavailable" version="1">Barra de ações indisponível</content>
+  <content contentuid="BG3AccessCombatKey" version="1">tecla [1]</content>
+  <content contentuid="BG3AccessCombatLogEmpty" version="1">O registro de combate está vazio</content>
+  <content contentuid="BG3AccessCombatLogFirst" version="1">Primeira linha. [1]</content>
+  <content contentuid="BG3AccessCombatLogLast" version="1">Linha mais recente. [1]</content>
+  <content contentuid="BG3AccessCombatMetres" version="1">[1] m</content>
+  <content contentuid="BG3AccessCombatMoveAfter" version="1">depois vão sobrar [1]</content>
+  <content contentuid="BG3AccessCombatMovementLeft" version="1">[1] de movimento</content>
+  <content contentuid="BG3AccessCombatMovePlan" version="1">Ao alcance, custa [1]</content>
+  <content contentuid="BG3AccessCombatMoveTooFar" version="1">Muito longe, [1], restam [2]</content>
+  <content contentuid="BG3AccessCombatWalkThereFirst" version="1">[1]. A [2] de distância. Pressione I de novo para ir até lá</content>
+  <content contentuid="BG3AccessCombatWalkingTo" version="1">Caminhando até [1]</content>
+  <content contentuid="BG3AccessCombatMovePartialPlan" version="1">Muito longe, [1]. Neste turno você pode avançar [2] e ainda vão faltar [3]</content>
+  <content contentuid="BG3AccessCombatMovingToward" version="1">Avançando [1] em direção a [2], ainda faltam [3]</content>
+  <content contentuid="BG3AccessCombatGoal" version="1">o destino</content>
+  <content contentuid="BG3AccessCombatGoalLeft" version="1">até [1], [2]</content>
+  <content contentuid="BG3AccessCombatGoalTurns" version="1">cerca de [1] turnos</content>
+  <content contentuid="BG3AccessCombatNeeds" version="1">requer [1]</content>
+  <content contentuid="BG3AccessCombatNoCharacter" version="1">Nenhum personagem</content>
+  <content contentuid="BG3AccessCombatNoPreview" version="1">Sem prévia para este alvo</content>
+  <content contentuid="BG3AccessCombatNotAiming" version="1">Nenhuma ação preparada</content>
+  <content contentuid="BG3AccessCombatNothingLeft" version="1">não resta nada</content>
+  <content contentuid="BG3AccessCombatNotInCombat" version="1">Fora de combate</content>
+  <content contentuid="BG3AccessCombatOrderUnknown" version="1">Ordem dos turnos indisponível</content>
+  <content contentuid="BG3AccessCombatProvokes" version="1">provoca ataques de oportunidade</content>
+  <content contentuid="BG3AccessCombatAreaYou" version="1">você</content>
+  <content contentuid="BG3AccessCombatAreaAllies" version="1">atinge aliados, [1]</content>
+  <content contentuid="BG3AccessCombatAreaCatches" version="1">atinge [1]</content>
+  <content contentuid="BG3AccessCombatAreaCount" version="1">atinge mais [1]</content>
+  <content contentuid="BG3AccessCombatAreaNobody" version="1">não atinge ninguém</content>
+  <content contentuid="BG3AccessCombatAreaBurst" version="1">explosão, [1] m</content>
+  <content contentuid="BG3AccessCombatEmptySlot" version="1">vazio</content>
+  <content contentuid="BG3AccessCombatVariants" version="1">Variantes</content>
+  <content contentuid="BG3AccessCombatEndTurn" version="1">Encerrar turno</content>
+  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">Cancelar fim do turno</content>
+  <content contentuid="BG3AccessCombatFlee" version="1">Fugir</content>
+  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">Modo por turnos</content>
+  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">Sair do modo por turnos</content>
+  <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Fim de turno cancelado</content>
+  <content contentuid="BG3AccessCombatXpEach" version="1">Experiência, [1] para cada um dos [2] integrantes do grupo</content>
+  <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] pode subir de nível</content>
+  <content contentuid="BG3AccessHealthFromTo" version="1">de [1] para [2]</content>
+  <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Fim de turno solicitado</content>
+  <content contentuid="BG3AccessCombatPadUsesA" version="2">No controle, [1] executa a ação preparada</content>
+  <content contentuid="BG3AccessCombatRadialPage" version="1">página [1] de [2]</content>
+  <content contentuid="BG3AccessCombatQuantity" version="1">quantidade restante, [1]</content>
+  <content contentuid="BG3AccessCombatResourceLeft" version="1">disponível, [1] de [2]</content>
+  <content contentuid="BG3AccessCombatFilterOn" version="1">filtro ativado</content>
+  <content contentuid="BG3AccessCombatReaction" version="1">reação</content>
+  <content contentuid="BG3AccessCombatReady" version="1">pronto</content>
+  <content contentuid="BG3AccessCombatSomeone" version="1">alguém</content>
+  <content contentuid="BG3AccessCombatSpellLevel" version="1">magia de nível [1]</content>
+  <content contentuid="BG3AccessCombatTargetsArea" version="1">área</content>
+  <content contentuid="BG3AccessCombatTargetsCreature" version="1">mira em uma criatura</content>
+  <content contentuid="BG3AccessCombatTargetsPoint" version="1">mira em um ponto</content>
+  <content contentuid="BG3AccessCombatTargetsSelf" version="1">em você</content>
+  <content contentuid="BG3AccessCombatTurnOf" version="1">Turno de [1]</content>
+  <content contentuid="BG3AccessCombatUnavailable" version="1">indisponível</content>
+  <content contentuid="BG3AccessCombatUsed" version="1">usado</content>
+  <content contentuid="BG3AccessCombatUsingAtCursor" version="1">[1] na posição do cursor</content>
+  <content contentuid="BG3AccessCombatUsingOn" version="1">[1] em [2]</content>
+  <content contentuid="BG3AccessCombatYourTurnShared" version="1">Seu turno, [1]. [2], [3]</content>
+  <content contentuid="BG3AccessCombatPartyTurn" version="1">Seu turno, [1]</content>
+  <content contentuid="BG3AccessCombatNotYourTurn" version="1">Não é seu turno</content>
+  <content contentuid="BG3AccessCombatAttacking" version="1">Atacando [1]</content>
+  <content contentuid="BG3AccessCombatYourTurn" version="1">Seu turno, [1]</content>
+  <content contentuid="BG3AccessWorldBindingcombatHud" version="1">Abrir a barra de ações</content>
+  <content contentuid="BG3AccessWorldBindingcombatStatus" version="1">Estado do personagem</content>
+  <content contentuid="BG3AccessWorldBindingcombatOrder" version="1">Ordem dos turnos</content>
+  <content contentuid="BG3AccessWorldBindingcombatSummary" version="2">Quem está por perto</content>
+  <content contentuid="BG3AccessWorldBindingcombatLog" version="1">Registro de combate, linha anterior</content>
+  <content contentuid="BG3AccessWorldBindingcombatLogNewer" version="1">Registro de combate, próxima linha</content>
+  <content contentuid="BG3AccessWorldBindingaimDetails" version="1">Detalhes da mira</content>
+  <content contentuid="BG3AccessUnexploredSpace" version="1">Área inexplorada</content>
+  <content contentuid="BG3AccessRoomNumber" version="1">Sala [1]</content>
+  <content contentuid="BG3AccessRoomClassroom" version="1">sala</content>
+  <content contentuid="BG3AccessRoomClasspassage" version="1">passagem estreita</content>
+  <content contentuid="BG3AccessRoomClasscorridor" version="1">corredor</content>
+  <content contentuid="BG3AccessRoomClasssmall" version="1">sala pequena</content>
+  <content contentuid="BG3AccessRoomClasshall" version="1">salão amplo</content>
+  <content contentuid="BG3AccessRoomClassstairs" version="1">escadas</content>
+  <content contentuid="BG3AccessRoomUnexplored" version="1">sem explorar</content>
+  <content contentuid="BG3AccessRoomUnexploredPercent" version="1">[1]% sem explorar</content>
+  <content contentuid="BG3AccessLeadsToRoom" version="1">leva a [1]</content>
+  <content contentuid="BG3AccessLeadsToUnexploredRoom" version="1">leva a uma sala inexplorada</content>
+  <content contentuid="BG3AccessExitToRoom" version="1">Saída para [1]</content>
+  <content contentuid="BG3AccessExitToUnexploredRoom" version="1">Saída para uma sala inexplorada</content>
+  <content contentuid="BG3AccessNoExitsFromThisRoom" version="1">Esta sala não tem saídas</content>
+  <content contentuid="BG3AccessNoRoomMapYet" version="1">Ainda não há mapa das salas</content>
+  <content contentuid="BG3AccessEdgeDrop" version="1">beirada, queda de [1]</content>
+  <content contentuid="BG3AccessFallDrop" version="1">dano de queda, desnível de [1]</content>
+  <content contentuid="BG3AccessTooHighUp" version="1">alto demais para escalar, subida de [1]</content>
+  <content contentuid="BG3AccessWalkableUp" version="1">dá para caminhar, subida de [1]</content>
+  <content contentuid="BG3AccessWalkableDown" version="1">dá para caminhar, descida de [1]</content>
+  <content contentuid="BG3AccessFogOfWar" version="1">névoa de guerra</content>
+  <content contentuid="BG3AccessWorldCategoryexits" version="1">Saídas</content>
+  <content contentuid="BG3AccessSkillGranted" version="1">concedida</content>
+  <content contentuid="BG3AccessCampSuppliesCount" version="1">suprimentos, [1] de [2]</content>
+  <content contentuid="BG3AccessRewardPanel" version="1">Recompensas</content>
+  <content contentuid="BG3AccessTradeGold" version="1">seu ouro, [1], ouro do comerciante, [2]</content>
+  <content contentuid="BG3AccessTradeOffers" version="1">você oferece [1] de ouro, o comerciante oferece [2] de ouro</content>
+  <content contentuid="BG3AccessTradePrice" version="1">[1] de ouro</content>
+  <content contentuid="BG3AccessTradeTraderOffer" version="1">Oferta do comerciante</content>
+  <content contentuid="BG3AccessContextMenuOpen" version="1">Ações, [1]</content>
+  <content contentuid="BG3AccessWorldCategoryquests" version="1">Alvos de missão</content>
+  <content contentuid="BG3AccessWorldquests" version="1">alvo de missão</content>
+  <content contentuid="BG3AccessRouteLength" version="1">rota de [1]</content>
+  <content contentuid="BG3AccessNoRoute" version="1">sem rota</content>
+  <content contentuid="BG3AccessRouteDoor" version="1">a rota passa por uma porta fechada a [1]</content>
+  <content contentuid="BG3AccessRouteDoorNamed" version="1">a rota passa por uma porta fechada, [1], a [2]</content>
+  <content contentuid="BG3AccessRouteDoorLocked" version="1">a rota passa por uma porta trancada, [1], a [2]</content>
+  <content contentuid="BG3AccessMovingToDoor" version="1">Indo até a porta fechada na rota, [1]</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">Em frente à porta fechada. M seleciona a porta, I interage com ela</content>
+  <content contentuid="BG3AccessWorldSettingusePassages" version="1">Atravessar passagens na rota</content>
+  <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">por [1]</content>
+  <content contentuid="BG3AccessRouteThroughPassage" version="1">por uma passagem</content>
+  <content contentuid="BG3AccessMovingToPassageNamed" version="1">Indo até [1] na rota, [2]</content>
+  <content contentuid="BG3AccessMovingToPassage" version="1">Indo até a passagem na rota, [1]</content>
+  <content contentuid="BG3AccessAtPassageNamed" version="1">Em [1], na rota. V mostra a passagem na lista, I atravessa</content>
+  <content contentuid="BG3AccessAtPassage" version="1">Na passagem da rota. V mostra a passagem na lista, I atravessa</content>
+  <content contentuid="BG3AccessGoingThroughPassageNamed" version="1">Atravessando [1]</content>
+  <content contentuid="BG3AccessGoingThroughPassage" version="1">Atravessando a passagem</content>
+  <content contentuid="BG3AccessPassageNotTaken" version="1">O grupo não conseguiu atravessar a passagem</content>
+  <content contentuid="BG3AccessPassageLockedNamed" version="1">Em [1], na rota. Para passar, use uma chave ou arrombe a fechadura. Pressione I para interagir</content>
+  <content contentuid="BG3AccessPassageLocked" version="1">Na passagem da rota. Para passar, use uma chave ou arrombe a fechadura. Pressione I para interagir</content>
+  <content contentuid="BG3AccessPassageClosedNamed" version="1">Sem rota. Para continuar é preciso atravessar [1], mas não dá para passar diretamente</content>
+  <content contentuid="BG3AccessPassageClosed" version="1">Sem rota. O caminho segue por uma passagem que não dá para atravessar diretamente</content>
+  <content contentuid="BG3AccessPassageFitsSmall" version="1">, só cabe um personagem pequeno</content>
+  <content contentuid="BG3AccessPassageFitsTiny" version="1">, só cabe uma criatura minúscula</content>
+  <content contentuid="BG3AccessJumpOnWay" version="1">A rota exige um salto de [1]. Caminhando até a beirada, [2]</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">Na beirada. O cursor está sobre o ponto de aterrissagem, [1] à frente. Ctrl+Z prepara o salto, Enter salta</content>
+  <content contentuid="BG3AccessWorldSettingautoJump" version="1">Saltar sobre vãos na rota</content>
+  <content contentuid="BG3AccessJumpingAcross" version="1">Saltando para o outro lado, [1]</content>
+  <content contentuid="BG3AccessJumpRefused" version="1">Não dá para saltar. [1]. [2]</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">O salto não foi feito. O cursor está sobre o ponto de aterrissagem. Ctrl+Z prepara o salto, Enter salta</content>
+  <content contentuid="BG3AccessCountLadderOne" version="1">[1] escada de mão</content>
+  <content contentuid="BG3AccessCountLadderFew" version="1">[1] escadas de mão</content>
+  <content contentuid="BG3AccessCountLadderMany" version="1">[1] escadas de mão</content>
+  <content contentuid="BG3AccessWorldSettingquestHelp" version="1">Assistente de missões</content>
+  <content contentuid="BG3AccessWorldhints" version="1">dicas</content>
+  <content contentuid="BG3AccessWorldguide" version="1">ajuda</content>
+  <content contentuid="BG3AccessWorldlead" version="1">guia</content>
+  <content contentuid="BG3AccessOtherStoryItems" version="1">Outros itens da história</content>
+  <content contentuid="BG3AccessNearestReachable" version="1">ponto acessível mais próximo, a [1] do alvo</content>
+  <content contentuid="BG3AccessQuestActtake" version="1">pegar</content>
+  <content contentuid="BG3AccessQuestActopen" version="1">abrir</content>
+  <content contentuid="BG3AccessQuestActread" version="1">ler</content>
+  <content contentuid="BG3AccessQuestActuse" version="1">usar</content>
+  <content contentuid="BG3AccessQuestActgo" version="1">ir até lá</content>
+  <content contentuid="BG3AccessQuestActdefeat" version="1">derrotar</content>
+  <content contentuid="BG3AccessTargetOf" version="1">alvo [1] de [2]</content>
+  <content contentuid="BG3AccessNoQuestTarget" version="1">sem alvo neste nível</content>
+  <content contentuid="BG3AccessQuestFollowedMark" version="1">em acompanhamento</content>
+  <content contentuid="BG3AccessQuestFollowed" version="1">Acompanhando a missão [1]</content>
+  <content contentuid="BG3AccessQuestUnfollowed" version="1">Você parou de acompanhar a missão [1]</content>
+  <content contentuid="BG3AccessSelectQuestToFollow" version="1">Selecione uma missão em Alvos de missão</content>
+  <content contentuid="BG3AccessWorldBindingfollowQuest" version="1">Acompanhar ou deixar de acompanhar uma missão</content>
+  <content contentuid="BG3AccessWorldCategorymarks" version="1">Marcas</content>
+  <content contentuid="BG3AccessWorldmarks" version="1">marca</content>
+  <content contentuid="BG3AccessSeenEarlier" version="1">visto antes</content>
+  <content contentuid="BG3AccessMarksOff" version="1">As marcas estão desativadas nas configurações de navegação</content>
+  <content contentuid="BG3AccessMarkRemoved" version="1">Marca removida, [1]</content>
+  <content contentuid="BG3AccessMarkPlaced" version="1">Marca colocada, [1]</content>
+  <content contentuid="BG3AccessMarkNumber" version="1">Marca [1]</content>
+  <content contentuid="BG3AccessMarkNamed" version="1">Marca [1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">Lembrar objetos vistos</content>
+  <content contentuid="BG3AccessWorldSettingsayLit" version="1">Anunciar quais luzes estão acesas</content>
+  <content contentuid="BG3AccessWorldSettingmarks" version="1">Marcas próprias</content>
+  <content contentuid="BG3AccessWorldBindingmark" version="1">Colocar ou remover uma marca</content>
+  <content contentuid="BG3AccessReactionOption" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessTradeTrader" version="1">Mercadorias do comerciante</content>
+  <content contentuid="BG3AccessTradeYourOffer" version="1">Sua oferta</content>
+  <content contentuid="BG3AccessTradeTheirOffer" version="1">Oferta do comerciante</content>
+  <content contentuid="BG3AccessTradeModeBarter" version="1">Modo de troca</content>
+  <content contentuid="BG3AccessTradeModeTrade" version="1">Modo de comércio</content>
+  <content contentuid="BG3AccessTradePartyGold" version="1">Ouro do grupo, [1]</content>
+  <content contentuid="BG3AccessTradeTraderGold" version="1">Ouro do comerciante, [1]</content>
+  <content contentuid="BG3AccessTradePriceModifier" version="1">Preços, [1]%</content>
+  <content contentuid="BG3AccessTradeItemPrice" version="1">[1], [2] de ouro</content>
+  <content contentuid="BG3AccessTradeOfferGold" version="1">Ouro que você oferece, [1]</content>
+  <content contentuid="BG3AccessTradeTraderOfferGold" version="1">Ouro que o comerciante oferece, [1]</content>
+  <content contentuid="BG3AccessTradeSwitchToTrade" version="1">Mudar para comércio</content>
+  <content contentuid="BG3AccessTradeSwitchToBarter" version="1">Mudar para troca</content>
+  <content contentuid="BG3AccessParty" version="1">Grupo</content>
+  <content contentuid="BG3AccessSpellbookLevel" version="1">nível [1]</content>
+  <content contentuid="BG3AccessSpellbookRemove" version="1">remover das magias preparadas</content>
+  <content contentuid="BG3AccessSpellbookPrepared" version="1">preparada</content>
+  <content contentuid="BG3AccessSpellbookPreparedList" version="1">Magias preparadas</content>
+  <content contentuid="BG3AccessSpellbookSpells" version="1">Magias</content>
+  <content contentuid="BG3AccessLongRest" version="1">Descanso longo</content>
+  <content contentuid="BG3AccessCampSupplies" version="1">Suprimentos</content>
+  <content contentuid="BG3AccessCampSupplyItems" version="1">Suprimentos a usar</content>
+  <content contentuid="BG3AccessCampSuppliesChosen" version="1">Suprimentos escolhidos, [1] de [2]</content>
+  <content contentuid="BG3AccessCampSuppliesChosenOnly" version="1">Suprimentos escolhidos, [1]</content>
+  <content contentuid="BG3AccessCampSupplyUsing" version="1">[1], usando [2]</content>
+  <content contentuid="BG3AccessCampCancel" version="1">Cancelar</content>
+  <content contentuid="BG3AccessQuestActtalk" version="1">conversar</content>
+  <content contentuid="BG3AccessQuestActsearch" version="1">procurar</content>
+  <content contentuid="BG3AccessQuestUnseenCharacter" version="1">alguém</content>
+  <content contentuid="BG3AccessQuestUnseenItem" version="1">item</content>
+  <content contentuid="BG3AccessQuestUnseenBody" version="1">corpo</content>
+  <content contentuid="BG3AccessSpellbookTabs" version="1">Grimórios</content>
+  <content contentuid="BG3AccessReactionAsk" version="1">perguntar antes</content>
+  <content contentuid="BG3AccessReactionAutomatic" version="1">automática</content>
+  <content contentuid="BG3AccessReactionCostLevel" version="1">[1], nível [2]</content>
+  <content contentuid="BG3AccessReactionCostCount" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessReactionCostLine" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessQuestFastTravel" version="1">viagem rápida, [1]</content>
+  <content contentuid="BG3AccessQuestTowardTarget" version="1">passagem em direção ao alvo</content>
+  <content contentuid="BG3AccessQuestOtherArea" version="1">alvo em outra área</content>
+  <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">alvo em [1]</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Abra o mapa com Ctrl+M e viaje até este ponto de rota</content>
+  <content contentuid="BG3AccessQuestFightFirst" version="1">Lute. Quando tudo se acalmar, um alvo vai aparecer</content>
+  <content contentuid="BG3AccessQuestNoMapTarget" version="1">Nenhum alvo no mapa</content>
+  <content contentuid="BG3AccessQuestExploreHere" version="1">local inexplorado</content>
+  <content contentuid="BG3AccessUnexploredPlace" version="1">Local inexplorado</content>
+  <content contentuid="BG3AccessUnexploredPlacesBehind" version="1">[1] locais inexplorados</content>
+  <content contentuid="BG3AccessUnexploredPlaceNamed" version="1">[1], local inexplorado</content>
+  <content contentuid="BG3AccessWorldplaces" version="1">locais inexplorados</content>
+  <content contentuid="BG3AccessPlaceEntrance" version="1">entrada</content>
+  <content contentuid="BG3AccessPlaceEntranceThing" version="1">entrada, [1]</content>
+  <content contentuid="BG3AccessPlaceNoWayIn" version="1">nenhuma entrada conhecida</content>
+  <content contentuid="BG3AccessWorldSettingplaceNames" version="1">Nomes de locais inexplorados</content>
+  <content contentuid="BG3AccessQuestAllExplored" version="1">Não há alvos no mapa e você já explorou este nível. Consulte o diário</content>
+  <content contentuid="BG3AccessMovingToward" version="1">Indo nessa direção. Depois ainda vão faltar [1]</content>
+  <content contentuid="BG3AccessMap" version="1">Mapa</content>
+  <content contentuid="BG3AccessMapZone" version="1">Região</content>
+  <content contentuid="BG3AccessMapNoWaypoints" version="1">Nenhum ponto de rota descoberto</content>
+  <content contentuid="BG3AccessMapTravelBlocked" version="1">Não é possível usar a viagem rápida agora</content>
+  <content contentuid="BG3AccessReward" version="1">Recompensa</content>
+  <content contentuid="BG3AccessRewardGiven" version="1">Você recebe</content>
+  <content contentuid="BG3AccessRewardChoose" version="1">Escolha uma</content>
+  <content contentuid="BG3AccessRewardReceiver" version="1">Para [1]</content>
+  <content contentuid="BG3AccessRewardAccept" version="1">Receber a recompensa</content>
+  <content contentuid="BG3AccessSplitStack" version="1">Dividir a pilha</content>
+  <content contentuid="BG3AccessLearnSpells" version="1">Aprender magias com pergaminhos</content>
+  <content contentuid="BG3AccessPickpocket" version="1">Bater carteira</content>
+  <content contentuid="BG3AccessExamine" version="1">Examinar</content>
+  <content contentuid="BG3AccessCombine" version="1">Combinar itens</content>
+  <content contentuid="BG3AccessTadpolePowers" version="1">Poderes ilítides</content>
+  <content contentuid="BG3AccessAmount" version="1">Quantidade</content>
+  <content contentuid="BG3AccessModsInstalled" version="1">Mods instalados</content>
+  <content contentuid="BG3AccessModsBrowse" version="1">Explorar mods</content>
+  <content contentuid="BG3AccessModManager" version="1">Gerenciador de mods</content>
+  <content contentuid="BG3AccessModVerification" version="1">Mods necessários para este jogo salvo</content>
+  <content contentuid="BG3AccessModioSignIn" version="1">Entrar no mod.io</content>
+  <content contentuid="BG3AccessAccountManagement" version="1">Contas</content>
+  <content contentuid="BG3AccessWorldBindingguide" version="1">Ir em direção ao alvo da missão</content>
+  <content contentuid="BG3AccessWorldBindinghowFar" version="1">Distância até o alvo</content>
+  <content contentuid="BG3AccessMovingNearTarget" version="1">Indo até o ponto acessível mais próximo, a [1] do alvo</content>
+  <content contentuid="BG3AccessGuideNoRoute" version="1">Sem rota até o alvo</content>
+  <content contentuid="BG3AccessWorldBindingstopWalk" version="1">Parar de caminhar</content>
+  <content contentuid="BG3AccessGuideArrived" version="1">Você chegou. O alvo está perto</content>
+  <content contentuid="BG3AccessWalkStopped" version="1">Você parou</content>
+  <content contentuid="BG3AccessBreakable" version="1">pode ser quebrado</content>
+  <content contentuid="BG3AccessHarmMember" version="1">[1], menos [2], [3]</content>
+  <content contentuid="BG3AccessHarmSource" version="1">Origem, [1]</content>
+  <content contentuid="BG3AccessHarmWalkStopped" version="1">Caminhada interrompida</content>
+  <content contentuid="BG3AccessTrapFound" version="1">Armadilha, [1], [2]</content>
+  <content contentuid="BG3AccessHazardOnRoute" version="1">na rota, [1], a [2]</content>
+  <content contentuid="BG3AccessHazardAtRouteEnd" version="1">termina em [1]</content>
+  <content contentuid="BG3AccessStandingInHazard" version="1">Você está em [1]</content>
+  <content contentuid="BG3AccessWayOut" version="1">saída</content>
+  <content contentuid="BG3AccessWayYouCameIn" version="1">por onde você entrou</content>
+  <content contentuid="BG3AccessLeadsOutOfThisArea" version="1">leva para fora desta área</content>
+  <content contentuid="BG3AccessPanelRowState" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessTadpolePowerHidden" version="1">bloqueado</content>
+  <content contentuid="BG3AccessTadpolePowerUnreachable" version="1">ainda fora de alcance</content>
+  <content contentuid="BG3AccessTadpolePowerAvailable" version="1">pode ser desbloqueado</content>
+  <content contentuid="BG3AccessTadpolePowerActive" version="1">desbloqueado</content>
+  <content contentuid="BG3AccessInsertItem" version="1">Inserir um item</content>
+  <content contentuid="BG3AccessExamineSurfaces" version="1">Superfícies</content>
+  <content contentuid="BG3AccessPinnedTooltip" version="1">Dica fixada</content>
+  <content contentuid="BG3AccessAbilityScorePointsLeft" version="1">[1], pontos de atributo disponíveis, [2]</content>
+  <content contentuid="BG3AccessAbilityBonusEmpty" version="1">Vazio. Use as setas para a esquerda e para a direita para atribuir o bônus.</content>
+  <content contentuid="BG3AccessPercentValue" version="1">[1] por cento</content>
+  <content contentuid="BG3AccessBookTitle" version="1">Livro, [1]</content>
+  <content contentuid="BG3AccessPickpocketDifficulty" version="1">Dificuldade, [1]</content>
+  <content contentuid="BG3AccessPartyDead" version="1">morto</content>
+  <content contentuid="BG3AccessPartySummon" version="1">invocação</content>
+  <content contentuid="BG3AccessPartyFollower" version="1">seguidor</content>
+  <content contentuid="BG3AccessPartyChosenForGrouping" version="1">selecionado para agrupar</content>
+  <content contentuid="BG3AccessPartyGroup" version="1">grupo vinculado [1]</content>
+  <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">Ocultar missões sem destino no mapa</content>
+  <content contentuid="BG3AccessSwitchMoving" version="1">em movimento</content>
+  <content contentuid="BG3AccessLitState" version="1">aceso</content>
+  <content contentuid="BG3AccessGlowing" version="1">brilhante</content>
+  <content contentuid="BG3AccessVisibleEffect" version="1">com um efeito visível</content>
+  <content contentuid="BG3AccessFacingTo" version="1">de frente para [1]</content>
+  <content contentuid="BG3AccessCombatFromThere" version="1">De lá</content>
+  <content contentuid="BG3AccessCombatFiringSpot" version="1">posição de tiro [1]</content>
+  <content contentuid="BG3AccessCombatHigher" version="1">[1] acima</content>
+  <content contentuid="BG3AccessCombatLower" version="1">[1] abaixo</content>
+  <content contentuid="BG3AccessCombatBlockedAt" version="1">bloqueado, [1]</content>
+  <content contentuid="BG3AccessCombatBlockedBy" version="1">bloqueado por [1]</content>
+  <content contentuid="BG3AccessCombatThreatUnknown" version="1">Alcance desconhecido</content>
+  <content contentuid="BG3AccessCombatThreatNone" version="1">Nenhum inimigo alcança esse ponto</content>
+  <content contentuid="BG3AccessCombatThreatMelee" version="1">Corpo a corpo, [1]</content>
+  <content contentuid="BG3AccessCombatThreatRanged" version="1">À distância, [1]</content>
+  <content contentuid="BG3AccessWorldBindingcombatThreat" version="1">Quem pode alcançar esse ponto</content>
+  <content contentuid="BG3AccessWorldBindingkeyHelp" version="1">Anunciar as teclas</content>
+  <content contentuid="BG3AccessPadChord" version="1">[1] + [2]</content>
+  <content contentuid="BG3AccessPadBothTriggers" version="1">os dois gatilhos</content>
+  <content contentuid="BG3AccessKeysCursor" version="1">[1], mover o cursor</content>
+  <content contentuid="BG3AccessKeysWhileAiming" version="1">ao mirar, [1]</content>
+  <content contentuid="BG3AccessKeysPadStick" version="1">Analógico esquerdo, caminhar</content>
+  <content contentuid="BG3AccessKeysPadStickFight" version="2">Analógico esquerdo, mover o cursor do jogo. [1] para ir até lá ou agir</content>
+  <content contentuid="BG3AccessKeysPadA" version="2">[1], interagir com o que o jogo seleciona</content>
+  <content contentuid="BG3AccessKeysPadX" version="2">[1], abrir o menu do jogo para a seleção</content>
+  <content contentuid="BG3AccessKeysPadHolds" version="1">Segure [1] para navegar ou [2] para ouvir informações. Pressione [3] e os dois gatilhos para ouvir todas as combinações</content>
+  <content contentuid="BG3AccessKeysPadFlick" version="1">[1] + analógico esquerdo, mover o cursor uma casa</content>
+  <content contentuid="BG3AccessKeysPadTapJump" version="1">Saltar</content>
+  <content contentuid="BG3AccessKeysPadTapSneak" version="1">Esconder-se</content>
+  <content contentuid="BG3AccessKeysEnter" version="1">Enter, ativar</content>
+  <content contentuid="BG3AccessKeysBackspace" version="1">Backspace, clique com o botão direito</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], atribuir a uma tecla numérica</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">Barra invertida</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">Pressione uma tecla numérica. Backspace remove as atribuições e Esc cancela</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">Cancelado</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">O jogo recusou a atribuição</content>
+  <content contentuid="BG3AccessNumberKeyNotFound" version="1">O jogo não encontrou [1] na barra. Nenhuma tecla foi alterada</content>
+  <content contentuid="BG3AccessNumberKeyPastBar" version="1">Não há espaço para a tecla [2] na barra [1]</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1] não tem mais nenhuma tecla numérica atribuída</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1] na tecla [2]</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">Menos</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">Igual</content>
+  <content contentuid="BG3AccessKeysAdjust" version="1">Esquerda e direita, alterar o valor</content>
+  <content contentuid="BG3AccessKeysSpace" version="1">Espaço, dica</content>
+  <content contentuid="BG3AccessKeysZones" version="1">Ctrl+seta para cima e Ctrl+seta para baixo, alternar entre zonas</content>
+  <content contentuid="BG3AccessKeysTab" version="1">Tab e Shift+Tab, próxima parte da tela e parte anterior</content>
+  <content contentuid="BG3AccessKeysEscape" version="1">Escape, voltar</content>
+  <content contentuid="BG3AccessKeysEdit" version="1">Digite no campo. Pressione Tab para sair</content>
+  <content contentuid="BG3AccessKeysReader" version="1">Espaço, seguir a referência da linha. Escape, voltar</content>
+  <content contentuid="BG3AccessKeysPadReader" version="1">[1], leitor de dicas</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="3">[1] + [2], função original de [3] no jogo</content>
+  <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], seguir a referência da linha. [2], voltar</content>
+  <content contentuid="BG3AccessStealthSeenBy" version="1">à vista de [1]</content>
+  <content contentuid="BG3AccessStealthCheckBy" version="1">Teste de Furtividade, [1]</content>
+  <content contentuid="BG3AccessFieldAround" version="1">ao redor</content>
+  <content contentuid="BG3AccessFieldSpan" version="1">de [1] a [2]</content>
+  <content contentuid="BG3AccessFieldClose" version="1">perto</content>
+  <content contentuid="BG3AccessFieldFar" version="1">longe</content>
+  <content contentuid="BG3AccessFieldAcross" version="1">[1] de largura</content>
+  <content contentuid="BG3AccessFieldNobody" version="1">Ninguém por perto</content>
+  <content contentuid="BG3AccessFieldPartyTogether" version="1">Grupo reunido</content>
+  <content contentuid="BG3AccessFieldPartyExcept" version="1">Grupo reunido, exceto [1]</content>
+  <content contentuid="BG3AccessFieldPartyApart" version="1">Grupo separado, [1]</content>
+  <content contentuid="BG3AccessFieldAndMore" version="1">e [1]</content>
+  <content contentuid="BG3AccessFieldFromSpot" version="1">Do ponto planejado</content>
+  <content contentuid="BG3AccessFieldFromCursor" version="1">A partir do cursor</content>
+  <content contentuid="BG3AccessFieldListClosed" version="1">Lista fechada</content>
+  <content contentuid="BG3AccessCountFieldEnemyOne" version="1">[1] inimigo</content>
+  <content contentuid="BG3AccessCountFieldEnemyFew" version="1">[1] inimigos</content>
+  <content contentuid="BG3AccessCountFieldEnemyMany" version="1">[1] inimigos</content>
+  <content contentuid="BG3AccessCountFieldAllyOne" version="1">[1] aliado</content>
+  <content contentuid="BG3AccessCountFieldAllyFew" version="1">[1] aliados</content>
+  <content contentuid="BG3AccessCountFieldAllyMany" version="1">[1] aliados</content>
+  <content contentuid="BG3AccessCountFieldNeutralOne" version="1">[1] neutro</content>
+  <content contentuid="BG3AccessCountFieldNeutralFew" version="1">[1] neutros</content>
+  <content contentuid="BG3AccessCountFieldNeutralMany" version="1">[1] neutros</content>
+  <content contentuid="BG3AccessCountFieldGroupOne" version="1">mais [1] grupo</content>
+  <content contentuid="BG3AccessCountFieldGroupFew" version="1">mais [1] grupos</content>
+  <content contentuid="BG3AccessCountFieldGroupMany" version="1">mais [1] grupos</content>
+  <content contentuid="BG3AccessWorldBindingfieldList" version="1">Listar quem está por perto</content>
+  <content contentuid="BG3AccessGraphRoleRadioButton" version="1">botão de opção</content>
+  <content contentuid="BG3AccessGraphRoleTab" version="1">aba</content>
+  <content contentuid="BG3AccessModWindow" version="1">Janela de mod</content>
+  <content contentuid="BG3AccessModWindowTabs" version="1">Abas</content>
+  <content contentuid="BG3AccessModWindowPrevious" version="1">Anterior</content>
+  <content contentuid="BG3AccessModWindowNext" version="1">Próxima</content>
+  <content contentuid="BG3AccessModWindowPage" version="1">Página [1] de [2]</content>
+  <content contentuid="BG3AccessModWindowButton" version="1">botão</content>
+  <content contentuid="BG3AccessModWindowProgress" version="1">progresso</content>
+  <content contentuid="BG3AccessKeysSwitchWindow" version="1">Ctrl+Tab, próxima janela de mod</content>
+  <content contentuid="BG3AccessAlchemyRecipes" version="1">Receitas</content>
+  <content contentuid="BG3AccessAlchemyCrafting" version="1">Criação</content>
+  <content contentuid="BG3AccessAlchemySort" version="1">Ordenar</content>
+  <content contentuid="BG3AccessAlchemyNew" version="1">nova</content>
+  <content contentuid="BG3AccessAlchemyMissing" version="1">faltam ingredientes</content>
+  <content contentuid="BG3AccessModSettingsTab" version="1">BG3Access</content>
+  <content contentuid="BG3AccessModSettingsClosed" version="1">Configurações do mod fechadas</content>
+  <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Navegação</content>
+  <content contentuid="BG3AccessModSettingsPagekeys" version="1">Atribuição de teclas</content>
+  <content contentuid="BG3AccessModSettingsPageglossary" version="1">Glossário de sons</content>
+  <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Restaurar as teclas padrão</content>
+  <content contentuid="BG3AccessPressEnterToOpen" version="1">Pressione Enter para abrir e Escape para voltar.</content>
+  <content contentuid="BG3AccessPressEnterToHearTheSound" version="1">Pressione Enter para ouvir o som e Escape para voltar.</content>
+  <content contentuid="BG3AccessDefaultsRestored" version="1">Valores padrão restaurados</content>
+  <content contentuid="BG3AccessGlossaryEnemy" version="1">Inimigo</content>
+  <content contentuid="BG3AccessGlossaryAlly" version="1">Aliado</content>
+  <content contentuid="BG3AccessGlossaryNeutral" version="1">Personagem neutro</content>
+  <content contentuid="BG3AccessGlossaryCorpse" version="1">Corpo</content>
+  <content contentuid="BG3AccessGlossaryContainer" version="1">Recipiente</content>
+  <content contentuid="BG3AccessGlossaryItem" version="1">Item</content>
+  <content contentuid="BG3AccessGlossaryObject" version="1">Objeto que você pode usar, como uma alavanca</content>
+  <content contentuid="BG3AccessGlossaryDoor" version="1">Porta</content>
+  <content contentuid="BG3AccessGlossaryExit" version="1">Saída para outra área</content>
+  <content contentuid="BG3AccessGlossaryTrap" version="1">Armadilha</content>
+  <content contentuid="BG3AccessGlossaryHazard" version="1">Perigo, como fogo, ácido ou uma queda que pode causar dano</content>
+  <content contentuid="BG3AccessGlossaryHazardLeft" version="1">O cursor sai de uma área perigosa</content>
+  <content contentuid="BG3AccessGlossaryQuest" version="1">Alvo de missão</content>
+  <content contentuid="BG3AccessGlossaryMark" version="1">Marca própria</content>
+  <content contentuid="BG3AccessGlossaryUnexplored" version="1">Local inexplorado ou marcador do mapa</content>
+  <content contentuid="BG3AccessGlossaryObjectEnter" version="1">O cursor fica sobre um objeto</content>
+  <content contentuid="BG3AccessGlossaryObjectExit" version="1">O cursor sai de um objeto</content>
+  <content contentuid="BG3AccessGlossaryFogEnter" version="1">O cursor entra em terreno inexplorado</content>
+  <content contentuid="BG3AccessGlossaryFogExit" version="1">O cursor sai de terreno inexplorado</content>
+  <content contentuid="BG3AccessGlossaryCompass" version="1">Ao girar, você passa por uma direção da bússola</content>
+  <content contentuid="BG3AccessGlossaryUp" version="1">Tom de altura quando o cursor chega a um terreno mais alto</content>
+  <content contentuid="BG3AccessGlossaryDown" version="1">Tom de altura quando o cursor chega a um terreno mais baixo</content>
+  <content contentuid="BG3AccessGlossaryStraight" version="1">É possível chegar ao alvo em linha reta</content>
+  <content contentuid="BG3AccessGlossaryPath" version="1">É possível chegar ao alvo por um caminho</content>
+  <content contentuid="BG3AccessGlossaryUnreachable" version="1">Alvo inacessível</content>
+  <content contentuid="BG3AccessGlossaryOutOfSight" version="1">Alvo fora de vista</content>
+  <content contentuid="BG3AccessGlossaryWallAhead" version="1">Tom de parede à frente</content>
+  <content contentuid="BG3AccessGlossaryWallBehind" version="1">Tom de parede atrás</content>
+  <content contentuid="BG3AccessGlossaryWallRight" version="1">Tom de parede à direita</content>
+  <content contentuid="BG3AccessGlossaryWallLeft" version="1">Tom de parede à esquerda</content>
+  <content contentuid="BG3AccessGlossaryOpenAhead" version="1">O radar detecta uma abertura à frente</content>
+  <content contentuid="BG3AccessGlossaryOpenSide" version="1">O radar detecta uma abertura ao lado</content>
+  <content contentuid="BG3AccessGlossaryOpenBehind" version="1">O radar detecta uma abertura atrás</content>
+  <content contentuid="BG3AccessGlossaryEdge" version="1">O radar detecta uma beirada de onde você pode cair ao caminhar</content>
+  <content contentuid="BG3AccessGlossaryMelee" version="1">Do ponto planejado, um ataque corpo a corpo alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryRanged" version="1">Do ponto planejado, um ataque à distância alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossarySafe" version="1">Nenhum inimigo alcança o ponto planejado</content>
+  <content contentuid="BG3AccessGlossaryAbjuration" version="1">Do ponto planejado, a magia de abjuração preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryConjuration" version="1">Do ponto planejado, a magia de conjuração preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryDivination" version="1">Do ponto planejado, a magia de adivinhação preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryEnchantment" version="1">Do ponto planejado, a magia de encantamento preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryEvocation" version="1">Do ponto planejado, a magia de evocação preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryIllusion" version="1">Do ponto planejado, a magia de ilusão preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryNecromancy" version="1">Do ponto planejado, a magia de necromancia preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessGlossaryTransmutation" version="1">Do ponto planejado, a magia de transmutação preparada alcança um inimigo</content>
+  <content contentuid="BG3AccessForbiddenUse" version="1">proibido</content>
+  <content contentuid="BG3AccessPathCosts" version="1">custa [1]</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], em seleção, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], em seleção</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">turno encerrado</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">turno encerrado, é possível desfazer</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">nível [1], restam [2] de [3]</content>
+  <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="1">Anunciar a espécie junto com o nome</content>
+  <content contentuid="BG3AccessScannerNameWithRace" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessDonateGiven" version="1">Entregue: [1]</content>
+  <content contentuid="BG3AccessDonateRefused" version="1">Não entregue: [1]</content>
+  <content contentuid="BG3AccessPickpocketSelected" version="1">Item selecionado: [1]</content>
+  <content contentuid="BG3AccessPickpocketStack" version="1">[1] [2]</content>
+  <content contentuid="BG3AccessPickpocketStealDifficulty" version="1">[1] [2]. Dificuldade [3].</content>
+  <content contentuid="BG3AccessPickpocketStealSelected" version="1">[1] [2]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">turnos: [1]</content>
+  <content contentuid="BG3AccessLiftHere" version="1">plataforma aqui</content>
+  <content contentuid="BG3AccessLiftAbove" version="1">plataforma acima</content>
+  <content contentuid="BG3AccessLiftBelow" version="1">plataforma abaixo</content>
+  <content contentuid="BG3AccessLiftAcross" version="1">plataforma do outro lado</content>
+  <content contentuid="BG3AccessLiftMoving" version="1">plataforma em movimento</content>
+  <content contentuid="BG3AccessLiftLowerEnd" version="1">extremidade inferior</content>
+  <content contentuid="BG3AccessLiftUpperEnd" version="1">extremidade superior</content>
+  <content contentuid="BG3AccessLiftOnPlatform" version="1">na plataforma</content>
+  <content contentuid="BG3AccessKeysLetters" version="1">Letras, pesquisar nesta parte da tela. Escape encerra a pesquisa</content>
+  <content contentuid="BG3AccessTypeAheadNoMatch" version="1">Nenhum resultado: [1]</content>
+  <content contentuid="BG3AccessTypeAheadCleared" version="1">Pesquisa limpa</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">Radar: uma borda que você pode transpor com Saltar</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">Radar: um perigo ou uma queda que você pode evitar com Saltar</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">acento agudo</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">hífen</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">acento grave</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">mais</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apóstrofo</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">exclamação invertida</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">abre chaves</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">fecha chaves</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">interrogação invertida</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">til</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">ponto e vírgula</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">abre colchetes</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">fecha colchetes</content>
+  <content contentuid="BG3AccessPadGameStick" version="1">[1] (em “[2]”, escolha “[3]”)</content>
+</contentList>

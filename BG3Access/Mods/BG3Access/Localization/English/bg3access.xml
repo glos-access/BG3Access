@@ -39,7 +39,7 @@
   <content contentuid="BG3AccessBonus" version="1">bonus </content>
   <content contentuid="BG3AccessBook41f9695f" version="1">Book: </content>
   <content contentuid="BG3AccessBoots" version="1">boots</content>
-  <content contentuid="BG3AccessButtonA" version="1"> - button A</content>
+  <content contentuid="BG3AccessButtonA" version="2"> - button [1]</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">Camera is far away, [1] m</content>
   <content contentuid="BG3AccessCampaign" version="1">Campaign </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">can add up to </content>
@@ -64,7 +64,7 @@
   <content contentuid="BG3AccessChosen" version="1">, chosen</content>
   <content contentuid="BG3AccessChosen473e51a9" version="1">chosen </content>
   <content contentuid="BG3AccessClassSkills" version="1">Class skills</content>
-  <content contentuid="BG3AccessCloseButtonA" version="1">. Close - button A</content>
+  <content contentuid="BG3AccessCloseButtonA" version="2">. Close - button [1]</content>
   <content contentuid="BG3AccessCloserBy0f" version="1">closer by [1]</content>
   <content contentuid="BG3AccessCollapsed" version="1">collapsed</content>
   <content contentuid="BG3AccessCombat" version="1">Combat. </content>
@@ -182,7 +182,7 @@
   <content contentuid="BG3AccessEveryChoiceIsMade" version="1">Every choice is made</content>
   <content contentuid="BG3AccessEveryChoiceIsMadeTheLevelUpCanBeFinished" version="1">Every choice is made. The level-up can be finished</content>
   <content contentuid="BG3AccessEverything" version="1">Everything</content>
-  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="1">Everything is chosen. Y goes on to the name</content>
+  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="2">Everything is chosen. [1] goes on to the name</content>
   <content contentuid="BG3AccessEverythingStandingThatWayIsNoCloserToTheArea" version="1">Everything standing that way is no closer to the area</content>
   <content contentuid="BG3AccessEverythinga0a44ed8" version="1">everything</content>
   <content contentuid="BG3AccessExits" version="1">exits</content>
@@ -478,7 +478,7 @@
   <content contentuid="BG3AccessRightBumper" version="1">right bumper</content>
   <content contentuid="BG3AccessRightStick" version="1">right stick</content>
   <content contentuid="BG3AccessRightTrigger" version="1">right trigger</content>
-  <content contentuid="BG3AccessRollButtonY" version="1">roll - button Y</content>
+  <content contentuid="BG3AccessRollButtonY" version="2">roll - button [1]</content>
   <content contentuid="BG3AccessRolled" version="1">rolled </content>
   <content contentuid="BG3AccessRollsAgainst" version="1">rolls against </content>
   <content contentuid="BG3AccessRuneKey" version="1">rune key</content>
@@ -742,7 +742,7 @@
   <content contentuid="BG3AccessMapAreaReached" version="1">You are at this point. It is an area on the map, there is nothing to press here</content>
   <content contentuid="BG3AccessYouAreHere" version="1">you are here</content>
   <content contentuid="BG3AccessYouAreThere" version="1">You are there</content>
-  <content contentuid="BG3AccessYouAreThereActionButtonA" version="1">You are there, action - button A</content>
+  <content contentuid="BG3AccessYouAreThereActionButtonA" version="2">You are there, action - button [1]</content>
   <content contentuid="BG3AccessYouc76ec14b" version="1">you </content>
   <content contentuid="BG3AccessDialogue" version="1">Dialogue</content>
   <content contentuid="BG3AccessDialogueReplies" version="1">Replies</content>
@@ -778,10 +778,17 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">No saves</content>
   <content contentuid="BG3AccessPadHold" version="1">hold [1]</content>
   <content contentuid="BG3AccessTextField" version="1">text field</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. Left stick click or left trigger brings the view back</content>
+  <content contentuid="BG3AccessPadCameraBack" version="2">. [1] or [2] brings the view back</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Left stick press</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Right stick press</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingpadPlayStation" version="1">PlayStation button names</content>
+  <content contentuid="BG3AccessPadPSCross" version="1">Cross</content>
+  <content contentuid="BG3AccessPadPSCircle" version="1">Circle</content>
+  <content contentuid="BG3AccessPadPSSquare" version="1">Square</content>
+  <content contentuid="BG3AccessPadPSTriangle" version="1">Triangle</content>
+  <content contentuid="BG3AccessPadPSCreate" version="1">Create</content>
+  <content contentuid="BG3AccessPadPSOptions" version="1">Options</content>
   <content contentuid="BG3AccessPadView" version="1">View button</content>
   <content contentuid="BG3AccessPadMenu" version="1">Menu button</content>
   <content contentuid="BG3AccessPadLeftTrigger" version="1">Left trigger</content>
@@ -901,7 +908,7 @@
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">End turn requested</content>
   <content contentuid="BG3AccessCombatTurnEnded" version="1">turn ended</content>
   <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">turn ended, can be taken back</content>
-  <content contentuid="BG3AccessCombatPadUsesA" version="1">On the pad, A uses the readied action</content>
+  <content contentuid="BG3AccessCombatPadUsesA" version="2">On the pad, [1] uses the readied action</content>
   <content contentuid="BG3AccessCombatRadialPage" version="1">page [1] of [2]</content>
   <content contentuid="BG3AccessCombatQuantity" version="1">[1] left</content>
   <content contentuid="BG3AccessCombatResourceLeft" version="1">[1] of [2] left</content>
@@ -1182,9 +1189,9 @@
   <content contentuid="BG3AccessKeysCursor" version="1">[1], move the cursor</content>
   <content contentuid="BG3AccessKeysWhileAiming" version="1">while aiming [1]</content>
   <content contentuid="BG3AccessKeysPadStick" version="1">Left stick, walk</content>
-  <content contentuid="BG3AccessKeysPadStickFight" version="1">Left stick, the game's cursor, A goes or acts there</content>
-  <content contentuid="BG3AccessKeysPadA" version="1">A, the game's interact on what it selects</content>
-  <content contentuid="BG3AccessKeysPadX" version="1">X, the game's menu for it</content>
+  <content contentuid="BG3AccessKeysPadStickFight" version="2">Left stick, the game's cursor, [1] goes or acts there</content>
+  <content contentuid="BG3AccessKeysPadA" version="2">[1], the game's interact on what it selects</content>
+  <content contentuid="BG3AccessKeysPadX" version="2">[1], the game's menu for it</content>
   <content contentuid="BG3AccessKeysPadHolds" version="1">Hold [1] for navigation, hold [2] for information. [3] and both triggers name them all</content>
   <content contentuid="BG3AccessKeysPadFlick" version="1">[1] + left stick, step the cursor one cell</content>
   <content contentuid="BG3AccessKeysPadTapJump" version="1">Jump</content>
@@ -1210,8 +1217,8 @@
   <content contentuid="BG3AccessKeysEdit" version="1">Typing goes to the field, Tab leaves it</content>
   <content contentuid="BG3AccessKeysReader" version="1">Space, follow the line's reference. Escape, back</content>
   <content contentuid="BG3AccessKeysPadReader" version="1">[1], tooltip reader</content>
-  <content contentuid="BG3AccessKeysPadGameBack" version="1">[1] + Y, the game's own [2]</content>
-  <content contentuid="BG3AccessKeysPadReaderOpen" version="1">[1], follow the line's reference. B, back</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="3">[1] + [2], the game's own [3]</content>
+  <content contentuid="BG3AccessKeysPadReaderOpen" version="2">[1], follow the line's reference. [2], back</content>
   <content contentuid="BG3AccessStealthSeenBy" version="1">seen by [1]</content>
   <content contentuid="BG3AccessStealthCheckBy" version="1">Stealth check, [1]</content>
   <content contentuid="BG3AccessFieldAround" version="1">around</content>
@@ -1314,4 +1321,18 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Planned spot: the readied illusion spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planned spot: the readied necromancy spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planned spot: the readied transmutation spell reaches an enemy</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">acute accent</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">hyphen</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">grave accent</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">plus</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrophe</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">inverted exclamation mark</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">left brace</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">right brace</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">inverted question mark</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">tilde</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">semicolon</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">left bracket</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">right bracket</content>
+  <content contentuid="BG3AccessPadGameStick" version="1">[1] (set [2] to [3])</content>
 </contentList>

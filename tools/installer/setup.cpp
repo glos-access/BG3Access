@@ -2336,7 +2336,8 @@ static void CleanOldInstall(const Paths& p, std::wstring& report) {
     std::string cfg;
     if (ReadAll(config, cfg) && cfg.find("\"BG3Access\"") != std::string::npos) {
         DeleteTree(graftSe);
-        for (const wchar_t* lang : {L"English", L"Russian"}) {
+        for (const wchar_t* lang : {L"English", L"Russian", L"German", L"Polish", L"French",
+                                     L"Spanish", L"LatinSpanish", L"BrazilianPortuguese"}) {
             std::wstring dir = p.graft + L"\\Localization\\" + lang, f = dir + L"\\BG3Access.xml";
             if (FileExists(f)) Log((DeleteFileW(f.c_str()) ? L"deleted " : L"delete FAILED ") + f);
             RemoveDirectoryW(dir.c_str());
