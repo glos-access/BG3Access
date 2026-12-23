@@ -1738,6 +1738,10 @@ function M.cameraTick()
     -- that forty metres is normal.
     local pad = _G.Pad
     if pad ~= nil and (pad.inDialogue == true or pad.screenUp == true) then return false end
+    -- The keyboard's camera follows the navigation cursor (a11y-world), away from the
+    -- character on purpose (heard 2026-12-19: "Camera is far away, 26 m" with the pad's way back).
+    local world = _G.WorldUI and _G.WorldUI.nav
+    if world and world.holdsCamera and world.holdsCamera() then M.camSaid = nil; return false end
     -- The handle straight off the character, not `M.combat()`: that one sweeps the level to
     -- build the whole roster, it runs in this same pass already, and it answers with a table
     -- whether or not there is a fight - so testing it for nil would have switched this off

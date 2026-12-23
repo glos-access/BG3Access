@@ -208,11 +208,18 @@ popup.props.IsOpen=true
 check(not h.context() and h.reason=="context menu open","open context popup blocks world navigation")
 popup.props.IsOpen=false
 check(not h.surface({0,0,0}),"terrain is unavailable before the game sight snapshot")
+-- Someone in the camera's picture alone is listed, but not kept as seen for good (review of #20).
+local noted={}
+local noteSeen=h.noteSeen
+h.noteSeen=function(list) for id in pairs(list) do noted[id]=true end; return noteSeen(list) end
+h.cameraPeople={scene=h.scene,at=h.time(),ids={onlyPicture="neutrals"}}
 -- The room the party has not uncovered is known on the client alone, which drops whoever stands in it.
 upper.SightHelper={InShroudedRoom=true}
 snapshot.entities.upper="enemies"; snapshot.entities.lootBody=snapshot.entities.lootBody or "corpses"
 check(h.accept(snapshot),"matching sight snapshot accepted")
 check(h.visible.upper==nil and h.visible.lootBody,"someone in a room not yet uncovered is not listed, a body is")
+check(h.visible.onlyPicture=="neutrals" and not noted.onlyPicture and next(noted),"the picture's people are listed, the party's sight alone is remembered")
+h.noteSeen,h.cameraPeople,h.visible.onlyPicture,h.cameraOnly=noteSeen,nil,nil,{}
 upper.SightHelper={InShroudedRoom=false}; h.visible.upper="enemies"
 -- A side is the server's answer: for one the party sees, the last scan's; for anyone else asked
 -- with the next request, and nobody's guess until then.
@@ -1090,6 +1097,108 @@ h.questCache.at=h.time()-3
 local stale={entities={},sightRange=18.5}
 h.addMinimapPeople(stale)
 check(next(stale.entities)==nil and h.traders==nil,"an old reading of the minimap adds no one, and keeps no trader's name")
+-- The people in the camera's picture join the sight answer while the cursor is the camera
+-- (run 3 of the visibility study, 2026-12-20): in the picture and within the camera's reach of
+-- the character, no wall asked; not the party, a body, the nameless, the unseen-by-the-client
+-- or the sneaking. The view here: identity view, projection scaled by a tenth, so the picture
+-- is the box -10..10 in x and y (feet, chest or head), -10..10 in z.
+do
+    local scaled={0.1,0,0,0, 0,0.1,0,0, 0,0,0.1,0, 0,0,0,1}
+    local identity={1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}
+    local cameraView,query,actorBefore,nameOf=h.cameraView,Ext.Entity.GetAllEntitiesWithComponent,h.actor,_G.Nav.nameOf
+    h.cameraView=function() return {view=identity,projection=scaled,layout="columns"} end
+    local function person(id,p,extra)
+        local e=entity(id,p,{["ecl::Character"]=true}); e.Visual={}
+        for k,v in pairs(extra or {}) do e[k]=v end
+        return e
+    end
+    local shown=person("camIn",{5,0,5})
+    local beyond=person("camOut",{15,0,0})
+    local farAway=person("camFar",{9,0,9}); local farEdge=person("camEdge",{9,9.5,0})
+    local mate=person("camMate",{1,0,1},{ClientCharacter={Flags="Active|IsPlayer"}})
+    local body=person("camBody",{2,0,2},{Death={}})
+    local nameless=person("camNameless",{3,0,3})
+    local undrawn=person("camUndrawn",{4,0,4}); undrawn.Visual=nil
+    local sneaking=person("camSneak",{6,0,6},{StatusContainer={Statuses={[{}]="SNEAKING"}}})
+    local unseen=person("camUnseen",{6,0,5},{Invisibility={}})
+    local shroudedRoom=person("camShrouded",{7,0,5},{SightHelper={InShroudedRoom=true}})
+    _G.Nav.nameOf=function(e) if e==nameless then return nil end return nameOf(e) end
+    Ext.Entity.GetAllEntitiesWithComponent=function(kind)
+        if kind=="ClientCharacter" then return {shown,beyond,farAway,farEdge,mate,body,nameless,undrawn,sneaking,unseen,shroudedRoom} end
+        return query(kind)
+    end
+    h.actor={entity=player,id="player",position={0,0,0}}
+    h.cameraReach=12; h.cameraPeople=nil
+    h.readCameraPeople(h.time())
+    local answer={entities={camEdge="enemies"}}
+    h.addCameraPeople(answer)
+    check(answer.entities.camIn=="neutrals" and not answer.entities.camOut,
+        "a creature in the camera's picture joins the sight answer, one outside the picture does not")
+    check(answer.entities.camEdge=="enemies","what the server sided keeps its side")
+    check(not answer.entities.camMate and not answer.entities.camBody and not answer.entities.camNameless
+        and not answer.entities.camUndrawn and not answer.entities.camSneak
+        and not answer.entities.camUnseen and not answer.entities.camShrouded,
+        "the party, a body, the nameless, one the client draws nothing for and whoever the game hides are not added")
+    h.cameraReach=10; h.cameraPeople=nil
+    h.readCameraPeople(h.time())
+    local near={entities={}}
+    h.addCameraPeople(near)
+    check(near.entities.camIn and not near.entities.camFar,"only within the camera's reach of the character")
+    h.cameraPeople.at=h.time()-3
+    local stale={entities={}}
+    h.addCameraPeople(stale)
+    check(next(stale.entities)==nil,"an old reading of the picture adds no one")
+    h.cameraReach=nil
+    h.readCameraPeople(h.time())
+    local own={entities={}}
+    h.addCameraPeople(own)
+    check(next(own.entities)==nil,"with the game's own camera the picture adds no one")
+    -- The reach is measured across the ground, as the cursor's leash: one 49 m out and 12 m
+    -- below is within 50 (a picture a hundred wide here).
+    local wide={0.01,0,0,0, 0,0.01,0,0, 0,0,0.01,0, 0,0,0,1}
+    h.cameraView=function() return {view=identity,projection=wide,layout="columns"} end
+    local below=person("camBelow",{0,-12,49})
+    Ext.Entity.GetAllEntitiesWithComponent=function(kind)
+        if kind=="ClientCharacter" then return {shown,below} end
+        return query(kind)
+    end
+    -- The tints are read once for the whole picture and handed to the fight's rule; one the
+    -- server sided in its last answer keeps that side without asking the fight again.
+    local worldUI,visibleShown=_G.WorldUI,h.visible.camIn
+    local tints,asked=0,{}
+    _G.WorldUI={combatHost={turnSides=function() tints=tints+1; return {camBelow="Enemy"} end,
+        relation=function(e,sides)
+            asked[#asked+1]=e
+            return sides and sides[e.Uuid.EntityUuid]=="Enemy" and "enemies" or "neutrals"
+        end}}
+    h.visible.camIn="allies"
+    h.cameraReach=50; h.cameraPeople=nil
+    h.readCameraPeople(h.time())
+    local low={entities={}}
+    h.addCameraPeople(low)
+    check(low.entities.camBelow=="enemies","one 49 m out and 12 m below is in the camera's reach of 50, sided by the fight: "..tostring(low.entities.camBelow))
+    check(tints==1 and #asked==1 and asked[1]==below,
+        "the turn order is read once a picture and the fight asked only for one the server has not sided: "..tints.." "..#asked)
+    check(low.entities.camIn=="allies","one the server sided keeps the side of its last answer")
+    -- One in the answer by the picture alone has no side to keep: neutral at first, an enemy as
+    -- soon as the turn order says so (review of #20, 2026-12-22).
+    local visibleAll=h.visible
+    local side="Neutral"
+    _G.WorldUI.combatHost.turnSides=function() return {camBelow=side} end
+    local function scan()
+        h.cameraPeople=nil; h.readCameraPeople(h.time())
+        local s={entities={}}; h.visible=s.entities; h.addCameraPeople(s); return s.entities.camBelow
+    end
+    check(scan()=="neutrals" and h.cameraOnly.camBelow,"first seen by the camera, neutral")
+    side="Enemy"
+    check(scan()=="enemies","a fight begun makes them the enemy at the next reading")
+    h.visible=visibleAll; h.cameraOnly={}
+    _G.WorldUI,h.visible.camIn=worldUI,visibleShown
+    entities.camBelow=nil
+    for _,e in ipairs({shown,beyond,farAway,farEdge,mate,body,nameless,undrawn,sneaking,unseen,shroudedRoom}) do entities[e.Uuid.EntityUuid]=nil end
+    h.cameraView,h.actor,_G.Nav.nameOf=cameraView,actorBefore,nameOf
+    Ext.Entity.GetAllEntitiesWithComponent=query
+end
 -- The party on the controlled character's level, wherever it stands (U): not a companion in
 -- camp, nor a dead one; a member at 0 is marked downed.
 do
@@ -1386,6 +1495,33 @@ do
     for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do if entry.id=="friend" then kept=true end end
     check(not kept,"a party member out of sight is not remembered")
     entities.friend=nil
+    -- With the camera's reach, what is kept is measured from the character, not the cursor.
+    local far=entity("faraway",{0,0,30},{["ecl::Character"]=true})
+    h.visible.faraway="enemies"
+    local seen=false
+    for _,entry in ipairs(h.scan({0,0,60},10,actor,options,50)) do if entry.id=="faraway" then seen=true end end
+    check(seen,"within the camera's reach of the character it is listed wherever the cursor is")
+    seen=false
+    for _,entry in ipairs(h.scan({0,0,60},10,actor,options)) do if entry.id=="faraway" then seen=true end end
+    check(not seen,"without the reach the scanner range around the cursor still decides")
+    h.visible.faraway=nil; entities.faraway=nil
+    -- The reach is across the ground, as the cursor's leash: a chest 49 m out and 12 m below,
+    -- where the cursor goes, is listed in sight and remembered; without the reach the range
+    -- is measured as before.
+    local low=entity("lowChest",{0,-12,49},{["ecl::Item"]=true,InventoryOwner=true})
+    local function lowListed(reach)
+        for _,entry in ipairs(h.scan({0,0,0},50,actor,options,reach)) do if entry.id=="lowChest" then return entry end end
+    end
+    h.visible.lowChest="visible"
+    check(lowListed(50),"a chest 49 m out and 12 m below is within the camera's reach of 50")
+    check(lowListed()==nil,"without the reach a range of 50 still measures the height")
+    h.visible.lowChest=nil
+    local remembered=lowListed(50)
+    check(remembered and remembered.remembered,"and remembered within that reach once out of sight")
+    entities.lowChest=nil
+    -- An object the client does not hold stays seen earlier, as before.
+    remembered=lowListed(50)
+    check(remembered and remembered.remembered,"a remembered object the client does not hold is still listed")
 end
 -- A body is remembered as a body. One that lives again (a save loaded from before
 -- the fight, 2026-12-05: five bandits remembered as bodies were listed with their live place and
@@ -2367,5 +2503,18 @@ do
     check(not ok and fits==nil,"a condition the mod cannot read keeps the passage out of a plain walk")
     entities.crevice,entities.burrow,entities.plainHatch,entities.disabledHatch,entities.oddCrevice=nil,nil,nil,nil,nil
     Ext.StaticData.Get=get
+end
+-- The game's edge panning is held off in memory, and only a player who had it on gets it back.
+do
+    local switches={DisableEdgePanning=false}
+    local utils=Ext.Utils
+    Ext.Utils=setmetatable({GetGlobalSwitches=function() return switches end},{__index=utils})
+    local e=Host.new()
+    e.holdEdgePan(false); check(switches.DisableEdgePanning==false,"nothing held, nothing written")
+    e.holdEdgePan(true); check(switches.DisableEdgePanning==true,"held off with the camera")
+    e.holdEdgePan(false); check(switches.DisableEdgePanning==false,"the player's own on is given back")
+    switches.DisableEdgePanning=true
+    e.holdEdgePan(true); e.holdEdgePan(false); check(switches.DisableEdgePanning==true,"a player's own off stays off")
+    Ext.Utils=utils
 end
 print("World host: "..checks.." visibility, ownership, terrain, route and localization checks passed")

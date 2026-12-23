@@ -4,6 +4,8 @@ local M={channel="A11yWorldSight"}
 local function soft(fn) local ok,value=pcall(fn); if ok then return value end end
 local function copy(p) return p and {p[1],p[2],p[3]} end
 local function distance(a,b) return math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2+(a[3]-b[3])^2) end
+-- Across the ground, height left out: the camera's reach (a11y-world's leash measures it so).
+local function flat(a,b) return math.sqrt((a[1]-b[1])^2+(a[3]-b[3])^2) end
 local function uuid(e) return soft(function() return tostring(e.Uuid.EntityUuid) end) end
 local function component(e,name) return soft(function() return e[name] end) end
 -- Furniture, lights, set dressing and tableware: what fills a room without being a thing to do
@@ -411,7 +413,8 @@ function M.new()
     h.sides={}
     local sideAsk={}
     function h.side(id)
-        local seen=h.visible[id]
+        -- One listed by the camera's picture alone has no side from the server there.
+        local seen=not (h.cameraOnly and h.cameraOnly[id]) and h.visible[id]
         if SIDES[seen] then return seen end
         if type(id)=="string" and id~="" then sideAsk[id]=true end
         return h.sides[id]
@@ -513,7 +516,10 @@ function M.new()
         local cut=type(snapshot.cut)=="table" and snapshot.cut or nil
         if (cut~=nil)~=(h.sightCut~=nil) then h.sightCut=cut; h.diagnostic("sight-list-cut",{cut=cut}) end
         h.addMinimapPeople(snapshot)
+        -- Only what the party saw is kept for good (the quest helper names it later): someone in
+        -- the camera's picture alone is not (review of #20, 2026-12-22).
         if h.noteSeen then h.noteSeen(snapshot.entities) end
+        h.addCameraPeople(snapshot)
         h.states=type(snapshot.states)=="table" and snapshot.states or {}
         if type(snapshot.storyItems)=="table" then h.storyItems={level=h.level,list=snapshot.storyItems} end
         if type(snapshot.questSteps)=="table" then
@@ -602,7 +608,11 @@ function M.new()
         end
         h.northCamera,h.northSpeeds=nil,nil
     end
-    function h.keepNorth(enabled)
+    -- yaw: the view's bearing in degrees clockwise from north, 0 when left out. With the camera
+    -- following the keyboard cursor (a11y-world), Q and E turn the view with the listener; the
+    -- write is the same, RotationY being the view yaw plus the game's 45 (camera probe
+    -- 2026-12-19: RotationY 135 looked east, 88 read against the camera's own eye).
+    function h.keepNorth(enabled,yaw)
         if not enabled then restoreTurning(); return end
         local now=h.time()
         local e=h.northCamera
@@ -626,11 +636,157 @@ function M.new()
         if not soft(function() return e.Camera.AcceptsInput end) then return end
         local ok,err=pcall(function()
             local b=e.GameCameraBehavior
-            b.RotationY=45; b.XRotationSpeed=0; b.XRotationSpeedMouse=0
+            b.RotationY=(45+(yaw or 0))%360; b.XRotationSpeed=0; b.XRotationSpeedMouse=0
         end)
         if not ok and h.northError~=tostring(err) then
             h.northError=tostring(err); h.diagnostic("north-up",{error=h.northError})
         end
+    end
+    -- The keyboard's camera follows the navigation cursor (a11y-world, the setting "Camera
+    -- follows the cursor"), as the pad's cursor is the camera's spot. The spot is written as the
+    -- camera's destination at the camera's height over the feet (CAMERA_RISE, as TargetCurrent
+    -- reads over a standing character), with the player in control, as the game's own pan
+    -- leaves it. The camera probe (2026-12-19) found: the game glides there in about half a
+    -- second and snaps past TargetSnapDistance (50 m); written once it holds; the game neither
+    -- follows the walking character nor takes the camera back in our turn while it is set; a
+    -- written destination has no leash, so the layer keeps its own (a11y-world). Only a camera
+    -- that takes input is written: a dialogue's or a cutscene's is left alone, as the north
+    -- lock leaves it.
+    local CAMERA_RISE=1.6
+    local function inputCamera()
+        local e,active=activeCamera()
+        if not active or not soft(function() return e.Camera.AcceptsInput end) then return nil end
+        return e
+    end
+    -- giveBack: the layer lets go of the camera (a11y-world, when it stops holding it). The
+    -- destination goes onto the character and the player's hold is let go, the state in which
+    -- the game's camera follows the character (PlayerInControl false, the camera probe): a
+    -- camera left in the player's hold is brought back by nothing in the game.
+    function h.cameraTo(point,giveBack)
+        local e=type(point)=="table" and inputCamera()
+        if not e then return false end
+        local ok,err=pcall(function()
+            local b=e.GameCameraBehavior
+            b.TargetDestination={point[1],point[2]+CAMERA_RISE,point[3]}; b.PlayerInControl=not giveBack; b.LastPlayerInputTime=0
+        end)
+        if not ok and h.cameraError~=tostring(err) then
+            h.cameraError=tostring(err); h.diagnostic("camera-write",{error=h.cameraError})
+        end
+        return ok
+    end
+    -- The game's edge panning (Options, Game), held off while the layer holds the camera: with the
+    -- Windows pointer at the screen's edge the game slid the camera some 45 m away each time it
+    -- came back (2026-12-11), against every write here. The camera's own update reads the switch
+    -- each frame (bg3_dx11.exe 0x141e1577a) and leaves the pointer alone while it is set. Only the
+    -- value in memory is changed, never the pointer or a file, and only the player's own "on" is
+    -- given back. The installer sets it in config.lsf too, which the game can drop on a save of its
+    -- options.
+    function h.holdEdgePan(hold)
+        local s=soft(function() return Ext.Utils.GetGlobalSwitches() end)
+        if not s then return end
+        if hold then
+            if soft(function() return s.DisableEdgePanning end)~=false then return end
+            if pcall(function() s.DisableEdgePanning=true end) then
+                h.edgePanHeld=true; h.diagnostic("edge-pan",{held=true})
+            end
+        elseif h.edgePanHeld then
+            h.edgePanHeld=nil
+            pcall(function() s.DisableEdgePanning=false end); h.diagnostic("edge-pan",{held=false})
+        end
+    end
+    -- Where the camera is going (its destination, at the feet), whether the player holds it, and
+    -- where it looks now; nil when no camera takes input.
+    function h.cameraState()
+        local e=inputCamera()
+        local b=e and soft(function() return e.GameCameraBehavior end)
+        if not b then return nil end
+        local to=vec(soft(function() return b.TargetDestination end))
+        local now=vec(soft(function() return b.TargetCurrent end))
+        return {destination=to and {to[1],to[2]-CAMERA_RISE,to[3]},current=now and {now[1],now[2]-CAMERA_RISE,now[3]},
+            inControl=soft(function() return b.PlayerInControl end)==true,
+            tracking=soft(function() return b.TrackTarget end)~=nil,rotation=soft(function() return b.RotationY end)}
+    end
+    -- The camera's picture: a creature's feet, chest or head projected through the game camera's
+    -- own view and projection matrices lands inside the screen, in front of the camera
+    -- (frameTest; the projection that placed the marks of the visibility study's pictures within
+    -- 0.7 px, tools/aigrid/outline.py). Walls, light and the game's interface are not asked: run 3
+    -- of the study (2026-12-20) judged 100 creatures in reach, 75 on screen, and no camera ray
+    -- told them apart much better than "all seen" (a ray mended for the eye inside geometry 80,
+    -- the plain ray 72, the game's overhead IsOnScreen answered for 22 only, darkness no use).
+    -- The misses were scenery at 15 to 25 m the game marks CanSeeThrough but fades only near the
+    -- party. The player chose the picture alone.
+    -- Of the two matrix layouts, the one that puts the camera's target nearest the middle.
+    local function matrix16(m)
+        if m==nil then return nil end
+        local out={}
+        if type(soft(function() return m[1] end))=="number" then
+            for i=1,16 do out[i]=soft(function() return m[i] end) end
+        else
+            for r=1,4 do for c=1,4 do out[#out+1]=soft(function() return m[r][c] end) end end
+        end
+        for i=1,16 do if type(out[i])~="number" then return nil end end
+        return out
+    end
+    local function entry(m,layout,r,c) if layout=="columns" then return m[(c-1)*4+r] else return m[(r-1)*4+c] end end
+    local function clipOf(view,layout,p)
+        local v,q={},{p[1],p[2],p[3],1}
+        for r=1,4 do local x=0; for c=1,4 do x=x+entry(view.view,layout,r,c)*q[c] end; v[r]=x end
+        local out={}
+        for r=1,4 do local x=0; for c=1,4 do x=x+entry(view.projection,layout,r,c)*v[c] end; out[r]=x end
+        if out[4]<=1e-6 then return nil end
+        return {out[1]/out[4],out[2]/out[4],out[3]/out[4]}
+    end
+    function h.cameraView()
+        local e=inputCamera()
+        local cam=e and soft(function() return e.Camera.Controller.Camera end)
+        if not cam then return nil end
+        local view=matrix16(soft(function() return cam.ViewMatrix end))
+        local projection=matrix16(soft(function() return cam.ProjectionMatrix end))
+        local target=vec(soft(function() return e.GameCameraBehavior.TargetCurrent end))
+        if not (view and projection) then return nil end
+        local out={view=view,projection=projection}
+        local best
+        for _,layout in ipairs({"columns","rows"}) do
+            local n=target and clipOf(out,layout,target)
+            local d=n and math.abs(n[1])<=1 and math.abs(n[2])<=1 and (n[1]^2+n[2]^2)
+            if d and (not best or d<best) then best,out.layout=d,layout end
+        end
+        return out
+    end
+    local function frameTest(cv,p)
+        if not (cv and cv.layout) then return nil end
+        for _,lift in ipairs({0.05,1.1,1.6}) do
+            local n=clipOf(cv,cv.layout,{p[1],p[2]+lift,p[3]})
+            if n and math.abs(n[1])<=1 and math.abs(n[2])<=1 and n[3]>=-1 and n[3]<=1 then return "in" end
+        end
+        return "out"
+    end
+    -- The passive camera log (the player's question, 2026-12-19: on the keyboard the character
+    -- was sometimes heard walking close by, sometimes walking away into the distance). The game
+    -- camera either follows the character (PlayerInControl false) or stays where it was left
+    -- (true, after any camera input; auto-follow is off in all four camera profiles), and what
+    -- brings it back was seen once and not another time. Nothing here moves the camera: each
+    -- change of who holds it, and once a second while the character moves or a walk is
+    -- watched, one line with where it looks against the character, what the layer last wrote,
+    -- the walk under way and the last key. Read every CAMERA_WATCH s.
+    local CAMERA_WATCH,CAMERA_WATCH_MOVING=0.25,1
+    function h.cameraWatch(info)
+        local now=h.time()
+        if now-(h.cameraWatchAt or -math.huge)<CAMERA_WATCH then return end
+        h.cameraWatchAt=now
+        local s=h.cameraState()
+        local p=info and info.position
+        if not s or not p then h.cameraWatched=nil; return end
+        local function away(q) return q and math.floor(math.sqrt((q[1]-p[1])^2+(q[3]-p[3])^2)*10+0.5)/10 or nil end
+        local moving=info.moving or info.walk~=nil
+        local key=tostring(s.inControl)..":"..tostring(s.tracking)..":"..tostring(info.follows)
+        local changed=key~=h.cameraWatched
+        if not changed and not (moving and now-(h.cameraWatchLogged or -math.huge)>=CAMERA_WATCH_MOVING) then return end
+        h.cameraWatched,h.cameraWatchLogged=key,now
+        h.diagnostic("camera-watch",{changed=changed,inControl=s.inControl,tracking=s.tracking,
+            destinationAway=away(s.destination),currentAway=away(s.current),writtenAway=away(info.written),
+            follows=info.follows,moving=info.moving,walk=info.walk,lastKey=info.lastKey,combat=info.combat,
+            rotation=s.rotation and math.floor(s.rotation+0.5)})
     end
     -- The game's own name for an entity, for one the scanner does not hold.
     function h.entityName(entity) return entity and _G.Nav.nameOf(entity) or nil end
@@ -1958,11 +2114,75 @@ function M.new()
     -- The side of a character the server has not sided this scan: record alone calls every
     -- living character neutral, so an enemy out of the scanner's sight would be walked toward
     -- rather than attacked. The side comes from the fight (a11y-combat-host).
-    local function sided(entity,kind)
+    -- sides: the turn order's tints, when the caller has read them for several creatures.
+    local function sided(entity,kind,sides)
         if kind~="neutrals" then return kind end
         local combat=_G.WorldUI and _G.WorldUI.combatHost
-        local side=combat and combat.relation and soft(function() return combat.relation(entity) end)
+        local side=combat and combat.relation and soft(function() return combat.relation(entity,sides) end)
         return side or kind
+    end
+    -- The people in the camera's picture join what the party sees (h.accept), as the minimap's
+    -- do: a sighted player who moves the camera sees them (the player's rule after run 3 of the
+    -- visibility study, 2026-12-20). In the picture is frameTest: feet, chest or head inside the
+    -- screen, no wall, light or interface asked (about one in four so taken stood behind
+    -- scenery; a ray did little better). Only within the camera's reach of the character
+    -- (h.cameraReach, set by h.scan while the cursor is the camera, CAMERA_REACH in a11y-world):
+    -- with the game's own camera there is no feed. Left out: the party (the client's IsPlayer;
+    -- the minimap has them), bodies (they follow the object rule), the nameless (run 3: 7
+    -- technical characters with nothing on screen), what the client holds no visual for, and
+    -- whoever the game hides (a11y-shown). The side is the fight's rule (sided), neutral when unknown.
+    -- Read in the world tick by h.scan, at most every CAMERA_PEOPLE_EVERY s, and kept as uuids and
+    -- sides: h.accept runs on a net message, outside the client update, and uses the last reading
+    -- while it is fresh (PEOPLE_FRESH), as the minimap's people.
+    local CAMERA_PEOPLE_EVERY=0.25
+    h.cameraOnly={}
+    -- Flags as names joined by "|", whichever form the extender hands them in.
+    local function flagsOf(v)
+        if v==nil then return nil end
+        if type(v)=="number" then return v end
+        local names={}
+        local ok=pcall(function() for k,on in pairs(v) do if on==true then names[#names+1]=tostring(k) elseif type(k)=="number" then names[#names+1]=tostring(on) end end end)
+        if ok and #names>0 then table.sort(names); return table.concat(names,"|") end
+        return tostring(v)
+    end
+    local function cameraShows(e)
+        local client=flagsOf(soft(function() return e.ClientCharacter.Flags end))
+        if client and tostring(client):find("IsPlayer",1,true) then return false end
+        if component(e,"Death") or not component(e,"Visual") or not h.entityName(e) then return false end
+        return not (_G.Shown and _G.Shown.hidden(e))
+    end
+    function h.readCameraPeople(now)
+        local reach,me=h.cameraReach,h.actor and h.actor.position
+        if not (reach and me) then h.cameraPeople=nil; return end
+        local kept=h.cameraPeople
+        if kept and kept.scene==h.scene and now-kept.at<CAMERA_PEOPLE_EVERY then return end
+        local view=h.cameraView()
+        if not (view and view.layout) then h.cameraPeople=nil; return end
+        -- The turn order's tints are read once for the whole picture, and one the server sided
+        -- in its last answer keeps that side (its side wins in h.addCameraPeople anyway): each
+        -- reading of the tints walks the game's interface.
+        local combat=_G.WorldUI and _G.WorldUI.combatHost
+        local sides=combat and combat.turnSides and soft(combat.turnSides)
+        local ids={}
+        for _,e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent("ClientCharacter") end) or {}) do
+            local p=vec(soft(function() return e.Transform.Transform.Translate end))
+            if p and flat(me,p)<=reach and frameTest(view,p)=="in" and cameraShows(e) then
+                local id=uuid(e)
+                if id then ids[id]=not h.cameraOnly[id] and h.visible[id] or sided(e,"neutrals",sides) end
+            end
+        end
+        h.cameraPeople={scene=h.scene,at=now,ids=ids}
+    end
+    function h.addCameraPeople(snapshot)
+        -- Who is in the answer by the picture alone: their side is ours, no answer of the
+        -- server's, and is worked out anew each time. Taken for the server's, someone first seen as
+        -- neutral stayed neutral into a fight (review of #20, 2026-12-22).
+        h.cameraOnly={}
+        local kept=h.cameraPeople
+        if not kept or kept.scene~=h.scene or h.time()-kept.at>PEOPLE_FRESH then return end
+        for id,kind in pairs(kept.ids) do
+            if snapshot.entities[id]==nil then snapshot.entities[id]=kind; h.cameraOnly[id]=true end
+        end
     end
     function h.targetItem(entity)
         local id=entity and uuid(entity)
@@ -3443,6 +3663,11 @@ function M.new()
                 end
                 if item then
                     item.roomExit=true
+                    -- The walk goes to the portal's own source on this island, the ground it is
+                    -- used from, and uses it there: its object can stand off the walkable ground
+                    -- (live 2026-12-20: a cave exit 1.5 m below the floor at a rock edge; the
+                    -- game's route to it ended 5.8 m short and nothing was used).
+                    item.passage=thing or nil; item.passageFrom=copy(src)
                     if i==backRow then item.leads=h.translate("WayYouCameIn","the way you came in")
                     else item.leads=h.translate("LeadsOutOfThisArea","leads out of this area") end
                 end
@@ -3805,8 +4030,22 @@ function M.new()
             if item.behind>1 then item.name=h.format("UnexploredPlacesBehind","%s unexplored places",item.behind) end
         end
     end
-    function h.scan(center,range,actor,options)
+    -- reach (the camera following the cursor): what is seen and what is remembered are kept
+    -- within reach m of the character, not within range of the cursor. The scanner range was an
+    -- estimate of the camera's leash; with the cursor as the camera, the leash itself
+    -- (MaxDistFromChar) is what a sighted player can put on screen without walking. The room,
+    -- hazards and openings stay around the cursor: they are what the camera looks at.
+    function h.scan(center,range,actor,options,reach)
         h.scanParts=nil
+        -- The people in the camera's picture, read here in the world tick for the next answer
+        -- from the server (h.readCameraPeople, h.addCameraPeople); only while the cursor is the
+        -- camera, which is when reach is given.
+        h.cameraReach=reach
+        h.readCameraPeople(h.time())
+        -- The reach is measured across the ground, as the cursor's leash is: a chest 49 m out
+        -- and 12 m below, where the cursor goes, is listed.
+        local from,within,away=center,range,distance
+        if reach and actor and type(actor.position)=="table" then from,within,away=actor.position,reach,flat end
         -- No list without a fresh answer from the server's sight ("World visibility
         -- unavailable"). Heard three times in the fight of 2026-12-09, each after world ticks of
         -- 160 to 340 ms (the room build) or a change of character: the slow tick's log line says
@@ -3817,7 +4056,7 @@ function M.new()
         local out={}; local surfaces={}; h.surfaces={}; h.markers={}
         for id in pairs(h.visible) do
             local item=h.resolve(id,actor)
-            if item and distance(center,item.position)<=range then out[#out+1]=item end
+            if item and away(from,item.position)<=within then out[#out+1]=item end
         end
         part("visible")
         -- Doors and ways out are remembered even with "remember seen objects" off (live
@@ -3843,7 +4082,7 @@ function M.new()
                 end
             end
             for id,row in pairs(memory.rows) do
-                if not h.visible[id] and kept(row.kind) and type(row.position)=="table" and distance(center,row.position)<=range and onMap(row.position) then
+                if not h.visible[id] and kept(row.kind) and type(row.position)=="table" and away(from,row.position)<=within and onMap(row.position) then
                     -- Re-read the object when the client still holds it; a far one the client has
                     -- unloaded is kept as last seen.
                     local entity=soft(function() return Ext.Entity.Get(id) end)

@@ -11,8 +11,14 @@ the game is closed. See [third-party notices](../THIRD-PARTY-NOTICES.md).
 The exploration cursor starts at the controlled character. Moving it explores
 terrain without moving the party. The review cursor selects a nearby object
 without moving the exploration cursor. Home transfers the exploration cursor to
-that selected object. Backspace requests movement; Enter requests the game action
-at the exploration cursor, and I requests the action on the review target.
+that selected object. Enter, Backspace and I act on what the player touched last
+(`touch` in `a11y-world.lua`): the review target after a scanner step, the object
+under the exploration cursor (else its ground) after a move of the cursor. Enter
+walks there and uses it: a target in sight and within the camera's 50 m reach is
+the game's own action, which walks there itself; anything else is the mod's walk,
+out of sight too, and the use on arrival, which says "is not in sight" and uses
+nothing when the target is not in sight there (the player's rule, 2026-12-19).
+Backspace only walks, Shift+Backspace stops, I opens the game's menu for it.
 
 | Keys | Action |
 | --- | --- |
@@ -20,16 +26,17 @@ at the exploration cursor, and I requests the action on the review target.
 | Ctrl+Shift+M | Spoken mod settings: navigation settings, key rebinding, audio glossary |
 | WASD or arrows | Move the exploration cursor continuously |
 | Shift+WASD or Shift+arrows | Move the cursor by cells; default cell size is 5 feet |
-| Q / E | Turn the navigation listener left / right |
+| Q / E | Turn the navigation listener left / right; the camera too while it follows the cursor and is kept north |
 | Shift+Q / Shift+E | Turn 45 degrees |
 | Page Down / Page Up | Review next / previous object |
 | Ctrl+Page Down / Ctrl+Page Up | Next / previous scanner category |
 | Shift+Page Down / Shift+Page Up | Next / previous subcategory |
 | Home or slash | Move exploration cursor to the review target |
 | K / Shift+K | Read cursor / character position |
-| I / Enter / Backspace | Act on review target / act at cursor / move to cursor |
-| Shift+I | Open the game's own menu for the review target |
+| Enter / Backspace / Shift+Backspace | Walk to and use the target / only walk there / stop walking |
+| I | Open the game's own menu for the target |
 | C | Recenter cursor on the controlled character |
+| Shift+C | Face north again |
 | Z / X / Shift+X | Current location / review description / cursor location |
 | Period / comma / N | Review enemies / allies / neutral characters |
 | M / B / V | Review interactables / points of interest / exits of the cursor's room |
@@ -50,12 +57,18 @@ at the exploration cursor, and I requests the action on the review target.
 | O | While aiming: hit chance and damage breakdown |
 
 While an action is readied (aiming), period and comma also aim at the creature they
-announce and add the game's preview; I uses the action on it, Enter uses it at the
-cursor and Backspace cancels it. In combat with nothing readied, I on an enemy attacks
-it with the main hand, and the first Backspace
-plans the walk (cost and what is left) and the second, on the same spot, walks.
-With nothing readied, in a fight or out of one, I on an object that can be broken attacks it
-once.
+announce and add the game's preview; Enter after such a step uses the action on it,
+Enter after a move of the cursor uses it at the cursor, and Backspace cancels it. In
+combat with nothing readied, Enter on an enemy picked in the scanner attacks it with
+the main hand. In a fight every Enter and Backspace asks first and the same press again
+acts ("Movement keys ask for confirmation in battle", `confirmBattle`, on by default;
+`docs/combat.md`). With it off, Backspace on a spot the cursor came to rest on walks at
+once, since its path and cost were said on settling (as the pad's selector shows them
+before the game's A), while the character, turn and movement are still the same; on a
+scanner target, or a spot not yet said, the first Backspace plans the walk (cost and what
+is left) and the second walks.
+With nothing readied, in a fight or out of one, Enter on an object that can be broken
+attacks it once.
 The game's own Tab, R, U, L and O, and the other actions on keys this layer owns,
 are moved to Ctrl+key by `tools/rebind-vanilla.ps1` (run by `just install`).
 
@@ -385,7 +398,7 @@ action ids are the keyboard's (`a11y-world-keys.lua`, `M.pad`), so each chord do
 does.
 
 Hold B:
-- A: act on the review target (I). X: the game's menu for it (Shift+I). Y: describe.
+- A: walk there only (Backspace). X: the game's menu for it (I). Y: describe.
 - RB / LB: next / previous subcategory.
 - R3: exits (V). Back: objects (M). Start: navigation settings.
 - Left trigger: in a fight, who can reach the planned spot (Shift+Semicolon). The triggers are
@@ -431,6 +444,10 @@ Two layouts, the "Pad layout" setting:
   left and right are then the game's target cycle, and the game's own up and down stay under B.
 - chords: every scanner step under B with the d-pad, and the bare d-pad stays the game's.
 
+In both, bare A is taken only after a scanner step and never on the radial (`scanner` entries
+in `M.pad`, published by `a11y-world`): it walks to the scanner's object and uses it, as Enter
+does. A move of the stick, or the game's own target and A, give it back to the game.
+
 "Pad chords" in the settings turns all of it off; the pad is then the game's alone.
 
 The pad steers the camera, not a cursor of ours, so the layer follows it. In the game's pan mode
@@ -447,6 +464,36 @@ builds the view (0x141feb9b0), so the view's bearing is `RotationY` minus 45, 0 
 journal map's up. Its input handler (0x141e0ee20) turns the camera only through
 `XRotationSpeed` and `XRotationSpeedMouse`, it passes input only to a camera whose `Camera`
 component `AcceptsInput` (0x141e0b7ab), and it never recomputes `RotationY`, so a write holds.
+
+On the keyboard the camera follows the exploration cursor ("Camera follows the cursor", on by
+default), as the pad's cursor is the camera's spot. The cursor is written as the camera's
+`TargetDestination` (at the camera's 1.6 m over the feet, with `PlayerInControl` set, as the
+game's own pan leaves it) on each change, never frame by frame (`h.cameraTo`); the game glides
+there in about half a second and snaps past `TargetSnapDistance`, 50 m (camera probe,
+2026-12-19). A written destination has no leash, so the layer keeps its own: the cursor stays
+within `MaxDistFromChar` of the character, 50 m in all four camera profiles, says "Edge of the
+camera's reach" there, and Home on something farther stops at the edge. With "Keep the camera
+facing north" on, Q and E turn the camera with the listener (`RotationY` is the view yaw plus
+45, as above) and Shift+C faces north; with it off the camera's turning is the game's. Out of
+a fight the cursor goes with the walking character, quietly, until the player moves it; in a
+fight nothing is written while another acts, and the cursor comes home when our turn begins
+and on a switch of character, as the game's camera does for a sighted player. While the camera
+follows the cursor, what is in sight and what is remembered are kept within those 50 m of the
+character, measured across the ground as the leash is (a chest 49 m out and 12 m below, where the
+cursor goes, is listed), not within the scanner range around the cursor: that range was an estimate of the
+leash, and the leash is what a sighted player can put on screen without walking. The room, the
+hazards and the openings stay around the cursor, since they are what the camera looks at. A destination
+the game moved more than a metre from the last write is written back and logged
+(`camera-taken`), unless the game brought it onto the character itself, out of the player's
+control, as after a way out that moves the party: then the cursor comes home there
+(`camera-home-by-game`). Meanwhile the game's edge panning is held off (`h.holdEdgePan`: the
+switch `DisableEdgePanning` in the game's memory, which the camera's update reads each frame, never
+the pointer or a file), and a player who had it on gets it back. When the layer stops holding the camera (the setting off, navigation focus
+off, the pad taken, the layer stopped), it gives the camera back once: the destination on the
+character and `PlayerInControl` cleared, the state in which the game's camera follows the
+character; nothing in the game brings back a camera left in the player's hold. The passive
+`camera-watch` log, with the setting on or off, records who holds the camera, how far it looks
+from the character, the walk under way and the last key.
 
 The game's own target on the pad (its d-pad cycle, and what it picks by itself as the character
 walks) is said with period's line, kind included, but without period's "3 of 4": that place
@@ -1564,6 +1611,27 @@ list of sight cut at its limit are each logged when they begin and end, and the 
 with how many were matched to a character, whenever that changes. The party's
 own markers came last (2026-12-10): without them a member no one else could see dropped out of
 the allies, lenar 11 m down in the phase spiders' pit while the others stood at its edge.
+
+The camera's picture came third, with the movement trial, where the cursor is the camera
+(2026-12-20). A sighted player who pushes the camera out sees people neither the party's sight
+nor the minimap holds: in a judged screenshot run, everyone seen but not listed stood 20 to 31 m
+from the party. What "on screen" means was settled by three runs of pictures, each creature
+marked and judged by a reader who saw only the picture. The game draws every creature in range
+the same way, so its render flags say nothing. A ray from the camera to the creature did little
+better than saying everyone was seen: of 100 creatures within reach, 75 were on screen; the
+rays agreed with the picture 72 to 81 times. The ones it let through stood behind rock walls,
+pillars and standing stones 15 to 25 m off, scenery the game marks as fadeable for the camera
+but fades only near the party. The game's own `IsOnScreen` on the overhead entries answered for
+22 of them, and the darkness at the creature for none usefully. So the rule is the plain one:
+a creature counts as seen when its feet, chest or head lands inside the picture, projected
+through the camera's own view and projection matrices (the projection matched the pictures
+within a pixel), and it stands within the camera's leash of the character (50 m across the
+ground, `MaxDistFromChar`). Walls, light and the interface are not asked; about one in four so taken
+stood behind something, and the memory keeps it as seen earlier only until it leaves its spot. The party,
+bodies, the nameless, whoever the game hides (below) and anything the client draws nothing for
+are left out. Height is no limit: Barcus on the windmill's sail is in plain sight. The
+picture is read in the world tick, at most four times a second, and joins the next answer from
+the server, as the minimap's people do; with the game's own camera there is no picture to add.
 
 Whom the game hides is decided in one place for the whole layer since 2026-12-23, `a11y-shown`:
 that filter of the marker system (ambushing, a hit proxy, invisible, sneaking, in a room not
