@@ -3443,6 +3443,11 @@ function M.new()
                 end
                 if item then
                     item.roomExit=true
+                    -- The walk goes to the portal's own source on this island, the ground it is
+                    -- used from, and uses it there: its object can stand off the walkable ground
+                    -- (live 2026-12-20: a cave exit 1.5 m below the floor at a rock edge; the
+                    -- game's route to it ended 5.8 m short and nothing was used).
+                    item.passage=thing or nil; item.passageFrom=copy(src)
                     if i==backRow then item.leads=h.translate("WayYouCameIn","the way you came in")
                     else item.leads=h.translate("LeadsOutOfThisArea","leads out of this area") end
                 end

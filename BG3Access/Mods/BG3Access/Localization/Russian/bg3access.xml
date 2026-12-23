@@ -626,14 +626,14 @@
   <content contentuid="BG3AccessWorldBindingholdWalls" version="1">Звук стен при удержании</content>
   <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Осмотреть объект под курсором</content>
   <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Осмотреть выбранный объект</content>
-  <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Взаимодействовать под курсором</content>
+  <content contentuid="BG3AccessWorldBindinginteractCursor" version="2">Подойти к цели и использовать</content>
   <content contentuid="BG3AccessWorldBindingcastNow" version="1">Применить с выбранными целями</content>
   <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Взаимодействовать с выбранным объектом</content>
-  <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Меню игры для выбранного объекта</content>
+  <content contentuid="BG3AccessWorldBindingmenuReview" version="2">Меню игры для цели</content>
   <content contentuid="BG3AccessWorldBindingleft" version="1">Курсор влево</content>
   <content contentuid="BG3AccessWorldBindingmarkers" version="1">Выбрать достопримечательность</content>
   <content contentuid="BG3AccessWorldBindingmarkersPrevious" version="1">Выбрать предыдущую достопримечательность</content>
-  <content contentuid="BG3AccessWorldBindingmove" version="1">Идти к курсору</content>
+  <content contentuid="BG3AccessWorldBindingmove" version="2">Идти к цели</content>
   <content contentuid="BG3AccessWorldBindingneutrals" version="1">Выбрать нейтрального персонажа</content>
   <content contentuid="BG3AccessWorldBindingneutralsPrevious" version="1">Выбрать предыдущего нейтрального персонажа</content>
   <content contentuid="BG3AccessWorldBindingnext" version="1">Следующий объект сканера</content>
@@ -832,6 +832,8 @@
   <content contentuid="BG3AccessCombatCanKill" version="1">может убить</content>
   <content contentuid="BG3AccessCombatCannotUseHere" version="1">нельзя применить здесь</content>
   <content contentuid="BG3AccessCombatCanUseHere" version="1">можно применить здесь</content>
+  <content contentuid="BG3AccessCombatWalkThenJump" version="1">пройти [1], затем прыжок</content>
+  <content contentuid="BG3AccessCombatWalkThenUse" version="1">пройти [1], затем применить</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">Цель не выбрана</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">концентрация</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">действие</content>
@@ -864,7 +866,7 @@
   <content contentuid="BG3AccessCombatMovementLeft" version="1">передвижение [1]</content>
   <content contentuid="BG3AccessCombatMovePlan" version="1">Достижимо, стоит [1]</content>
   <content contentuid="BG3AccessCombatMoveTooFar" version="1">Слишком далеко, [1], осталось [2]</content>
-  <content contentuid="BG3AccessCombatWalkThereFirst" version="1">[1]. До цели [2], повторное I — идти туда</content>
+  <content contentuid="BG3AccessCombatWalkThereFirst" version="2">[1]. До цели [2], повторный Enter — идти туда</content>
   <content contentuid="BG3AccessCombatWalkingTo" version="1">Иду к [1]</content>
   <content contentuid="BG3AccessCombatMovePartialPlan" version="1">Слишком далеко, [1]. За этот ход [2] пути, останется [3]</content>
   <content contentuid="BG3AccessCombatMovingToward" version="1">Иду [1] к цели «[2]», останется [3]</content>
@@ -971,19 +973,19 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">путь через закрытую дверь, [1], до неё [2]</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">путь через запертую дверь, [1], до неё [2]</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Иду к закрытой двери на пути, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">У закрытой двери; M выбирает её, I — действие с ней</content>
+  <content contentuid="BG3AccessAtShutDoor" version="2">У закрытой двери; M выбирает её, Enter — действие с ней</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Самому проходить через проходы на пути</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">через проход: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">через проход</content>
   <content contentuid="BG3AccessMovingToPassageNamed" version="1">Иду к проходу на пути: [1], [2]</content>
   <content contentuid="BG3AccessMovingToPassage" version="1">Иду к проходу на пути, [1]</content>
-  <content contentuid="BG3AccessAtPassageNamed" version="1">У прохода на пути: [1]; он в переходах (V), I — пройти</content>
-  <content contentuid="BG3AccessAtPassage" version="1">У прохода на пути; он в переходах (V), I — пройти</content>
+  <content contentuid="BG3AccessAtPassageNamed" version="2">У прохода на пути: [1]; он в переходах (V), Enter — пройти</content>
+  <content contentuid="BG3AccessAtPassage" version="2">У прохода на пути; он в переходах (V), Enter — пройти</content>
   <content contentuid="BG3AccessGoingThroughPassageNamed" version="1">Прохожу: [1]</content>
   <content contentuid="BG3AccessGoingThroughPassage" version="1">Прохожу через проход</content>
   <content contentuid="BG3AccessPassageNotTaken" version="1">Пройти через проход не удалось</content>
-  <content contentuid="BG3AccessPassageLockedNamed" version="1">У прохода на пути: [1]; заперто: откроет ключ или взлом замка, I — действие с ним</content>
-  <content contentuid="BG3AccessPassageLocked" version="1">У прохода на пути; заперто: откроет ключ или взлом замка, I — действие с ним</content>
+  <content contentuid="BG3AccessPassageLockedNamed" version="2">У прохода на пути: [1]; заперто: откроет ключ или взлом замка, Enter — действие с ним</content>
+  <content contentuid="BG3AccessPassageLocked" version="2">У прохода на пути; заперто: откроет ключ или взлом замка, Enter — действие с ним</content>
   <content contentuid="BG3AccessPassageClosedNamed" version="1">Пути нет: дальше только через проход, [1]; просто так через него не пройти</content>
   <content contentuid="BG3AccessPassageClosed" version="1">Пути нет: дальше только через проход; просто так через него не пройти</content>
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; пролезет только маленький персонаж</content>
@@ -991,6 +993,10 @@
   <content contentuid="BG3AccessJumpOnWay" version="1">Дальше нужен прыжок на [1]; иду к краю, [2]</content>
   <content contentuid="BG3AccessJumpAtEdge" version="1">У края; место приземления под курсором, [1] впереди. Ctrl+Z — приготовить прыжок, Enter — прыгнуть</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Самому прыгать через провалы на пути</content>
+  <content contentuid="BG3AccessWorldSettingconfirmBattle" version="1">Клавиши движения просят подтверждения в бою</content>
+  <content contentuid="BG3AccessCombatPressAgain" version="1">нажмите ещё раз для подтверждения</content>
+  <content contentuid="BG3AccessCombatAttackOn" version="1">Атаковать: [1]</content>
+  <content contentuid="BG3AccessKeyBackToDefault" version="1">Клавиша для «[1]» совпала с другой и возвращена к исходной, [2]</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Прыгаю, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Прыжка не будет: [1]. [2]</content>
   <content contentuid="BG3AccessJumpNotMade" version="1">Прыжок не состоялся; место приземления под курсором. Ctrl+Z — приготовить прыжок, Enter — прыгнуть</content>
@@ -1167,6 +1173,8 @@
   <content contentuid="BG3AccessFacingTo" version="1">смотрит на [1]</content>
   <content contentuid="BG3AccessCombatFromThere" version="1">Оттуда</content>
   <content contentuid="BG3AccessCombatFiringSpot" version="1">позиция для атаки [1]</content>
+  <content contentuid="BG3AccessCombatFiringSpotFor" version="1">позиция для атаки: [1]</content>
+  <content contentuid="BG3AccessCombatFiringPartialPlan" version="1">позиция для атаки, путь [1], за этот ход [2], останется [3]</content>
   <content contentuid="BG3AccessCombatHigher" version="1">на [1] выше</content>
   <content contentuid="BG3AccessCombatLower" version="1">на [1] ниже</content>
   <content contentuid="BG3AccessCombatBlockedAt" version="1">заблокировано, [1]</content>
@@ -1314,4 +1322,7 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Выбранное место: подготовленное заклинание школы иллюзии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Выбранное место: подготовленное заклинание школы некромантии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Выбранное место: подготовленное заклинание школы преобразования достаёт врага</content>
+  <content contentuid="BG3AccessArrivedNotInSight" version="1">На месте; [1] не видно</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, подойти и использовать: после шага сканера его объект, иначе цель игры</content>
+  <content contentuid="BG3AccessWalkNotStarted" version="1">Движение не началось</content>
 </contentList>

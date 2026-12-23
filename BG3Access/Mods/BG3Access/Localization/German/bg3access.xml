@@ -626,14 +626,14 @@
   <content contentuid="BG3AccessWorldBindingholdWalls" version="1">Wandtöne abspielen, solange gedrückt</content>
   <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Ziel unter dem Cursor untersuchen</content>
   <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Betrachtetes Ziel untersuchen</content>
-  <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Am Cursor interagieren</content>
+  <content contentuid="BG3AccessWorldBindinginteractCursor" version="2">Zum Ziel gehen und benutzen</content>
   <content contentuid="BG3AccessWorldBindingcastNow" version="1">Mit den gewählten Zielen wirken</content>
   <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Mit betrachtetem Ziel interagieren</content>
-  <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Spielmenü für das gewählte Objekt</content>
+  <content contentuid="BG3AccessWorldBindingmenuReview" version="2">Spielmenü für das Ziel</content>
   <content contentuid="BG3AccessWorldBindingleft" version="1">Cursor nach links bewegen</content>
   <content contentuid="BG3AccessWorldBindingmarkers" version="1">Interessante Orte durchgehen</content>
   <content contentuid="BG3AccessWorldBindingmarkersPrevious" version="1">Vorherigen interessanten Ort ansehen</content>
-  <content contentuid="BG3AccessWorldBindingmove" version="1">Zum Cursor gehen</content>
+  <content contentuid="BG3AccessWorldBindingmove" version="2">Zum Ziel gehen</content>
   <content contentuid="BG3AccessWorldBindingneutrals" version="1">Neutrale Charaktere durchgehen</content>
   <content contentuid="BG3AccessWorldBindingneutralsPrevious" version="1">Vorherigen neutralen Charakter ansehen</content>
   <content contentuid="BG3AccessWorldBindingnext" version="1">Nächster Scanner-Eintrag</content>
@@ -832,6 +832,8 @@
   <content contentuid="BG3AccessCombatCanKill" version="1">kann töten</content>
   <content contentuid="BG3AccessCombatCannotUseHere" version="1">hier nicht einsetzbar</content>
   <content contentuid="BG3AccessCombatCanUseHere" version="1">hier einsetzbar</content>
+  <content contentuid="BG3AccessCombatWalkThenJump" version="1">[1] gehen, dann springen</content>
+  <content contentuid="BG3AccessCombatWalkThenUse" version="1">[1] gehen, dann einsetzen</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">Kein Ziel</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">Konzentration</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">Aktion</content>
@@ -864,7 +866,7 @@
   <content contentuid="BG3AccessCombatMovementLeft" version="1">[1] Bewegung</content>
   <content contentuid="BG3AccessCombatMovePlan" version="1">Erreichbar, kostet [1]</content>
   <content contentuid="BG3AccessCombatMoveTooFar" version="1">Zu weit, [1], [2] übrig</content>
-  <content contentuid="BG3AccessCombatWalkThereFirst" version="1">[1]. [2] entfernt, I erneut geht hin</content>
+  <content contentuid="BG3AccessCombatWalkThereFirst" version="2">[1]. [2] entfernt, Enter erneut geht hin</content>
   <content contentuid="BG3AccessCombatWalkingTo" version="1">Gehe zu [1]</content>
   <content contentuid="BG3AccessCombatMovePartialPlan" version="1">Zu weit, [1]. In diesem Zug [2] des Weges, noch [3]</content>
   <content contentuid="BG3AccessCombatMovingToward" version="1">Unterwegs [1] in Richtung [2], noch [3]</content>
@@ -971,19 +973,19 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">Weg durch eine geschlossene Tür, [1], [2] bis dorthin</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">Weg durch eine verschlossene Tür, [1], [2] bis dorthin</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Gehe zur geschlossenen Tür auf dem Weg, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">An der geschlossenen Tür; M wählt sie, I handelt mit ihr</content>
+  <content contentuid="BG3AccessAtShutDoor" version="2">An der geschlossenen Tür; M wählt sie, Enter handelt mit ihr</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Durchgänge auf dem Weg selbst benutzen</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">durch den Durchgang: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">durch einen Durchgang</content>
   <content contentuid="BG3AccessMovingToPassageNamed" version="1">Gehe zum Durchgang auf dem Weg: [1], [2]</content>
   <content contentuid="BG3AccessMovingToPassage" version="1">Gehe zum Durchgang auf dem Weg, [1]</content>
-  <content contentuid="BG3AccessAtPassageNamed" version="1">Am Durchgang auf dem Weg: [1]; V listet ihn, I geht hindurch</content>
-  <content contentuid="BG3AccessAtPassage" version="1">Am Durchgang auf dem Weg; V listet ihn, I geht hindurch</content>
+  <content contentuid="BG3AccessAtPassageNamed" version="2">Am Durchgang auf dem Weg: [1]; V listet ihn, Enter geht hindurch</content>
+  <content contentuid="BG3AccessAtPassage" version="2">Am Durchgang auf dem Weg; V listet ihn, Enter geht hindurch</content>
   <content contentuid="BG3AccessGoingThroughPassageNamed" version="1">Gehe durch den Durchgang: [1]</content>
   <content contentuid="BG3AccessGoingThroughPassage" version="1">Gehe durch den Durchgang</content>
   <content contentuid="BG3AccessPassageNotTaken" version="1">Der Durchgang hat die Gruppe nicht weitergebracht</content>
-  <content contentuid="BG3AccessPassageLockedNamed" version="1">Am Durchgang auf dem Weg: [1]; verschlossen: ein Schlüssel oder Schlossknacken öffnet ihn, I handelt mit ihm</content>
-  <content contentuid="BG3AccessPassageLocked" version="1">Am Durchgang auf dem Weg; verschlossen: ein Schlüssel oder Schlossknacken öffnet ihn, I handelt mit ihm</content>
+  <content contentuid="BG3AccessPassageLockedNamed" version="2">Am Durchgang auf dem Weg: [1]; verschlossen: ein Schlüssel oder Schlossknacken öffnet ihn, Enter handelt mit ihm</content>
+  <content contentuid="BG3AccessPassageLocked" version="2">Am Durchgang auf dem Weg; verschlossen: ein Schlüssel oder Schlossknacken öffnet ihn, Enter handelt mit ihm</content>
   <content contentuid="BG3AccessPassageClosedNamed" version="1">Kein Weg: weiter nur durch den Durchgang [1], der sich nicht einfach benutzen lässt</content>
   <content contentuid="BG3AccessPassageClosed" version="1">Kein Weg; weiter geht es nur durch einen Durchgang, der sich nicht einfach benutzen lässt</content>
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; nur eine kleine Figur passt hindurch</content>
@@ -991,6 +993,10 @@
   <content contentuid="BG3AccessJumpOnWay" version="1">Der Weg braucht einen Sprung von [1]; gehe zur Kante, [2]</content>
   <content contentuid="BG3AccessJumpAtEdge" version="1">An der Kante; die Landestelle ist unter dem Cursor, [1] voraus. Strg+Z bereitet den Sprung vor, Enter springt</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Über Lücken auf dem Weg selbst springen</content>
+  <content contentuid="BG3AccessWorldSettingconfirmBattle" version="1">Bewegungstasten fragen im Kampf nach Bestätigung</content>
+  <content contentuid="BG3AccessCombatPressAgain" version="1">zum Bestätigen noch einmal drücken</content>
+  <content contentuid="BG3AccessCombatAttackOn" version="1">Angriff auf [1]</content>
+  <content contentuid="BG3AccessKeyBackToDefault" version="1">Die Taste für „[1]“ war doppelt belegt und steht wieder auf dem Standard, [2]</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Springe, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Kein Sprung: [1]. [2]</content>
   <content contentuid="BG3AccessJumpNotMade" version="1">Der Sprung kam nicht zustande; der Landepunkt ist unter dem Cursor. Strg+Z bereitet den Sprung vor, Eingabe springt</content>
@@ -1167,6 +1173,8 @@
   <content contentuid="BG3AccessFacingTo" version="1">nach [1] gerichtet</content>
   <content contentuid="BG3AccessCombatFromThere" version="1">Von dort</content>
   <content contentuid="BG3AccessCombatFiringSpot" version="1">Schussposition [1]</content>
+  <content contentuid="BG3AccessCombatFiringSpotFor" version="1">Schussposition für [1]</content>
+  <content contentuid="BG3AccessCombatFiringPartialPlan" version="1">Schussposition Weg [1], in diesem Zug [2], noch [3]</content>
   <content contentuid="BG3AccessCombatHigher" version="1">[1] höher</content>
   <content contentuid="BG3AccessCombatLower" version="1">[1] tiefer</content>
   <content contentuid="BG3AccessCombatBlockedAt" version="1">blockiert, [1]</content>
@@ -1314,4 +1322,7 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Illusion erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Nekromantie erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Verwandlung erreicht einen Feind</content>
+  <content contentuid="BG3AccessArrivedNotInSight" version="1">Angekommen; [1] ist nicht in Sicht</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, hingehen und benutzen: nach einem Scanner-Schritt dessen Objekt, sonst das Ziel des Spiels</content>
+  <content contentuid="BG3AccessWalkNotStarted" version="1">Das Gehen hat nicht begonnen</content>
 </contentList>

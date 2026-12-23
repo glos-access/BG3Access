@@ -103,9 +103,9 @@ the folder below). The accepted mod terms stay accepted, since other mods need t
 ## First steps
 
 - In the main menu use the arrows, Tab, Enter, Space for tooltips and Escape to go back.
-- In the world: Page Down and Page Up go through what is around you, I acts on the selected
-  object, Backspace walks to the cursor, Delete walks to the object selected in the scanner,
-  Z says where you are.
+- In the world: Page Down and Page Up go through what is around you, Enter walks to the
+  selected object and uses it, Backspace only walks there, I opens the game's menu for it,
+  Z says where you are. After you move the cursor, the same keys act on what is under it.
 - Ctrl+Shift+M opens the mod settings (also the BG3Access tab of the game's Options): the
   navigation settings, the world keys and an audio glossary of the mod's sounds; Ctrl+Shift+A
   gives the world keys back to the game and takes them again.

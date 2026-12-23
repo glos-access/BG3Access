@@ -46,22 +46,20 @@ M.defaults={
     -- Not numpad 5 as well: mod keys stay off the numpad, NVDA's own (the player's rule).
     bind("position","Announce cursor position",{"K"}),
     bind("partyPosition","Announce character position",{"K"},1),
-    bind("interactReview","Interact with review target",{"I"}),
-    bind("menuReview","Game menu for review target",{"I"},1),
-    -- The quest guide (the player's choice, 2026-11-30): go toward the selected target along
-    -- the game's own route, even out of sight. The game has Delete only as a second camera
-    -- rotate key (Q stays) and as UIDelete in its own screens, where this layer is not active.
-    bind("guide","Go toward the quest target",{"DELETE"}),
-    bind("stopWalk","Stop walking",{"DELETE"},1),
+    -- Two actions on what the player touched last, the scanner's object or the spot (a11y-world
+    -- touch): Enter walks there and uses it, Backspace only walks, I opens the game's menu for
+    -- it (the player's rule, 2026-12-19). Delete, Shift+Delete and Shift+I are free.
+    bind("menuReview","Game menu for the target",{"I"}),
+    bind("stopWalk","Stop walking",{"BACKSPACE"},1),
     -- How far is left to the walk's target, or to the selected object, from the character
     -- (the player's wish, 2026-12-13). End, beside Delete (the player's choice that day): the
     -- game has it only as the second camera rotate key, and the mod holds the camera north.
     bind("howFar","How far to the target",{"END"}),
-    bind("interactCursor","Interact at cursor",{"RETURN"}),
+    bind("interactCursor","Walk to and use the target",{"RETURN"}),
     -- With some targets of several taken (Magic Missile, Sleep): cast with those, the game's
-    -- "cast anyway". Shift+I is the game menu.
+    -- "cast anyway". I is the game menu.
     bind("castNow","Cast with the targets chosen",{"RETURN"},1),
-    bind("move","Move to cursor",{"BACKSPACE"}), bind("recenter","Recenter on character",{"C"}),
+    bind("move","Walk to the target",{"BACKSPACE"}), bind("recenter","Recenter on character",{"C"}),
     bind("where","Where am I",{"Z"}), bind("describe","Describe review target",{"X"}),
     bind("describePlace","Describe current place",{"X"},1),
     bind("enemies","Review enemies",{"PERIOD"},0,true),
@@ -133,17 +131,19 @@ local function bare(id,button,aiming) return {id=id,chord=M.padChord(button),pla
 local function tap(modifier,button,gameButton,label) return {tap=gameButton,label=label,chord=M.padChord(button,modifier)} end
 -- step: one cell of the keyboard's Shift+W, A, S, D (dx right, dz forward), from a stick flick.
 local function flick(button,dx,dz) return {step={dx,dz},chord=M.padChord(button,"B")} end
+-- scanner: a bare button taken only while the scanner was touched last (a11y-world touch), and
+-- never on the radial: A walks to the scanner's object and uses it, as Enter does (the player's
+-- rule, 2026-12-19). After a move of the stick, or the game's own target, A is the game's.
+local function scannerA(id) return {id=id,chord=M.padChord("A"),scanner=true} end
 -- Both layouts.
 M.pad={
     pad("subcategoryNext","B","RIGHTSHOULDER"), pad("subcategoryPrevious","B","LEFTSHOULDER"),
-    pad("interactReview","B","A"), pad("describe","B","Y"),
+    -- B + A walks only, as Backspace does.
+    scannerA("interactCursor"), pad("move","B","A"), pad("describe","B","Y"),
     pad("menuReview","B","X"), pad("exits","B","RIGHTSTICK"), pad("objects","B","BACK"), pad("reviewToCursor","B","LEFTSTICK"),
     pad("settings","B","START"), pad("combatThreat","B","LEFTTRIGGER"),
-    -- Backspace: walk to the cursor, after B + L3 (Home) put it on the scanner's object
-    -- (2026-12-13, the player's choice). The left stick stops a walk (a11y-pad), so no stop chord.
-    pad("move","B","RIGHTTRIGGER"),
-    -- Delete, the quest guide: bound only while the quest helper is set to the guide ("lead").
-    {id="guide",chord=M.padChord("RIGHTTRIGGER","BACK"),lead=true},
+    -- B + RT and Back + RT (walk to the cursor, the quest guide) are free: B + A walks. The left
+    -- stick stops a walk (a11y-pad), so no stop chord.
     -- End, how far is left: beside the guide, on the other trigger.
     pad("howFar","BACK","LEFTTRIGGER"),
     pad("where","BACK","A"), pad("position","BACK","B"),
@@ -199,6 +199,8 @@ function M.padParts(chord)
 end
 -- Navigation settings on the pad: bare buttons stand for the keys the menu reads.
 M.padMenu={DPAD_UP="UP",DPAD_DOWN="DOWN",DPAD_LEFT="LEFT",DPAD_RIGHT="RIGHT",A="RETURN",B="ESCAPE"}
+-- Returns the bindings and their map; on a clash nil, the reason, and the ids of the actions it
+-- is between.
 function M.build(overrides)
     local result,map={},{}
     for _,entry in ipairs(M.defaults) do
@@ -207,12 +209,26 @@ function M.build(overrides)
         if type(keys)~="table" or #keys==0 then keys=entry.chords end
         for _,key in ipairs(keys) do
             if type(key)~="number" or key%1~=0 or key<0 or key>=4096 or key%512<4 or key%512>=224 or map[key] then
-                return nil,"Conflicting or invalid key binding"
+                return nil,"Conflicting or invalid key binding",{entry.id,map[key] and map[key].id}
             end
             map[key]=copy; copy.chords[#copy.chords+1]=key
         end
         result[#result+1]=copy
     end
     return result,map
+end
+-- The saved keys, each kept unless it clashes: a new default on a key the player had given to
+-- something else threw every saved key away (review of #17, 2026-12-22). Only the player's key in
+-- the clash goes back to its default. Returns the keys kept and the ids of those given up.
+function M.restore(saved)
+    local kept,dropped={},{}
+    for id,chords in pairs(type(saved)=="table" and saved or {}) do kept[id]=chords end
+    while true do
+        local ok,_,clash=M.build(kept)
+        if ok then return kept,dropped end
+        local id=kept[clash[1]] and clash[1] or clash[2]
+        if kept[id]==nil then return {},dropped end
+        kept[id]=nil; dropped[#dropped+1]=id
+    end
 end
 return M

@@ -626,14 +626,14 @@
   <content contentuid="BG3AccessWorldBindingholdWalls" version="1">Play wall tones while held</content>
   <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Inspect target under cursor</content>
   <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Inspect review target</content>
-  <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Interact at cursor</content>
+  <content contentuid="BG3AccessWorldBindinginteractCursor" version="2">Walk to and use the target</content>
   <content contentuid="BG3AccessWorldBindingcastNow" version="1">Cast with the targets chosen</content>
   <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Interact with review target</content>
-  <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Game menu for review target</content>
+  <content contentuid="BG3AccessWorldBindingmenuReview" version="2">Game menu for the target</content>
   <content contentuid="BG3AccessWorldBindingleft" version="1">Move cursor left</content>
   <content contentuid="BG3AccessWorldBindingmarkers" version="1">Review points of interest</content>
   <content contentuid="BG3AccessWorldBindingmarkersPrevious" version="1">Review previous point of interest</content>
-  <content contentuid="BG3AccessWorldBindingmove" version="1">Move to cursor</content>
+  <content contentuid="BG3AccessWorldBindingmove" version="2">Walk to the target</content>
   <content contentuid="BG3AccessWorldBindingneutrals" version="1">Review neutral characters</content>
   <content contentuid="BG3AccessWorldBindingneutralsPrevious" version="1">Review previous neutral character</content>
   <content contentuid="BG3AccessWorldBindingnext" version="1">Next scanner item</content>
@@ -832,6 +832,8 @@
   <content contentuid="BG3AccessCombatCanKill" version="1">can kill</content>
   <content contentuid="BG3AccessCombatCannotUseHere" version="1">cannot be used here</content>
   <content contentuid="BG3AccessCombatCanUseHere" version="1">can be used here</content>
+  <content contentuid="BG3AccessCombatWalkThenJump" version="1">walk [1], then jump</content>
+  <content contentuid="BG3AccessCombatWalkThenUse" version="1">walk [1], then use</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">No target</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">concentration</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">action</content>
@@ -864,7 +866,7 @@
   <content contentuid="BG3AccessCombatMovementLeft" version="1">[1] movement</content>
   <content contentuid="BG3AccessCombatMovePlan" version="1">Reachable, costs [1]</content>
   <content contentuid="BG3AccessCombatMoveTooFar" version="1">Too far, [1], [2] left</content>
-  <content contentuid="BG3AccessCombatWalkThereFirst" version="1">[1]. [2] away, I again walks there</content>
+  <content contentuid="BG3AccessCombatWalkThereFirst" version="2">[1]. [2] away, Enter again walks there</content>
   <content contentuid="BG3AccessCombatWalkingTo" version="1">Walking to [1]</content>
   <content contentuid="BG3AccessCombatMovePartialPlan" version="1">Too far, [1]. This turn [2] of the way, [3] still to go</content>
   <content contentuid="BG3AccessCombatMovingToward" version="1">Moving [1] toward [2], [3] still to go</content>
@@ -971,19 +973,19 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">route through a shut door, [1], [2] to it</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">route through a locked door, [1], [2] to it</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Moving to the shut door on the way, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">At the shut door; M selects it, I acts on it</content>
+  <content contentuid="BG3AccessAtShutDoor" version="2">At the shut door; M selects it, Enter acts on it</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Go through passages on the way</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">through [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">through a passage</content>
   <content contentuid="BG3AccessMovingToPassageNamed" version="1">Moving to [1] on the way, [2]</content>
   <content contentuid="BG3AccessMovingToPassage" version="1">Moving to the passage on the way, [1]</content>
-  <content contentuid="BG3AccessAtPassageNamed" version="1">At [1] on the way; V lists it, I goes through</content>
-  <content contentuid="BG3AccessAtPassage" version="1">At the passage on the way; V lists it, I goes through</content>
+  <content contentuid="BG3AccessAtPassageNamed" version="2">At [1] on the way; V lists it, Enter goes through</content>
+  <content contentuid="BG3AccessAtPassage" version="2">At the passage on the way; V lists it, Enter goes through</content>
   <content contentuid="BG3AccessGoingThroughPassageNamed" version="1">Going through [1]</content>
   <content contentuid="BG3AccessGoingThroughPassage" version="1">Going through the passage</content>
   <content contentuid="BG3AccessPassageNotTaken" version="1">The passage did not take the party</content>
-  <content contentuid="BG3AccessPassageLockedNamed" version="1">At [1] on the way; it is locked: a key or picking the lock opens it, I acts on it</content>
-  <content contentuid="BG3AccessPassageLocked" version="1">At the passage on the way; it is locked: a key or picking the lock opens it, I acts on it</content>
+  <content contentuid="BG3AccessPassageLockedNamed" version="2">At [1] on the way; it is locked: a key or picking the lock opens it, Enter acts on it</content>
+  <content contentuid="BG3AccessPassageLocked" version="2">At the passage on the way; it is locked: a key or picking the lock opens it, Enter acts on it</content>
   <content contentuid="BG3AccessPassageClosedNamed" version="1">No route; the way on is through [1], which cannot be used plainly</content>
   <content contentuid="BG3AccessPassageClosed" version="1">No route; the way on is through a passage that cannot be used plainly</content>
   <content contentuid="BG3AccessPassageFitsSmall" version="1">, only a small character fits through</content>
@@ -991,6 +993,10 @@
   <content contentuid="BG3AccessJumpOnWay" version="1">The way needs a jump of [1]; walking to the edge, [2]</content>
   <content contentuid="BG3AccessJumpAtEdge" version="1">At the edge; the landing is under the cursor, [1] ahead. Ctrl+Z readies the jump, Enter jumps</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Jump across gaps on the way</content>
+  <content contentuid="BG3AccessWorldSettingconfirmBattle" version="1">Movement keys ask for confirmation in battle</content>
+  <content contentuid="BG3AccessCombatPressAgain" version="1">press again to confirm</content>
+  <content contentuid="BG3AccessCombatAttackOn" version="1">Attack on [1]</content>
+  <content contentuid="BG3AccessKeyBackToDefault" version="1">The key for "[1]" clashed with another and is back to its default, [2]</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Jumping across, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">The jump is not made: [1]. [2]</content>
   <content contentuid="BG3AccessJumpNotMade" version="1">The jump was not made; the landing is under the cursor. Ctrl+Z readies the jump, Enter jumps</content>
@@ -1167,6 +1173,8 @@
   <content contentuid="BG3AccessFacingTo" version="1">facing [1]</content>
   <content contentuid="BG3AccessCombatFromThere" version="1">From there</content>
   <content contentuid="BG3AccessCombatFiringSpot" version="1">firing spot [1]</content>
+  <content contentuid="BG3AccessCombatFiringSpotFor" version="1">the firing spot for [1]</content>
+  <content contentuid="BG3AccessCombatFiringPartialPlan" version="1">firing spot route [1], this turn [2], [3] still to go</content>
   <content contentuid="BG3AccessCombatHigher" version="1">[1] higher</content>
   <content contentuid="BG3AccessCombatLower" version="1">[1] lower</content>
   <content contentuid="BG3AccessCombatBlockedAt" version="1">blocked, [1]</content>
@@ -1314,4 +1322,7 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Planned spot: the readied illusion spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planned spot: the readied necromancy spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planned spot: the readied transmutation spell reaches an enemy</content>
+  <content contentuid="BG3AccessArrivedNotInSight" version="1">Arrived; [1] is not in sight</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, walk to and use: after a scanner step its object, else the game's own target</content>
+  <content contentuid="BG3AccessWalkNotStarted" version="1">The walk did not start</content>
 </contentList>

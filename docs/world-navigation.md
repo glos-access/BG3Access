@@ -11,8 +11,14 @@ the game is closed. See [third-party notices](../THIRD-PARTY-NOTICES.md).
 The exploration cursor starts at the controlled character. Moving it explores
 terrain without moving the party. The review cursor selects a nearby object
 without moving the exploration cursor. Home transfers the exploration cursor to
-that selected object. Backspace requests movement; Enter requests the game action
-at the exploration cursor, and I requests the action on the review target.
+that selected object. Enter, Backspace and I act on what the player touched last
+(`touch` in `a11y-world.lua`): the review target after a scanner step, the object
+under the exploration cursor (else its ground) after a move of the cursor. Enter
+walks there and uses it: a target in sight and within the camera's 50 m reach is
+the game's own action, which walks there itself; anything else is the mod's walk,
+out of sight too, and the use on arrival, which says "is not in sight" and uses
+nothing when the target is not in sight there (the player's rule, 2026-12-19).
+Backspace only walks, Shift+Backspace stops, I opens the game's menu for it.
 
 | Keys | Action |
 | --- | --- |
@@ -27,8 +33,8 @@ at the exploration cursor, and I requests the action on the review target.
 | Shift+Page Down / Shift+Page Up | Next / previous subcategory |
 | Home or slash | Move exploration cursor to the review target |
 | K / Shift+K | Read cursor / character position |
-| I / Enter / Backspace | Act on review target / act at cursor / move to cursor |
-| Shift+I | Open the game's own menu for the review target |
+| Enter / Backspace / Shift+Backspace | Walk to and use the target / only walk there / stop walking |
+| I | Open the game's own menu for the target |
 | C | Recenter cursor on the controlled character |
 | Z / X / Shift+X | Current location / review description / cursor location |
 | Period / comma / N | Review enemies / allies / neutral characters |
@@ -50,12 +56,18 @@ at the exploration cursor, and I requests the action on the review target.
 | O | While aiming: hit chance and damage breakdown |
 
 While an action is readied (aiming), period and comma also aim at the creature they
-announce and add the game's preview; I uses the action on it, Enter uses it at the
-cursor and Backspace cancels it. In combat with nothing readied, I on an enemy attacks
-it with the main hand, and the first Backspace
-plans the walk (cost and what is left) and the second, on the same spot, walks.
-With nothing readied, in a fight or out of one, I on an object that can be broken attacks it
-once.
+announce and add the game's preview; Enter after such a step uses the action on it,
+Enter after a move of the cursor uses it at the cursor, and Backspace cancels it. In
+combat with nothing readied, Enter on an enemy picked in the scanner attacks it with
+the main hand. In a fight every Enter and Backspace asks first and the same press again
+acts ("Movement keys ask for confirmation in battle", `confirmBattle`, on by default;
+`docs/combat.md`). With it off, Backspace on a spot the cursor came to rest on walks at
+once, since its path and cost were said on settling (as the pad's selector shows them
+before the game's A), while the character, turn and movement are still the same; on a
+scanner target, or a spot not yet said, the first Backspace plans the walk (cost and what
+is left) and the second walks.
+With nothing readied, in a fight or out of one, Enter on an object that can be broken
+attacks it once.
 The game's own Tab, R, U, L and O, and the other actions on keys this layer owns,
 are moved to Ctrl+key by `tools/rebind-vanilla.ps1` (run by `just install`).
 
@@ -385,7 +397,7 @@ action ids are the keyboard's (`a11y-world-keys.lua`, `M.pad`), so each chord do
 does.
 
 Hold B:
-- A: act on the review target (I). X: the game's menu for it (Shift+I). Y: describe.
+- A: walk there only (Backspace). X: the game's menu for it (I). Y: describe.
 - RB / LB: next / previous subcategory.
 - R3: exits (V). Back: objects (M). Start: navigation settings.
 - Left trigger: in a fight, who can reach the planned spot (Shift+Semicolon). The triggers are
@@ -430,6 +442,10 @@ Two layouts, the "Pad layout" setting:
   except up and down, which stay the scanner's while an action is readied (not on the radial):
   left and right are then the game's target cycle, and the game's own up and down stay under B.
 - chords: every scanner step under B with the d-pad, and the bare d-pad stays the game's.
+
+In both, bare A is taken only after a scanner step and never on the radial (`scanner` entries
+in `M.pad`, published by `a11y-world`): it walks to the scanner's object and uses it, as Enter
+does. A move of the stick, or the game's own target and A, give it back to the game.
 
 "Pad chords" in the settings turns all of it off; the pad is then the game's alone.
 
