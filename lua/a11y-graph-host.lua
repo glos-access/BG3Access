@@ -1748,6 +1748,13 @@ function H.snapshot()
     if widget and tostring(widget.object) ~= shownWidget then shownWidget, shownAt = tostring(widget.object), now end
     if widget and followedTwin(widget) then
         padInterfaceSeen = true
+        -- The pad's map with the world's map cursor on it (a11y-world map mode, the waypoint list
+        -- shut): the cursor holds the d-pad and speaks. Followed, the page kept the pad and said its
+        -- region again on every press (heard 2026-12-21). The list, open, is read here again.
+        local world = _G.WorldUI and _G.WorldUI.nav
+        if world and world.inMap and world.inMap() and (widget.name == "JournalMap_c" or widget.name == "JournalMap") then
+            return nil, "map cursor"
+        end
         -- The game owns input here; the graph only needs a focused window to be heard in.
         -- IsWindowFocused is a later fork function; an older fork reads regardless.
         if api().IsWindowFocused and not api().IsWindowFocused() then return nil, "game window unfocused" end

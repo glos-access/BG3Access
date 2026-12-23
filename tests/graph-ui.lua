@@ -1247,6 +1247,45 @@ do
     bar.stop()
 end
 check(#errors == 0, table.concat(errors, "\n"))
+
+-- An entry that hands its keys to the world layer (the journal's map cursor, 2026-12-20): the
+-- graph keeps only Tab and Escape there, and says so to the world.
+do
+    local performed = {}
+    local mapSnapshot = { key = "JournalMap", title = "Map", context = "map-screen", stopTitles = { map = "Map", waypoints = "Waypoints" },
+        initialKey = "map", back = "button/CloseButton",
+        entries = { { key = "map", label = "Map cursor", stop = "map", role = "Text", worldKeys = true },
+            { key = "waypoint/grove", label = "Emerald Grove", stop = "waypoints", role = "Button", activate = true },
+            { key = "waypoint/ruins", label = "Overgrown Ruins", stop = "waypoints", role = "Button", activate = true, enabled = false } } }
+    local stub = setmetatable({
+        snapshot = function() return mapSnapshot end,
+        perform = function(context, key, action) performed[#performed + 1] = key .. ":" .. action; return true end,
+    }, { __index = Host })
+    local mapReader = Navigator.new(stub, K)
+    mode = "menu"
+    mapReader.start()
+    for _ = 1, 3 do tick = tick + 100; mapReader.tick() end
+    local function owns(key) for _, k in ipairs(published and published.keys or {}) do if k == key then return true end end end
+    check(mapReader.active and mapReader.status().focus == "map", "the map page opens on the map cursor")
+    check(owns("TAB") and owns("ESCAPE") and not owns("UP") and not owns("RETURN") and not owns("HOME") and published.text ~= true,
+        "on the map cursor the graph holds only Tab and Escape, and no letters")
+    check(mapReader.worldKeysEntry() and mapReader.worldKeysEntry().key == "map", "the world is told the keys are its own")
+    local ok, travelWhy = mapReader.activateWhere(function(e) return e.label == "Emerald Grove" end)
+    check(ok and performed[#performed] == "waypoint/grove:activate", "a waypoint row runs for the map cursor's Enter")
+    check(travelWhy == nil, "a travel that ran gives no refusal reason")
+    local refused, why = mapReader.activateWhere(function(e) return e.label == "Overgrown Ruins" end)
+    check(not refused and why == "disabled", "a greyed-out waypoint is refused with its reason")
+    local _, missing = mapReader.activateWhere(function(e) return e.label == "Nowhere" end)
+    check(missing == "missing", "a waypoint the page does not list is refused")
+    queue[#queue + 1] = { context = published.context, key = "TAB" }
+    tick = tick + 100; mapReader.tick()
+    check(mapReader.status().focus == "waypoint/grove" and owns("UP") and not mapReader.worldKeysEntry(),
+        "Tab leaves the map cursor, and the graph's keys are its own again")
+    -- The map cursor's Enter closes the map with Escape's own entry, the page's Close button.
+    local closed = mapReader.back()
+    check(closed and performed[#performed] == "button/CloseButton:activate", "back runs the page's back entry, as Escape does")
+    mapReader.stop()
+end
 assert(loadfile(root .. "/BG3Access/Mods/BG3Access/ScriptExtender/Lua/BootstrapClient.lua"))
 assert(loadfile(root .. "/lua/a11y-pad.lua"))
 print(string.format("%d graph host and navigation checks passed", checks))

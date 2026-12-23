@@ -749,7 +749,11 @@ function M.new(ui)
     --                       fast travel, as clicking the waypoint in the sidebar does
     --   TravelError         why travel is refused now (WaypointErrorMessage)
     --   CloseButton         CustomEvent CloseAll
-    -- The map picture itself (LSWorldMap) is not read; the scanner and the place list cover it.
+    -- The map picture itself (LSWorldMap) is the Map stop: one entry that hands every key but
+    -- Tab and Escape to the world layer, which moves a map cursor over what the map draws
+    -- (a11y-world map mode, h.mapScan; docs/world-navigation.md, 2026-12-20). The waypoints
+    -- are one stop, their regions zones inside it (Ctrl+Up/Down): each region was a stop of its
+    -- own, the camp's among them, a Tab each to pass (the player, 2026-12-20).
     -- JournalMap_c.xaml (x:Name JournalMap_c, the same ContextName) on the pad: no tabs, the
     --   region in SubRegionName, and the waypoints under WaypointContainer only while Y
     --   (WaypointBtn) shows them: each a focusable ContentControl Container holding its name
@@ -767,7 +771,10 @@ function M.new(ui)
         local follow = twin(root)
         local snapshot, add, finish = builder("JournalMap", text("h7b064d66g5d48g4f9dg93c7g020e32c40def") or ui.translate("Map", "Map"))
         snapshot.stopTitles = { tabs = ui.translate("Sections", "Sections"), zone = ui.translate("MapZone", "Region"),
-            actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
+            actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions"),
+            waypoints = text("h4dd789bfg24f5g40f6gadccg5a6e39287311") or ui.translate("Waypoints", "Waypoints") }
+        snapshot.regionTitles = {}
+        snapshot.zoneOnEntry = true
         local wanted = { ZoneName = true, SubRegionName = true, Waypoints = true, CloseButton = true }
         for _, tab in ipairs(JOURNAL_TABS) do wanted[tab[1]] = true end
         local found = named(root, wanted)
@@ -787,7 +794,14 @@ function M.new(ui)
         local opening = { snapshot.title }
         if zone and follow then add({ key = "zone", label = zone, stop = "zone", role = "Text" }, { passive = true, control = zoneName })
         elseif zone then opening[#opening + 1] = zone end
-        local count, region, regions = 0, "waypoints", 0
+        -- The map itself, on the keyboard only: the pad's map is the game's own cursor.
+        if not follow then
+            add({ key = "map", label = ui.translate("MapCursorStop", "Map cursor"), stop = "map", role = "Text", worldKeys = true },
+                { passive = true, control = root })
+            snapshot.stopTitles.map = text("h7b064d66g5d48g4f9dg93c7g020e32c40def") or ui.translate("Map", "Map")
+            snapshot.initialKey = "map"
+        end
+        local count, region, regions = 0, nil, 0
         if found.Waypoints then
             walk(found.Waypoints, function(o)
                 local id, kind = read(o, "Name"), class(o)
@@ -798,8 +812,9 @@ function M.new(ui)
                         count = count + 1
                         local enabled = read(o, "IsEnabled") ~= false
                         add({ key = "waypoint/" .. tostring(dc and (read(dc, "Id") or read(dc, "WaypointID")) or label), label = label,
-                            stop = region, activate = not follow, enabled = enabled }, { control = o, passive = follow or nil })
-                        if not snapshot.initialKey and enabled then snapshot.initialKey = snapshot.entries[#snapshot.entries].key end
+                            stop = follow and (region or "waypoints") or "waypoints", region = not follow and region or nil,
+                            activate = not follow, enabled = enabled }, { control = o, passive = follow or nil })
+                        if not snapshot.initialKey and enabled and follow then snapshot.initialKey = snapshot.entries[#snapshot.entries].key end
                     end
                     return true
                 end
@@ -808,7 +823,7 @@ function M.new(ui)
                     if heading and heading ~= "" then
                         regions = regions + 1
                         region = "region/" .. regions
-                        snapshot.stopTitles[region] = heading
+                        if follow then snapshot.stopTitles[region] = heading else snapshot.regionTitles[region] = heading end
                     end
                     return true
                 end
@@ -835,7 +850,7 @@ function M.new(ui)
                 local line = blocked .. ": " .. refused
                 opening[#opening + 1] = line
                 for _, row in ipairs(snapshot.entries) do
-                    if row.stop == "waypoints" or tostring(row.stop):find("^region/") then
+                    if row.stop == "waypoints" then
                         local heading = snapshot.stopTitles[row.stop]
                         if not (heading and heading:find(line, 1, true)) then
                             snapshot.stopTitles[row.stop] = heading and (heading .. ", " .. line) or line

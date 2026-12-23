@@ -225,6 +225,8 @@ local function onAxis(e)
     local v = tonumber(soft(function() return e.Value end)) or 0
     if math.abs(v) > 1.5 then v = v / 32767 end
     -- A stick let go comes back through the dead zone, so its axis reads as released.
+    -- Whether the left stick was already out of the dead zone before this reading (the map, below).
+    local wasPushed = M.leftStickPushed()
     if name == "LeftX" or name == "LeftY" then
         M.leftStick[name] = math.abs(v) >= M.AXIS_DEAD
         M.leftStickValue[name] = v
@@ -247,6 +249,11 @@ local function onAxis(e)
     -- The world navigator's walks (Delete, I, Enter, Backspace) are its own, not Nav's: the
     -- stick stops them too (the player's wish, 2026-12-12).
     local world = _G.WorldUI and _G.WorldUI.nav
+    -- On the journal's map the stick pans the game's map, and the first push stops a walk
+    -- that is running (B + A there, or one from before), once: with the walk gone the stick
+    -- only pans (the player's decision, 2026-12-21). Only a fresh push out of the dead zone:
+    -- a stick still held from panning when B + A started the walk leaves it going.
+    if wasPushed and world ~= nil and world.inMap ~= nil and soft(world.inMap) == true then return end
     local worldWalk = world ~= nil and world.walking ~= nil and soft(world.walking) == true
     if not worldWalk and (nav == nil or nav.stopArmed == nil or not nav.stopArmed()) then return end
     local t = now()

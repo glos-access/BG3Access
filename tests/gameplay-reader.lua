@@ -110,6 +110,26 @@ check(calls.step == 1 and #Pad.queue == 0, "screen transition discards queued wo
 fire("ControllerAxisInput", { Axis = "LeftX", Value = 1 })
 tick()
 check(calls.stop == 1, "stick still cancels an ordered walk while an unsupported screen is open")
+-- On the journal's map the stick pans the game's map; a walk started there (B + A) or before is
+-- stopped by the first fresh push, once, and the stick pans on (the player's decision,
+-- 2026-12-21). A stick still held from panning when the walk began does not stop it.
+local worldWalking, worldStops, inMap = false, 0, true
+WorldUI = { nav = { inMap = function() return inMap end, walking = function() return worldWalking end,
+    stopWalk = function() if worldWalking then worldStops = worldStops + 1; worldWalking = false end end } }
+Nav.walking, Nav.stopArmed = nil, function() return false end
+local function push(value) now = now + 1500; fire("ControllerAxisInput", { Axis = "LeftX", Value = value }); tick() end
+push(0)
+worldWalking = true; push(1)
+check(worldStops == 1 and not worldWalking, "on the map the first push stops a running walk: " .. worldStops)
+push(0); push(1); push(0)
+check(worldStops == 1, "after that the stick only pans the map")
+push(1); worldWalking = true; push(0.9)
+check(worldStops == 1 and worldWalking, "a stick held from panning when the walk began does not stop it")
+push(0); push(1)
+check(worldStops == 2 and not worldWalking, "the next fresh push does")
+inMap = false; worldWalking = true; push(0.9)
+check(worldStops == 3, "in the world a held stick stops a walk as before")
+WorldUI = nil
 Pad.stop()
 check(next(subscriptions.Tick) == nil and next(subscriptions.KeyInput) == nil, "stopping removes gameplay subscriptions")
 print(string.format("%d gameplay reader checks passed", checks))

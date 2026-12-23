@@ -25,6 +25,7 @@ używa Insert, CapsLock ani klawiatury numerycznej, więc klawisze czytnika ekra
 - [Świat: gdzie jestem](#świat-gdzie-jestem)
 - [Świat: zadania i znaczniki](#świat-zadania-i-znaczniki)
 - [Świat: dźwięki](#świat-dźwięki)
+- [Mapa dziennika](#mapa-dziennika)
 - [Walka](#walka)
 - [Klawisze gry, których nadal używasz](#klawisze-gry-których-nadal-używasz)
 - [Ustawienia moda](#ustawienia-moda)
@@ -201,11 +202,20 @@ cofa przygotowanie.
 Kursor eksploracji to punkt, który przesuwasz po ziemi, żeby zwiedzać okolicę bez ruszania
 drużyny. Zaczyna przy Twojej postaci. Dźwięki mówią o ścianach i obiektach wokół niego.
 
+Kamera patrzy tam, gdzie jest kursor, jak przy kontrolerze (ustawienie „Kamera podąża za
+kursorem”, domyślnie włączone), więc słychać dźwięki gry wokół kursora. Kursor zostaje najwyżej
+50 m od Twojej postaci, w zasięgu kamery, i mówi „Granica zasięgu kamery”, gdy do niej dojdzie;
+Home na czymś dalszym stawia kursor na tej granicy i mówi, ile zostało. Poza walką kursor idzie
+razem z postacią, gdy ta maszeruje, dopóki go nie przesuniesz. W walce wraca do Twojej postaci
+na początku Twojej tury, a także po zmianie postaci.
+
 - W, A, S, D albo strzałki: płynny ruch kursora, dopóki klawisz jest wciśnięty.
 - Shift z W, A, S, D albo ze strzałkami: ruch kursora o jeden krok (domyślnie 5 stóp, czyli
   1,5 m).
-- Q i E: obrót kierunku słuchania w lewo albo w prawo.
+- Q i E: obrót kierunku słuchania w lewo albo w prawo. Gdy kamera podąża za kursorem, a
+  ustawienie „Kamera zawsze skierowana na północ” jest włączone, obraca się razem z nim.
 - Shift+Q i Shift+E: obrót o 45 stopni.
+- Shift+C: ponowne zwrócenie się na północ.
 - C: powrót kursora do Twojej postaci.
 - Ctrl+przecinek i Ctrl+kropka: przeniesienie kursora na powierzchnię do chodzenia wyżej albo
   niżej (balkon, niższy pokład).
@@ -217,9 +227,13 @@ Skaner wymienia to, co widzi Twoja postać, od najbliższego, z kierunkiem i odl
 kategorie: Wszystko, Cele zadań, Znaczniki, Postacie, Obiekty interaktywne, Wyjścia,
 Przedmioty, Zagrożenia, Ciekawe miejsca i Niezbadane.
 
-Przy włączonym „Zapamiętuj widziane obiekty” osoba widziana już wcześniej zostaje na liście jako
-„widziane wcześniej”, dopóki trzyma się miejsca, w którym ją widziano; ta, która odejdzie albo
-zginie, znika, dopóki nie zobaczysz jej znowu. Twoja drużyna nigdy nie jest tak zapamiętywana.
+Gdy kamera podąża za kursorem, skaner wymienia to, co widać najwyżej 50 m od Twojej postaci, w
+zasięgu kamery, gdziekolwiek jest kursor. Osoba w obrazie kamery w tym zasięgu liczy się jako
+widoczna, tak jak widzący gracz widzi ją na ekranie, nawet gdy nikt z Twojej drużyny jej nie
+widzi. Przy włączonym „Zapamiętuj widziane obiekty” osoba
+widziana już wcześniej zostaje na liście jako „widziane wcześniej”, dopóki trzyma się miejsca, w
+którym ją widziano; ta, która odejdzie albo zginie, znika, dopóki nie zobaczysz jej znowu. Twoja
+drużyna nigdy nie jest tak zapamiętywana.
 
 - Page Down i Page Up: następny lub poprzedni obiekt.
 - Ctrl+Page Down i Ctrl+Page Up: następna lub poprzednia kategoria.
@@ -238,7 +252,7 @@ miejsc”). Miejsce leżące w innym niezbadanym miejscu nie jest wymieniane oso
 odwiedzisz tego większego. Do miejsca za drzwiami, włazem albo drabiną w innej części poziomu
 mod prowadzi przez to wejście („wejście” albo „wejście: Właz”, gdy już widziałeś, co tam stoi);
 gdy żadne wejście nie jest znane, miejsce i tak jest na liście, z dopiskiem „nie znam drogi do
-środka”. I albo Backspace prowadzi tam, przez wejście i dalej do samego miejsca (zobacz
+środka”. Enter albo Backspace prowadzi tam, przez wejście i dalej do samego miejsca (zobacz
 „Przechodź przez przejścia na drodze” niżej).
 
 ## Świat: szybkie listy
@@ -256,10 +270,22 @@ ponownie, żeby przejść do następnej pozycji; z Shiftem do poprzedniej.
 
 ## Świat: działanie i chodzenie
 
-- I: działanie na wybranym obiekcie (rozmowa, otwarcie, wzięcie, atak), jak kliknięcie na nim.
-- Shift+I: menu gry dla wybranego obiektu, jak prawy przycisk myszy.
-- Enter: działanie w miejscu kursora eksploracji.
-- Backspace: przejście do kursora eksploracji. Gdy jedyna droga wiedzie skokiem nad szczeliną,
+Enter, Backspace i I działają na tym, czego dotknąłeś ostatnio: na obiekcie wybranym w skanerze
+(Page Down i Page Up, szybkie listy) albo, gdy już przesunąłeś kursor (W, A, S, D, Ctrl+przecinek
+i Ctrl+kropka), na obiekcie pod kursorem, a bez obiektu na ziemi w tym miejscu.
+
+- Enter: podejście tam i użycie (rozmowa, otwarcie, wzięcie, atak), jak kliknięcie na nim. Cel w
+  zasięgu wzroku i nie dalej niż 50 m to kliknięcie samej gry, i to gra tam prowadzi; do
+  wszystkiego innego mod idzie drogą gry, także poza zasięgiem wzroku, i używa celu po dojściu.
+  Jeśli po dojściu cel jest poza zasięgiem wzroku, mod to mówi i niczego nie używa. Na zadaniu w
+  Celach zadań Enter prowadzi do jego bieżącego celu; cel w innym obszarze mówi, do którego
+  punktu orientacyjnego trzeba szybko podróżować.
+- Backspace: tylko przejście tam, bez użycia: by stanąć przy drzwiach bez otwierania ich albo
+  obok kogoś bez rozmowy. Po kroku w skanerze marsz idzie drogą wyznaczoną przez grę, także poza
+  zasięgiem wzroku, odcinek po odcinku, aż dojdziesz.
+- Shift+Backspace: zatrzymanie marszu.
+- I: menu gry dla celu, jak prawy przycisk myszy.
+- Skoki na drodze, z Enter albo Backspace: gdy jedyna droga wiedzie skokiem nad szczeliną,
   mod podchodzi do krawędzi i przy włączonym „Przeskakuj szczeliny na drodze” (domyślnie) sam
   skacze tam Skokiem z gry, jeśli gra na to pozwala, a potem idzie dalej. Gdy to ustawienie jest
   wyłączone albo gra nie pozwala skoczyć, mod stawia kursor w miejscu lądowania i mówi, co
@@ -268,10 +294,10 @@ ponownie, żeby przejść do następnej pozycji; z Shiftem do poprzedniej.
 - Przejścia na drodze (właz, kamienne drzwi, nora do innej części poziomu): gdy droga gry
   prowadzi przez takie przejście, marsz przechodzi przez nie jak kliknięcie w nim, a opis drogi
   mówi „przez przejście: Właz”, gdy już je widziałeś (wcześniej „przez przejście”). Gdy gra nie
-  zna drogi przez przejście, ale mod wie, że prowadzi ono dalej, Backspace, Delete i pomocnik
-  zadań podchodzą do niego, używają go i idą dalej z drugiej strony, do czterech przejść w
+  zna drogi przez przejście, ale mod wie, że prowadzi ono dalej, Enter i Backspace
+  podchodzą do niego, używają go i idą dalej z drugiej strony, do czterech przejść w
   jednym marszu. Gdy ustawienie „Przechodź przez przejścia na drodze” jest wyłączone, marsz
-  zatrzymuje się przy przejściu i mówi o tym: przejście jest w wyjściach (V), I przez nie
+  zatrzymuje się przy przejściu i mówi o tym: przejście jest w wyjściach (V), Enter przez nie
   przechodzi. Przejście, przez które zmieści się tylko mała postać (wąska szczelina), albo
   zamknięte na klucz mod wymienia razem z tym, czego ono wymaga, i go nie używa.
 - Y: zbadanie wybranego obiektu (Zbadaj z gry).
@@ -286,14 +312,13 @@ ponownie, żeby przejść do następnej pozycji; z Shiftem do poprzedniej.
 
 ## Świat: zadania i znaczniki
 
-- Delete: idź do obiektu wybranego w skanerze drogą wyznaczoną przez grę, także poza zasięgiem
-  wzroku, odcinek po odcinku, aż dojdziesz. Na zadaniu w Celach zadań: idź do jego bieżącego
-  celu. Cel w innym obszarze mówi, do którego punktu orientacyjnego trzeba szybko podróżować.
-- Shift+Delete: zatrzymanie marszu.
+- Enter albo Backspace na zadaniu w Celach zadań: idź do jego bieżącego celu (zobacz
+  [działanie i chodzenie](#świat-działanie-i-chodzenie)).
 - End: ile zostało. W trakcie marszu do jego celu, poza marszem do obiektu wybranego w
   skanerze: najpierw droga gry od Twojej postaci, potem kierunek i odległość w linii prostej.
-  (Skaner mierzy od kursora eksploracji, który podczas marszu zostaje tam, gdzie był; C
-  przywraca go do Twojej postaci.)
+  (Skaner mierzy od kursora eksploracji. Gdy kamera podąża za kursorem, kursor idzie z Tobą
+  podczas marszu poza walką; w przeciwnym razie zostaje tam, gdzie był, a C przywraca go do
+  Twojej postaci.)
 - Ctrl+Shift+F: śledzenie wybranego zadania albo jego wyłączenie. Śledzone zadanie jest
   pierwsze w Celach zadań.
 - Ctrl+Shift+B: postawienie znacznika w miejscu kursora. Gdy w skanerze wybrany jest znacznik,
@@ -309,6 +334,30 @@ na mapie, po pełnego przewodnika. Nigdy nie zdradza tego, co dopiero nadejdzie.
 - Ctrl+Shift+F2: sonar (dźwięki pobliskich obiektów) wyłączony, tylko w ruchu albo zawsze.
 - Shift+F1, przytrzymany: dźwięki ścian, dopóki klawisz jest wciśnięty.
 - Shift+F2, przytrzymany: sonar, dopóki klawisz jest wciśnięty.
+
+## Mapa dziennika
+
+Ctrl+M otwiera mapę na przystanku Kursor mapy. Tab przechodzi do punktów podróży i z powrotem,
+Escape zamyka mapę.
+
+- W, A, S, D lub strzałki: ruch kursora mapy, trzy razy szybciej niż w świecie i ponad ścianami.
+  Z Shift: kroki po 5 metrów. Góra to północ; Q i E go nie obracają. Na krawędzi mapy kursor
+  się zatrzymuje i to mówi.
+- W ruchu dźwięk oznacza każdy mijany znacznik i krawędź mgły, a nazwane miejsce lub zbadane
+  pomieszczenie jest mówione, gdy kursor do niego wchodzi. Zatrzymanie na znaczniku go mówi.
+- Page Down i Page Up (z Ctrl: kategorie) oraz szybkie listy: tylko to, co pokazuje mapa.
+  Punkty podróży są przy rzeczach do użycia (M), wyjścia na V, handlarze przy neutralnych (N),
+  nazwane miejsca i sekrety na B.
+- Enter: na punkcie podróży podróż tam. Gdzie indziej ustawia tam kursor świata i zamyka mapę.
+  Gdy włączone jest „Kamera podąża za kursorem”, miejsce dalej niż 50 m od postaci jest
+  odrzucane: Backspace tam idzie.
+- Backspace: idź tam; mapa zostaje otwarta. W walce ruch walki.
+- Home lub ukośnik: kursor mapy na to, co ostatnio usłyszane. C: z powrotem do postaci.
+- K: pozycja kursora mapy. Z: gdzie jest. X: opis. End: jak daleko.
+  Ctrl+Shift+B: postaw lub usuń znacznik.
+- Ctrl+F1: klawisze mapy.
+- Na przystanku Punkty podróży: znalezione punkty; Ctrl+Góra i Ctrl+Dół skaczą między
+  regionami, Enter podróżuje.
 
 ## Walka
 
@@ -351,20 +400,29 @@ Z przygotowaną akcją (celowanie):
 
 - Kropka i przecinek: następny wróg albo sojusznik, z szansą trafienia i obrażeniami według gry.
 - O: pełne rozbicie szansy trafienia i obrażeń.
-- I: użycie akcji na wybranej istocie.
-- Enter: użycie akcji w miejscu kursora eksploracji; jeśli pod kursorem jest istota lub obiekt,
+- Enter po kroku w skanerze (kropka, przecinek, Page Down): użycie akcji na wybranej istocie.
+- Enter po przesunięciu kursora: użycie akcji w miejscu kursora eksploracji; jeśli pod kursorem jest istota lub obiekt,
   który można obrać za cel, to na nim.
 - Shift+Enter: przy czarze z kilkoma celami rzucenie go z dotychczas wybranymi celami.
 - Backspace: anulowanie akcji.
 
 Ruch i atak:
 
-- Backspace raz: mówi, czy da się dojść do kursora i ile ruchu to kosztuje. Backspace drugi raz
-  w tym samym miejscu: przejście tam. Jeśli miejsce jest za daleko, idziesz tak daleko, jak
-  pozwala ta tura, a reszta drogi zostaje na następne tury.
-- I na wrogu, gdy nic nie jest przygotowane: atak główną bronią.
-- I na obiekcie, który można zniszczyć, gdy nic nie jest przygotowane, w walce i poza nią:
-  jeden atak na niego.
+- Gdy kursor się zatrzyma, mod mówi drogę do niego i jej koszt oraz to, czy droga prowokuje ataki
+  okazyjne.
+- Enter i Backspace najpierw pytają: pierwsze naciśnięcie mówi, co by się stało i ile kosztuje
+  droga, to samo naciśnięcie po raz drugi to wykonuje, także tuż obok celu. Po ruchu, w innej
+  turze albo przy innym celu mod pyta od nowa. Wyłącza to ustawienie „Klawisze ruchu proszą o
+  potwierdzenie w walce”.
+- Gdy to ustawienie jest wyłączone, jeden Enter działa od razu, a jeden Backspace prowadzi do
+  miejsca, którego drogę i koszt mod właśnie podał. Miejsce jeszcze nieopisane, obiekt wybrany w
+  skanerze i zbyt daleki wróg nadal wymagają dwóch naciśnięć.
+- Backspace na osiągalnym miejscu prowadzi tam.
+  Jeśli miejsce jest za daleko, idziesz tak daleko, jak pozwala ta tura, a reszta drogi zostaje
+  na następne tury.
+- Enter na wrogu wybranym w skanerze, gdy nic nie jest przygotowane: atak główną bronią.
+- Enter na obiekcie, który można zniszczyć, wybranym w skanerze, gdy nic nie jest
+  przygotowane, w walce i poza nią: jeden atak na niego.
 - Spacja: koniec tury (klawisz samej gry); na postaci, której tura jest zakończona, cofnięcie
   zakończenia.
 
@@ -400,12 +458,14 @@ Nawigacja:
   Własne znaczniki.
 - Przechodź przez przejścia na drodze (domyślnie włączone; zobacz Backspace wyżej).
 - Przeskakuj szczeliny na drodze (domyślnie włączone; zobacz Backspace wyżej).
+- Klawisze ruchu proszą o potwierdzenie w walce (domyślnie włączone; zobacz walkę wyżej).
 - Pomocnik zadań: wyłączone (tylko to, co pokazuje mapa), podpowiedzi (przedmioty fabularne w
   ciałach i skrzyniach w zasięgu wzroku; domyślnie), pomoc, przewodnik (prowadzi nawet do
   niezbadanych miejsc).
 - Dźwięki ścian, Zasięg dźwięku ścian, Dźwięk wysokości, Ślizganie się wzdłuż ścian, Sonar,
   Zasięg sonaru, Głośność dźwięków nawigacji.
 - Kamera zawsze skierowana na północ (domyślnie włączone).
+- Kamera podąża za kursorem (domyślnie włączone; zobacz [kursor eksploracji](#świat-kursor-eksploracji)).
 - Kombinacje przycisków pada i Układ pada (zobacz [Kontroler](#kontroler)).
 - Przywróć domyślne ustawienia nawigacji (klawisze zostają bez zmian).
 
@@ -435,12 +495,14 @@ W menu i na ekranach gry:
   karta prawej gałki działają na postać pod kursorem gry.
 
 W świecie poza walką lewa gałka prowadzi Twoją postać. W walce, w Twojej turze, lewa gałka
-przesuwa znacznik gry na ziemi (mod mówi o drodze i pozostałym ruchu), a A idzie tam.
+przesuwa znacznik gry na ziemi (mod mówi o drodze i pozostałym ruchu), a A idzie tam. Po kroku
+w skanerze (krzyżak) A podchodzi do obiektu skanera i go używa, jak Enter; gdy tylko gałka się
+poruszy, A znów należy do gry.
 
 Przytrzymaj B dla nawigacji (samo stuknięcie B to B z gry):
 
-- B + A: działanie na obiekcie skanera (I).
-- B + X: menu gry dla niego (Shift+I).
+- B + A: tylko przejście tam (Backspace).
+- B + X: menu gry dla niego (I).
 - B + Y: jego opis (X).
 - B + RB i B + LB: następna lub poprzednia podkategoria.
 - B + R3: wyjścia (V).
@@ -476,3 +538,14 @@ W układzie „tylko kombinacje” krzyżak zostaje przy grze, a skaner przechod
 
 W ustawieniach moda: krzyżakiem poruszasz się i zmieniasz wartości, A wybiera, B wraca i
 zamyka.
+
+Na mapie dziennika, przy zamkniętej liście punktów podróży:
+
+- Kursor mapy to środek mapy gry: lewa gałka przesuwa mapę pod nim, prawa przybliża. Gdy
+  postać idzie, pierwsze wychylenie lewej gałki zatrzymuje marsz; potem gałka znowu przesuwa
+  mapę.
+- Krzyżak: obiekty i kategorie skanera, jak w świecie.
+- B + A: idź tam.
+- A: przycisk gry: podróż z punktu podróży na środku.
+- Y: lista punktów podróży gry; A na wierszu podróżuje tam.
+- LT + RT: przyciski mapy.

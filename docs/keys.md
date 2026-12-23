@@ -25,6 +25,7 @@ CapsLock or the numpad, so your screen reader keys stay yours.
 - [The world: where am I](#the-world-where-am-i)
 - [The world: quests and marks](#the-world-quests-and-marks)
 - [The world: sounds](#the-world-sounds)
+- [The journal's map](#the-journals-map)
 - [Combat](#combat)
 - [Game keys you will still use](#game-keys-you-will-still-use)
 - [Mod settings](#mod-settings)
@@ -191,10 +192,19 @@ spellbook lists spells by level with a "prepared" mark; Enter prepares or unprep
 The exploration cursor is a point you move over the ground to explore without moving your
 party. It starts at your character. Sounds tell you about walls and objects around it.
 
+The camera looks where the cursor is, as it does on a controller (the setting "Camera follows
+the cursor", on by default), so the game's sounds around the cursor are heard. The cursor stays
+within 50 m of your character, the camera's reach, and says "Edge of the camera's reach" when it
+gets there; Home on something farther puts the cursor at the edge and says how far is left. Out
+of a fight the cursor goes along while your character walks, until you move it. In a fight it
+comes back to your character when your turn begins, and on a switch of character too.
+
 - W, A, S, D or the arrow keys: move the cursor smoothly while held.
 - Shift with W, A, S, D or the arrows: move the cursor one step (5 feet, 1.5 m, by default).
-- Q and E: turn your listening direction left or right.
+- Q and E: turn your listening direction left or right. With the camera following the cursor
+  and "Keep the camera facing north" on, the camera turns with it.
 - Shift+Q and Shift+E: turn 45 degrees.
+- Shift+C: face north again.
 - C: bring the cursor back to your character.
 - Ctrl+Comma and Ctrl+Period: move the cursor to the walkable surface above or below (a
   balcony, a lower deck).
@@ -206,9 +216,12 @@ The scanner lists what your character can see around you, nearest first, with di
 distance. Its categories: Everything, Quest targets, Marks, Characters, Interactables, Exits,
 Items, Hazards, Points of interest and Unexplored places.
 
-With "Remember seen objects" on, a person seen before stays in the list, "seen earlier", while
-they keep to the spot where they were seen; one who walks off or dies is dropped until seen
-again. Your party is never kept this way.
+With the camera following the cursor, the scanner lists what is in sight within 50 m of your
+character, the camera's reach, wherever the cursor is. A person in the camera's picture within
+that reach counts as in sight, as a sighted player sees them on screen, even when no one in your
+party sees them. With "Remember seen objects" on, a person
+seen before stays in the list, "seen earlier", while they keep to the spot where they were seen;
+one who walks off or dies is dropped until seen again. Your party is never kept this way.
 
 - Page Down and Page Up: next or previous object.
 - Ctrl+Page Down and Ctrl+Page Up: next or previous category.
@@ -226,7 +239,7 @@ waits there; names are a navigation setting (Ctrl+Shift+M, "Names of unexplored 
 place inside another unexplored place is not listed on its own until you have been to the
 larger one. A place behind a door, hatch or ladder in another part of the level is led to
 through that entrance ("entrance", or "entrance: hatch" once you have seen what stands there);
-with no entrance known it is still listed, "no known way in". I or Backspace walks there, and
+with no entrance known it is still listed, "no known way in". Enter or Backspace walks there, and
 goes through the entrance and on to the place (see "Go through passages on the way" below).
 
 ## The world: quick lists
@@ -243,10 +256,22 @@ the next one; add Shift for the previous one.
 
 ## The world: acting and walking
 
-- I: act on the selected object (talk, open, take, attack), as clicking on it.
-- Shift+I: open the game's own menu for the selected object, as a right click.
-- Enter: act at the exploration cursor.
-- Backspace: walk to the exploration cursor. When the only way is a jump across a gap, the mod
+Enter, Backspace and I act on what you touched last: the object selected in the scanner (Page
+Down and Up, the quick lists), or, once you have moved the cursor (W, A, S, D, Ctrl+Comma and
+Ctrl+Period), the object under the cursor, else the ground there.
+
+- Enter: walk there and use it (talk, open, take, attack), as clicking on it. A target in sight
+  and within 50 m is the game's own click, and the game walks there; anything else the mod walks
+  to along the game's route, even out of sight, and uses on arrival. If it is out of sight when
+  you get there, that is said and nothing is used. On a quest in Quest targets, Enter walks
+  toward its current target; a target in another area says which waypoint to fast travel to.
+- Backspace: only walk there, never use it: to stand at a door without opening it, or beside a
+  person without talking. After a scanner step the walk follows the game's own route, even out
+  of sight, leg by leg until you arrive.
+- Shift+Backspace: stop walking.
+- I: open the game's own menu for it, as a right click.
+
+- Jumps on the way, with Enter or Backspace: when the only way is a jump across a gap, the mod
   walks to the edge and, with "Jump across gaps on the way" on (the default), jumps there itself
   with the game's Jump when the game allows it, then walks on. Off, or when the game will not, it
   puts the cursor on the landing and says what to do: Ctrl+Z readies the
@@ -254,10 +279,10 @@ the next one; add Shift for the previous one.
 - Passages on the way (a hatch, a stone door, a burrow into another part of the level): when
   the game routes through one, the walk goes through it like a click there, and the route says
   "through a hatch" once you have seen it ("through a passage" before). When the game has no
-  route through it but the mod knows the passage leads on, Backspace, Delete and the quest guide
-  walk to it, use it and walk on from the far side, up to four passages a walk. With the
+  route through it but the mod knows the passage leads on, Enter and Backspace walk to it,
+  use it and walk on from the far side, up to four passages a walk. With the
   setting "Go through passages on the way" off, the walk stops there and says so: the passage is
-  in the exits (V), I goes through. A passage only a small character fits through (a narrow
+  in the exits (V), Enter goes through. A passage only a small character fits through (a narrow
   crevice) or a locked one is said, with what it needs, and not used.
 - Y: examine the selected object (the game's Examine).
 - Apostrophe: examine what is under the cursor.
@@ -271,14 +296,13 @@ the next one; add Shift for the previous one.
 
 ## The world: quests and marks
 
-- Delete: walk toward the object selected in the scanner along the game's own route, even
-  out of sight, leg by leg until you arrive. On a quest in Quest targets, walk toward its
-  current target. A target in another area says which waypoint to fast travel to.
-- Shift+Delete: stop walking.
+- Enter or Backspace on a quest in Quest targets: walk toward its current target (see
+  [acting and walking](#the-world-acting-and-walking)).
 - End: how far is left. While walking, to the walk's target; otherwise to the object
   selected in the scanner: the game's route from your character, then the direction and the
-  straight distance. (The scanner measures from the exploration cursor, which stays where it
-  was while you walk; C brings it back to your character.)
+  straight distance. (The scanner measures from the exploration cursor. With the camera
+  following the cursor, it goes along while you walk out of a fight; otherwise it stays where it
+  was, and C brings it back to your character.)
 - Ctrl+Shift+F: follow the selected quest, or stop following it. A followed quest comes first
   in Quest targets.
 - Ctrl+Shift+B: put a mark where the cursor is. With a mark selected in the scanner, remove it.
@@ -294,6 +318,30 @@ player sees on the map to a full guide. It never names what is to come.
 - Ctrl+Shift+F2: sonar (sounds of nearby objects) off, only while moving, or always.
 - Shift+F1, held: play wall tones while held.
 - Shift+F2, held: play sonar while held.
+
+## The journal's map
+
+Ctrl+M opens the map on its Map cursor stop. Tab goes to the waypoints and back, Escape closes
+the map.
+
+- W, A, S, D or the arrow keys: move the map cursor, three times as fast as in the world and
+  over walls. With Shift: 5 metre steps. Up is north; Q and E do not turn it. At the map's edge
+  it stops and says so.
+- While it moves, a sound marks each marker and the edge of the fog it crosses, and a named
+  place or an explored room is said as the cursor comes into it. Resting on a marker says it.
+- Page Down and Page Up (with Ctrl, the categories) and the quick lists: only what the map
+  shows. Waypoints are with the things to use (M), ways out on V, traders with the neutrals (N),
+  named places and secrets on B.
+- Enter: on a waypoint, travel there. Elsewhere, put the world cursor there and close the map.
+  With "Camera follows the cursor" on, a spot more than 50 m from the character is refused:
+  Backspace walks there.
+- Backspace: walk there; the map stays open. In a fight, the fight's own move.
+- Home or Slash: the map cursor to what you last heard. C: back to the character.
+- K: the map cursor's position. Z: where it is. X: describe. End: how far.
+  Ctrl+Shift+B: place or remove a mark.
+- Ctrl+F1: the map's keys.
+- On the Waypoints stop: the found waypoints; Ctrl+Up and Ctrl+Down jump between regions,
+  Enter travels.
 
 ## Combat
 
@@ -336,19 +384,29 @@ With an action readied (aiming):
 
 - Period and Comma: next enemy or ally, with the game's hit chance and damage.
 - O: full breakdown of the hit chance and damage.
-- I: use the action on the selected creature.
-- Enter: use the action at the exploration cursor; on a creature or an object that can be
-  targeted under the cursor, on that.
+- Enter after a scanner step (Period, Comma, Page Down): use the action on the selected creature.
+- Enter after moving the cursor: use the action at the exploration cursor; on a creature or an
+  object that can be targeted under the cursor, on that.
 - Shift+Enter: with a spell that takes several targets, cast it with the targets chosen so far.
 - Backspace: cancel the action.
 
 Moving and attacking:
 
-- Backspace once: says whether the cursor can be reached and how much movement it costs.
-  Backspace again on the same spot: walk there. If the spot is too far, you walk as far as
-  this turn allows, and the rest of the way is kept for the next turns.
-- I on an enemy with nothing readied: attack it with the main weapon.
-- I on an object that can be broken, with nothing readied, in a fight or out of one: attack it once.
+- When the cursor comes to rest, the path to it and its cost are said, and whether the way
+  provokes attacks of opportunity.
+- Enter and Backspace ask first: the first press says what it would do and what the way costs,
+  the same press again does it, beside the target as well. After a move, another turn or another
+  target it asks afresh. The setting "Movement keys ask for confirmation in battle" turns this off.
+- With that setting off, one Enter acts, and one Backspace walks to a spot whose path and cost
+  were just said. A spot not yet said, the object selected in the scanner and an enemy too far
+  away still take two presses.
+- Backspace on a spot you can reach walks there. If the
+  spot is too far, you walk as far as this turn allows, and the rest of the way is kept for the
+  next turns.
+- Enter on an enemy selected in the scanner, with nothing readied: attack it with the main
+  weapon.
+- Enter on an object that can be broken, selected in the scanner, with nothing readied, in a
+  fight or out of one: attack it once.
 - Space: end turn (the game's own key); on a character whose turn has ended, take the ending
   back.
 
@@ -382,11 +440,13 @@ Navigation:
 - Scanner range, Hide searched empty containers and bodies, Remember seen objects, Own marks.
 - Go through passages on the way (on by default; see Backspace above).
 - Jump across gaps on the way (on by default; see Backspace above).
+- Movement keys ask for confirmation in battle (on by default; see In a fight above).
 - Quest helper: off (only what the map shows), hints (story items in bodies and chests in
   sight; the default), help, guide (leads even into unexplored places).
 - Wall tones, Wall tone range, Slope tone, Slide along walls, Sonar, Sonar range, Navigation
   audio volume.
 - Keep the camera facing north (on by default).
+- Camera follows the cursor (on by default; see [exploration cursor](#the-world-exploration-cursor)).
 - Keyboard layout: automatic (AZERTY in French, QWERTZ in German, QWERTY otherwise), QWERTY,
   AZERTY or QWERTZ. Keys are said as printed on your keyboard: the game names them by their QWERTY
   place, so on AZERTY its Ctrl+Z (jump) is said, and pressed, as Ctrl+W.
@@ -419,12 +479,13 @@ On menus and game screens:
 
 In the world, out of a fight the left stick walks your character. In a fight, on your turn,
 the left stick moves the game's ground selector (the mod says the path and movement left) and
-A walks there.
+A walks there. After a step in the scanner (the d-pad), A walks to the scanner's object and
+uses it, as Enter does; once the stick moves, A is the game's own again.
 
 Hold B for navigation (tap B alone for the game's B):
 
-- B + A: act on the scanner's object (I).
-- B + X: the game's menu for it (Shift+I).
+- B + A: walk there only (Backspace).
+- B + X: the game's menu for it (I).
 - B + Y: describe it (X).
 - B + RB and B + LB: next or previous subcategory.
 - B + R3: exits (V).
@@ -459,3 +520,14 @@ With the "chords only" layout the d-pad stays the game's, and the scanner moves 
 chords" in the settings turns all of the mod's pad buttons off.
 
 In the mod settings: d-pad to move and change, A to choose, B to go back and close.
+
+On the journal's map, with its waypoint list shut:
+
+- The map cursor is the centre of the game's map: the left stick pans the map under it, the
+  right stick zooms. While your character is walking, the first push of the left stick stops
+  the walk; after that it pans again.
+- D-pad: scanner objects and categories, as in the world.
+- B + A: walk there.
+- A: the game's own: travel from a waypoint at the centre.
+- Y: the game's waypoint list; A on a row travels there.
+- LT + RT: the map's buttons.

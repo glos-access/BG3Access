@@ -429,9 +429,11 @@ local mapWidget = node("ls.UIWidget", { Name = "JournalMap", ContextName = "Jour
 loca.h6fefa28bg2149g4cacga071gd95b236b2d0b = "Close"
 canvas.children = { hotbar, mapWidget }
 s = assert(Host.snapshot())
-check(s.key == "JournalMap" and s.initialKey == "waypoint/grove", "the map opens on the first waypoint it can travel to")
-check(entry(s, "waypoint/grove").label == "Emerald Grove" and s.stopTitles[entry(s, "waypoint/grove").stop] == "Shattered Sanctum region",
-    "waypoints are grouped under their region")
+check(s.key == "JournalMap" and s.initialKey == "map" and entry(s, "map").worldKeys and entry(s, "map").stop == "map",
+    "the map opens on its map cursor, a stop whose keys are the world layer's")
+check(entry(s, "waypoint/grove").label == "Emerald Grove" and entry(s, "waypoint/grove").stop == "waypoints"
+    and entry(s, "waypoint/ruins").stop == "waypoints" and s.regionTitles[entry(s, "waypoint/grove").region] == "Shattered Sanctum region"
+    and s.zoneOnEntry, "the waypoints are one stop, their regions zones inside it")
 check(not entry(s, "waypoint/ruins").enabled, "a waypoint that cannot be used now stays readable")
 check(s.title:find("Wilderness", 1, true) and not entry(s, "zone") and entry(s, "tab/MapButton").selected and entry(s, "tab/QuestsButton").activate,
     "the region is said with the map's name and the journal's other pages are reachable: " .. tostring(s.title))

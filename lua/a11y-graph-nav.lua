@@ -371,7 +371,7 @@ function M.new(host, K, T, P)
     -- Reasons that are not a screen the layer failed to read.
     local function benign(reason)
         return reason == "no supported screen" or reason == "stopped" or reason == "game window unfocused"
-            or reason == "controller input" or reason == "native UI mappings unavailable"
+            or reason == "controller input" or reason == "native UI mappings unavailable" or reason == "map cursor"
             or reason:find("startup screen", 1, true) ~= nil
     end
     -- A screen the layer gives back to the game because it could not read it is silent for
@@ -775,6 +775,17 @@ function M.new(host, K, T, P)
         if n.snapshot.follow or n.snapshot.awaitingKeys then return end
         local keys = {}
         local entry = entryFor(n.state.curKey.key)
+        -- An entry that hands the keys to the world layer (the journal's map cursor, 2026-12-20):
+        -- the graph keeps only Tab, which leaves it, and Escape, which closes the screen. Ctrl+F1
+        -- goes too, so the world names its own keys there. The native tables ask the graph first,
+        -- so whatever it does not hold here reaches the world's chords.
+        if n.reader.depth() == 0 and entry and entry.worldKeys then
+            local own = { "TAB" }
+            if n.snapshot.back then own[#own + 1] = "ESCAPE" end
+            n.typing = false
+            if not host.publish(n.context, own, {}, false) then detach("input policy unavailable") end
+            return
+        end
         -- Some screens bind UILeft/UIRight to game-owned controls with their
         -- own pressed events and sounds. Let the real keys reach those handlers;
         -- the next snapshot reads and announces the resulting selection.
@@ -1356,6 +1367,37 @@ function M.new(host, K, T, P)
         n.states = {}
         n.stateContexts = {}
     end
+    -- The focused entry when it hands the keys to the world (entry.worldKeys), else nil.
+    function n.worldKeysEntry()
+        if not n.active or not n.snapshot or n.snapshot.follow or n.reader.depth() ~= 0 or not n.state or not n.state.curKey then return nil end
+        local entry = entryFor(n.state.curKey.key)
+        return entry and entry.worldKeys and entry or nil
+    end
+    -- Escape's own action from outside the graph: the page's back entry, run as the key runs it.
+    function n.back()
+        if not n.active or not n.snapshot or n.snapshot.follow then return false, "no screen" end
+        if not n.snapshot.back then return false, "no back" end
+        host.release()
+        local ok = host.perform(n.snapshot.context, n.snapshot.back, "activate")
+        n.lastScan = -math.huge
+        if ok then return true end
+        return false, "refused"
+    end
+    -- An entry of the screen up, run as Enter runs it, for the world layer's map cursor (Enter on
+    -- a waypoint travels by the waypoint row). Its refusal is a reason: no screen, no such row,
+    -- a row the game greys out, or the row's own refusal.
+    function n.activateWhere(test)
+        if not n.active or not n.snapshot or n.snapshot.follow then return false, "no screen" end
+        for _, entry in ipairs(n.snapshot.entries) do
+            if test(entry) then
+                if entry.enabled == false then return false, "disabled", entry end
+                if not entry.activate then return false, "not activatable", entry end
+                if host.perform(n.snapshot.context, entry.key, "activate") then return true, nil, entry end
+                return false, "refused", entry
+            end
+        end
+        return false, "missing"
+    end
     function n.status()
         return { active = n.active, screen = n.snapshot and n.snapshot.key, follow = n.snapshot and n.snapshot.follow,
             focus = n.state and n.state.curKey and n.state.curKey.key, error = n.lastError, reason = n.reason,
@@ -1377,5 +1419,17 @@ function M.owns()
     return instance and instance.active and not instance.snapshot.follow and Ext.Graph.IsKeyboardMode() or false
 end
 function M.speaks() return instance and instance.active or false end
+-- The journal's map cursor (a11y-world map mode): the focused entry hands its keys to the world.
+function M.mapFocus()
+    return instance and Ext.Graph.IsKeyboardMode() and instance.worldKeysEntry() ~= nil or false
+end
+function M.back()
+    if not instance then return false, "no screen" end
+    return instance.back()
+end
+function M.activateWhere(test)
+    if not instance then return false, "no screen" end
+    return instance.activateWhere(test)
+end
 function M.status() return instance and instance.status() or { active = false } end
 return M

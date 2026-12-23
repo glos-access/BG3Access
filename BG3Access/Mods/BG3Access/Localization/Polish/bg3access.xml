@@ -626,14 +626,14 @@
   <content contentuid="BG3AccessWorldBindingholdWalls" version="1">Dźwięki ścian przy przytrzymaniu</content>
   <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">Zbadaj obiekt pod kursorem</content>
   <content contentuid="BG3AccessWorldBindinginspectReview" version="1">Zbadaj wybrany obiekt</content>
-  <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">Interakcja w miejscu kursora</content>
+  <content contentuid="BG3AccessWorldBindinginteractCursor" version="2">Podejdź do celu i użyj</content>
   <content contentuid="BG3AccessWorldBindingcastNow" version="1">Rzuć z wybranymi celami</content>
   <content contentuid="BG3AccessWorldBindinginteractReview" version="1">Interakcja z wybranym obiektem</content>
-  <content contentuid="BG3AccessWorldBindingmenuReview" version="1">Menu gry dla wybranego obiektu</content>
+  <content contentuid="BG3AccessWorldBindingmenuReview" version="2">Menu gry dla celu</content>
   <content contentuid="BG3AccessWorldBindingleft" version="1">Kursor w lewo</content>
   <content contentuid="BG3AccessWorldBindingmarkers" version="1">Wybierz ciekawe miejsce</content>
   <content contentuid="BG3AccessWorldBindingmarkersPrevious" version="1">Wybierz poprzednie ciekawe miejsce</content>
-  <content contentuid="BG3AccessWorldBindingmove" version="1">Idź do kursora</content>
+  <content contentuid="BG3AccessWorldBindingmove" version="2">Idź do celu</content>
   <content contentuid="BG3AccessWorldBindingneutrals" version="1">Wybierz neutralną postać</content>
   <content contentuid="BG3AccessWorldBindingneutralsPrevious" version="1">Wybierz poprzednią neutralną postać</content>
   <content contentuid="BG3AccessWorldBindingnext" version="1">Następny obiekt skanera</content>
@@ -832,6 +832,8 @@
   <content contentuid="BG3AccessCombatCanKill" version="1">może zabić</content>
   <content contentuid="BG3AccessCombatCannotUseHere" version="1">nie można tu użyć</content>
   <content contentuid="BG3AccessCombatCanUseHere" version="1">można użyć tutaj</content>
+  <content contentuid="BG3AccessCombatWalkThenJump" version="1">przejść [1], potem skok</content>
+  <content contentuid="BG3AccessCombatWalkThenUse" version="1">przejść [1], potem użyć</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">Brak celu</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">koncentracja</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">akcja</content>
@@ -864,7 +866,7 @@
   <content contentuid="BG3AccessCombatMovementLeft" version="1">ruch: [1]</content>
   <content contentuid="BG3AccessCombatMovePlan" version="1">Osiągalne, koszt [1]</content>
   <content contentuid="BG3AccessCombatMoveTooFar" version="1">Za daleko, [1], zostało [2]</content>
-  <content contentuid="BG3AccessCombatWalkThereFirst" version="1">[1]. Do celu [2]; ponowne I tam idzie</content>
+  <content contentuid="BG3AccessCombatWalkThereFirst" version="2">[1]. Do celu [2]; ponowny Enter tam idzie</content>
   <content contentuid="BG3AccessCombatWalkingTo" version="1">Idę do: [1]</content>
   <content contentuid="BG3AccessCombatMovePartialPlan" version="1">Za daleko, [1]. W tej turze [2] drogi, zostanie [3]</content>
   <content contentuid="BG3AccessCombatMovingToward" version="1">Idę [1] w stronę celu „[2]”, zostało [3]</content>
@@ -971,19 +973,19 @@
   <content contentuid="BG3AccessRouteDoorNamed" version="1">droga przez zamknięte drzwi, [1], [2] do nich</content>
   <content contentuid="BG3AccessRouteDoorLocked" version="1">droga przez zamknięte na klucz drzwi, [1], [2] do nich</content>
   <content contentuid="BG3AccessMovingToDoor" version="1">Idę do zamkniętych drzwi na drodze, [1]</content>
-  <content contentuid="BG3AccessAtShutDoor" version="1">Przy zamkniętych drzwiach; M je wybiera, I działa na nie</content>
+  <content contentuid="BG3AccessAtShutDoor" version="2">Przy zamkniętych drzwiach; M je wybiera, Enter działa na nie</content>
   <content contentuid="BG3AccessWorldSettingusePassages" version="1">Przechodź przez przejścia na drodze</content>
   <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">przez przejście: [1]</content>
   <content contentuid="BG3AccessRouteThroughPassage" version="1">przez przejście</content>
   <content contentuid="BG3AccessMovingToPassageNamed" version="1">Idę do przejścia na drodze: [1], [2]</content>
   <content contentuid="BG3AccessMovingToPassage" version="1">Idę do przejścia na drodze, [1]</content>
-  <content contentuid="BG3AccessAtPassageNamed" version="1">Przy przejściu na drodze: [1]; V pokazuje je na liście, I przechodzi</content>
-  <content contentuid="BG3AccessAtPassage" version="1">Przy przejściu na drodze; V pokazuje je na liście, I przechodzi</content>
+  <content contentuid="BG3AccessAtPassageNamed" version="2">Przy przejściu na drodze: [1]; V pokazuje je na liście, Enter przechodzi</content>
+  <content contentuid="BG3AccessAtPassage" version="2">Przy przejściu na drodze; V pokazuje je na liście, Enter przechodzi</content>
   <content contentuid="BG3AccessGoingThroughPassageNamed" version="1">Przechodzę: [1]</content>
   <content contentuid="BG3AccessGoingThroughPassage" version="1">Przechodzę przez przejście</content>
   <content contentuid="BG3AccessPassageNotTaken" version="1">Nie udało się przejść przez przejście</content>
-  <content contentuid="BG3AccessPassageLockedNamed" version="1">Przy przejściu na drodze: [1]; zamknięte na klucz: otworzy je klucz albo wytrych, I działa na nie</content>
-  <content contentuid="BG3AccessPassageLocked" version="1">Przy przejściu na drodze; zamknięte na klucz: otworzy je klucz albo wytrych, I działa na nie</content>
+  <content contentuid="BG3AccessPassageLockedNamed" version="2">Przy przejściu na drodze: [1]; zamknięte na klucz: otworzy je klucz albo wytrych, Enter działa na nie</content>
+  <content contentuid="BG3AccessPassageLocked" version="2">Przy przejściu na drodze; zamknięte na klucz: otworzy je klucz albo wytrych, Enter działa na nie</content>
   <content contentuid="BG3AccessPassageClosedNamed" version="1">Brak drogi: dalej tylko przez przejście, [1]; nie da się go po prostu użyć</content>
   <content contentuid="BG3AccessPassageClosed" version="1">Brak drogi: dalej tylko przez przejście; nie da się go po prostu użyć</content>
   <content contentuid="BG3AccessPassageFitsSmall" version="1">; przejdzie tylko mała postać</content>
@@ -991,6 +993,10 @@
   <content contentuid="BG3AccessJumpOnWay" version="1">Droga wymaga skoku na [1]; idę do krawędzi, [2]</content>
   <content contentuid="BG3AccessJumpAtEdge" version="1">Przy krawędzi; miejsce lądowania jest pod kursorem, [1] przed tobą. Ctrl+Z przygotowuje skok, Enter skacze</content>
   <content contentuid="BG3AccessWorldSettingautoJump" version="1">Przeskakuj szczeliny na drodze</content>
+  <content contentuid="BG3AccessWorldSettingconfirmBattle" version="1">Klawisze ruchu proszą o potwierdzenie w walce</content>
+  <content contentuid="BG3AccessCombatPressAgain" version="1">naciśnij ponownie, aby potwierdzić</content>
+  <content contentuid="BG3AccessCombatAttackOn" version="1">Atak na: [1]</content>
+  <content contentuid="BG3AccessKeyBackToDefault" version="1">Klawisz dla „[1]” był już zajęty i wraca do domyślnego, [2]</content>
   <content contentuid="BG3AccessJumpingAcross" version="1">Skaczę, [1]</content>
   <content contentuid="BG3AccessJumpRefused" version="1">Skoku nie będzie: [1]. [2]</content>
   <content contentuid="BG3AccessJumpNotMade" version="1">Skok się nie udał; miejsce lądowania jest pod kursorem. Ctrl+Z przygotowuje skok, Enter skacze</content>
@@ -1090,6 +1096,33 @@
   <content contentuid="BG3AccessMapZone" version="1">Region</content>
   <content contentuid="BG3AccessMapNoWaypoints" version="1">Nie odkryto punktów orientacyjnych</content>
   <content contentuid="BG3AccessMapTravelBlocked" version="1">Szybka podróż nie jest teraz możliwa</content>
+  <content contentuid="BG3AccessWaypoints" version="1">Punkty podróży</content>
+  <content contentuid="BG3AccessMapCursorStop" version="1">Kursor mapy</content>
+  <content contentuid="BG3AccessMapCursorKept" version="1">tam, gdzie go zostawiono</content>
+  <content contentuid="BG3AccessMapCursorAtCharacter" version="1">przy postaci</content>
+  <content contentuid="BG3AccessMapTravelling" version="1">Podróż do: [1]</content>
+  <content contentuid="BG3AccessMapWaypointNotListed" version="1">[1] nie ma na liście punktów podróży</content>
+  <content contentuid="BG3AccessMapTravelRefused" version="1">Gra nie rozpoczęła podróży</content>
+  <content contentuid="BG3AccessMapWorldCursorThere" version="1">Kursor świata na: [1]</content>
+  <content contentuid="BG3AccessMapWorldCursorAway" version="1">Kursor świata tam, [1] od postaci</content>
+  <content contentuid="BG3AccessMapNoGround" version="1">Brak tam podłoża do chodzenia</content>
+  <content contentuid="BG3AccessMapBeyondReach" version="1">[1] od postaci, poza zasięgiem kamery; Backspace idzie tam</content>
+  <content contentuid="BG3AccessMapCursorAtCentre" version="1">na środku mapy</content>
+  <content contentuid="BG3AccessMapEdge" version="1">Krawędź mapy</content>
+  <content contentuid="BG3AccessMapCloseFailed" version="1">mapa się nie zamknęła; Escape ją zamyka</content>
+  <content contentuid="BG3AccessMapNorthUp" version="1">Na mapie góra to północ</content>
+  <content contentuid="BG3AccessMapKeyNotHere" version="1">Nie na mapie</content>
+  <content contentuid="BG3AccessMapKeyEnter" version="1">na punkcie podróży podróż tam; gdzie indziej kursor świata tam</content>
+  <content contentuid="BG3AccessMapKeyBackspace" version="1">idź tam</content>
+  <content contentuid="BG3AccessMapKeyHome" version="1">kursor mapy na to, co usłyszano</content>
+  <content contentuid="BG3AccessMapKeyRecenter" version="1">kursor mapy do postaci</content>
+  <content contentuid="BG3AccessMapKeysLead" version="1">Kursor mapy. Tab opuszcza mapę, Escape ją zamyka</content>
+  <content contentuid="BG3AccessMapKeysPadLead" version="1">Kursor mapy, na środku mapy gry. Lewa gałka, przesuwanie mapy. Y, lista punktów podróży gry. A, podróż z jej wiersza lub z punktu podróży na środku</content>
+  <content contentuid="BG3AccessMapKeysMove" version="1">[1], ruch kursora mapy, z Shift kroki po 5 metrów</content>
+  <content contentuid="BG3AccessMapPortal" version="1">portal</content>
+  <content contentuid="BG3AccessMapCampChest" version="1">skrzynia obozowa</content>
+  <content contentuid="BG3AccessMapSpecialItem" version="1">przedmiot specjalny</content>
+  <content contentuid="BG3AccessMapPing" version="1">sygnał</content>
   <content contentuid="BG3AccessReward" version="1">Nagroda</content>
   <content contentuid="BG3AccessRewardGiven" version="1">Otrzymujesz</content>
   <content contentuid="BG3AccessRewardChoose" version="1">Wybierz jedną</content>
@@ -1167,6 +1200,8 @@
   <content contentuid="BG3AccessFacingTo" version="1">skierowany na [1]</content>
   <content contentuid="BG3AccessCombatFromThere" version="1">Stamtąd</content>
   <content contentuid="BG3AccessCombatFiringSpot" version="1">pozycja do ataku [1]</content>
+  <content contentuid="BG3AccessCombatFiringSpotFor" version="1">pozycja do ataku: [1]</content>
+  <content contentuid="BG3AccessCombatFiringPartialPlan" version="1">pozycja do ataku, droga [1], w tej turze [2], zostanie [3]</content>
   <content contentuid="BG3AccessCombatHigher" version="1">[1] wyżej</content>
   <content contentuid="BG3AccessCombatLower" version="1">[1] niżej</content>
   <content contentuid="BG3AccessCombatBlockedAt" version="1">zablokowane, [1]</content>
@@ -1314,4 +1349,11 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Planowane miejsce: przygotowany czar szkoły iluzji sięga wroga</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planowane miejsce: przygotowany czar szkoły nekromancji sięga wroga</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planowane miejsce: przygotowany czar szkoły przemian sięga wroga</content>
+  <content contentuid="BG3AccessArrivedNotInSight" version="1">Na miejscu; [1] nie jest w zasięgu wzroku</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, podejdź i użyj: po kroku skanera jego obiekt, w przeciwnym razie cel gry</content>
+  <content contentuid="BG3AccessWalkNotStarted" version="1">Marsz się nie rozpoczął</content>
+  <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">Kamera podąża za kursorem</content>
+  <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Zwróć się na północ</content>
+  <content contentuid="BG3AccessCameraReachEdge" version="1">Granica zasięgu kamery</content>
+  <content contentuid="BG3AccessCursorAtReachEdge" version="1">[1] jest poza zasięgiem kamery; kursor na jego granicy, [2] od celu</content>
 </contentList>

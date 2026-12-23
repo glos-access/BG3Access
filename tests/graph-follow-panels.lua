@@ -251,6 +251,16 @@ tick()
 check(has(last(), "Overgrown Ruins"), "moving says the next waypoint")
 check(quiet(), "the map takes no key and drives nothing")
 Nav.stop()
+-- With the world's map cursor on the shut map, the page gives the pad to the cursor; its list,
+-- open, is read again.
+waypointList.props.Visibility, waypointToggle.props.IsChecked, map.props.FocusedElement = "Collapsed", false, nil
+local inMap = true
+WorldUI = { nav = { inMap = function() return inMap end } }
+local none, why = Host.snapshot()
+check(none == nil and why == "map cursor", "the map cursor holds the pad's map: " .. tostring(why))
+inMap = false
+check(Host.snapshot().key == "JournalMap", "without the cursor the map is followed again")
+WorldUI = nil
 
 -- The mod manager: the installed list with Home's controller page beside it. The focus sits on
 -- the row's contentHolder, and the switch is a checkbox drawing an icon.
