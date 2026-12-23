@@ -920,6 +920,12 @@ function M.new()
         local world = _G.WorldUI and _G.WorldUI.host
         return world and world.hazardAt and point and world.hazardAt(point) or nil
     end
+    -- The hazard a route ends in or crosses (its nodes from the start): the world layer's own
+    -- hazardOnRoute, { name, at, ends }, or nil.
+    function h.hazardOnRoute(nodes, from)
+        local world = _G.WorldUI and _G.WorldUI.host
+        return world and world.hazardOnRoute and nodes and from and world.hazardOnRoute(nodes, from) or nil
+    end
     -- Each resting spot's answer, for the first fights with it: "reach {json}".
     function h.logReach(row) logRecord("reach", row) end
     function h.position()
@@ -945,6 +951,29 @@ function M.new()
         local task = me and soft(function() return me.ClientCharacter.InputController.PreviewTask end)
         if not task or soft(function() return tostring(task.TaskType) end) ~= "Spell" then return nil end
         return vec(soft(function() return task.MoveInSpellRangeCache.Solution.field_0 end))
+    end
+    -- Where an action aimed at a point (Jump) first walks to, when the game would walk the
+    -- character before it goes: the cast's CastStartPosition, as a firing spot is read
+    -- (h.aimReadings), with the game's route there and the hazard that route ends in or crosses
+    -- (the world's hazardOnRoute, as the cursor's route says it). A jump beyond its reach walked
+    -- Gale 2.9 m through a burning web to its take-off, and only "can be used here" had been
+    -- said (2026-12-20). nil when it goes from where the character stands. Read once the
+    -- point's answer has settled; answerPrint compares the cast's start too.
+    -- Returns { point, distance, walk, hazard }; walk is nil without a route there.
+    function h.takeoff()
+        local _, _, me = selected()
+        local at = me and _G.Nav.positionOf(me)
+        local cast = me and soft(function() return me.SpellCastIsCasting.Cast end)
+        local targeting = cast and soft(function() return cast.ClientSpellCastTargeting end)
+        local start = targeting and vec(soft(function() return targeting.CastStartPosition end))
+        if not (at and start) or flat(start, at) < 1 then return nil end
+        local world = _G.WorldUI and _G.WorldUI.host
+        local playerPath = world and world.lastPath
+        local route = world and world.path and soft(function() return world.path(at, start, me) end)
+        if world then world.lastPath = playerPath end
+        local reached = route and route.reached and type(route.nodes) == "table"
+        local hazard = reached and world.hazardOnRoute and soft(function() return world.hazardOnRoute(route.nodes, at) end) or nil
+        return { point = start, distance = flat(start, at), walk = reached and tonumber(route.cost) or nil, hazard = hazard }
     end
     function h.previewMatches(entity, spell)
         local _, _, me = selected()

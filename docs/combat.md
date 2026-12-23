@@ -224,8 +224,17 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   route 14.5 m, 2 m higher, 49% to hit ..." (the cast's CastStartPosition; the length is the
   game's walking route there, to compare with the movement left, else the straight line).
   That is where "Not enough movement" on a ranged attack comes from: the shot is blocked from
-  here and the nearest free spot is beyond the movement left.
-- I uses the action on the selected creature; Enter uses it at the cursor; Backspace cancels.
+  here and the nearest free spot is beyond the movement left. In a fight, Enter on such a
+  target plans the way there as Enter does for an enemy beyond reach with nothing readied: the
+  first press says the game's refusal, the route to the firing spot, this turn's share of it and
+  the hazard that share meets ("Not enough movement. firing spot route 15 m, this turn 8.7 m,
+  6.3 m still to go, ends in Fire"); the second walks that share, uses nothing, and keeps the
+  firing spot as the goal said at the next turn. The walk lets the readied action go, since the
+  game walks with nothing readied. Until 2026-12-20 Enter only said the refusal again (Gale's
+  Fire Bolt and Wyll's Eldritch Blast on a spider up in its web).
+- Enter after a scanner step uses the action on the selected creature (the world passes it on
+  as `interactReview`, what I was until 2026-12-19); Enter after a move of the cursor uses it at
+  the cursor; Backspace cancels. I is the game's menu for the target.
 - An object with hit points that the game lets be targeted (the scanner item's `targetable`:
   `Health` and `CanBeTargeted`, a barrel that opens too) is aimed at like a creature while an
   action is readied, and the game's preview answers for it. Enter with the cursor on a creature
@@ -254,14 +263,22 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   beyond the jump's reach, and gives no reason), "No preview for this target" is still said: five
   such points on 2026-12-10, each about 4.6 m from Gale. Until 2026-12-10 the warning was left
   out: a jump that walked to its take-off spot out of an ettercap's reach drew its attack
-  unannounced.
+  unannounced. A point beyond the jump's own reach is taken by walking to a take-off spot
+  first (the cast's `CastStartPosition`), and the walk and the jump both come out of the
+  movement: in place of "can be used here" the walk is said, by the game's route there, with the
+  hazard it ends in or crosses, "walk 2.9 m, then jump, on the way: Fire, in 1.1 m"; the jump's
+  own reach is not said (too many numbers, the player, 2026-12-20). Until then Gale and Wyll
+  each walked about 3 m through a burning web to their take-off, caught fire, and had heard only
+  "can be used here".
   The action stays readied afterwards (a second attack). Not on our turn: "Not your turn".
-- I on an enemy with nothing readied attacks it with the main hand, as a click does.
-- I on a breakable object ("can be broken") with nothing readied attacks it the same way, in
+- Enter on an enemy picked in the scanner with nothing readied attacks it with the main hand,
+  as a click does.
+- Enter on a breakable object ("can be broken") picked in the scanner with nothing readied
+  attacks it the same way, in
   a fight or out of one, one attack a press. The world's interaction readied the game's attack
   on a spider-silk cocoon and never struck (2026-12-11). An object the game offers no attack
   on is said so and not clicked. Out of a fight there is no turn to plan: when the game says
-  the object is too far, I says so with the distance, and I again walks the game's route there
+  the object is too far, Enter says so with the distance, and Enter again walks the game's route there
   (our hover let go first, since the game takes no walk while its attack preview stands), to
   the spot the game's own preview would attack from.
 - Out of a fight, the outcome of a party member's own action is read from the log as in a fight
@@ -414,6 +431,17 @@ short (heard 2026-12-03).
 First Backspace plans: "Reachable, costs 6 of 9 m, 3 left." Second Backspace on the same spot
 walks (to be replaced by plain left/right clicks, see the world-click rework). No time limit between presses.
 
+That is the rule for Enter as well (`c.confirm`, the setting "Movement keys ask for confirmation
+in battle", on by default, 2026-12-23): an attack, a readied action, a door, a person or a way
+out is said first with what the way costs, "press again to confirm", and the same press again does
+it, beside the target too. It guards against a press by accident and against acting on a preview
+heard for another place, so the question holds only for the same target, turn, position, movement
+and readied action, and any other command lets it go. With the setting off one press acts, but an
+attack whose way provokes says the game's warning first, since nothing said it before.
+
+A spot too far for this turn has the warning for this turn's part of the way (`c.watchWalk`), at
+the cursor's rest and at the first Backspace; until 2026-12-23 it had none.
+
 A planned walk that would provoke attacks of opportunity says so after the route, queued:
 "provokes attacks of opportunity". The answer is the game's own move preview, the
 `ActiveTask.AoOWarning` behind the "Provokes Attack of Opportunity" line on a sighted player's
@@ -528,8 +556,9 @@ movement allows along the game's own route:
 - The goal is kept across turns: each of our turns starts with "to Transponder: 31 m, about 4
   turns". It is dropped on arrival, at the end of the fight, or when a move in reach is
   planned somewhere else.
-- I on an enemy with nothing readied: within reach the game walks and strikes, as before.
-  When the game refuses and the enemy is beyond this turn's movement, the first I plans the
+- Enter on an enemy picked in the scanner with nothing readied: within reach the game walks and
+  strikes, as before. When the game refuses and the enemy is beyond this turn's movement, the
+  first Enter plans the
   walk ("Too far, 15 m. This turn 8.7 m of the way, 6.3 m still to go") and the second runs
   toward it as far as the movement goes ("Moving 8.7 m toward Imp 3, 6.3 m still to go"), and
   the enemy becomes the kept goal. One press walked at once until 2026-12-09, when a press

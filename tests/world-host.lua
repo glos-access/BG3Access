@@ -2368,4 +2368,17 @@ do
     entities.crevice,entities.burrow,entities.plainHatch,entities.disabledHatch,entities.oddCrevice=nil,nil,nil,nil,nil
     Ext.StaticData.Get=get
 end
+-- The game's edge panning is held off in memory, and only a player who had it on gets it back.
+do
+    local switches={DisableEdgePanning=false}
+    local utils=Ext.Utils
+    Ext.Utils=setmetatable({GetGlobalSwitches=function() return switches end},{__index=utils})
+    local e=Host.new()
+    e.holdEdgePan(false); check(switches.DisableEdgePanning==false,"nothing held, nothing written")
+    e.holdEdgePan(true); check(switches.DisableEdgePanning==true,"held off with the camera")
+    e.holdEdgePan(false); check(switches.DisableEdgePanning==false,"the player's own on is given back")
+    switches.DisableEdgePanning=true
+    e.holdEdgePan(true); e.holdEdgePan(false); check(switches.DisableEdgePanning==true,"a player's own off stays off")
+    Ext.Utils=utils
+end
 print("World host: "..checks.." visibility, ownership, terrain, route and localization checks passed")
