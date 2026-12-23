@@ -11,6 +11,8 @@ tools/lslib/
 # The source of truth is lua/.
 BG3Access/Mods/BG3Access/ScriptExtender/Lua/A11y/
 BG3Access/Mods/BG3Access/ScriptExtender/Audio/
+# Both Spanish locales use the same source in Localization/Spanish.
+BG3Access/Mods/BG3Access/Localization/LatinSpanish/bg3access.xml
 
 # Build output
 *.pak

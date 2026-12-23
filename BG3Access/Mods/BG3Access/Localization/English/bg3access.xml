@@ -1314,4 +1314,17 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Planned spot: the readied illusion spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planned spot: the readied necromancy spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planned spot: the readied transmutation spell reaches an enemy</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">acute accent</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">hyphen</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">grave accent</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">plus</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrophe</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">inverted exclamation mark</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">left brace</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">right brace</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">inverted question mark</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">tilde</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">semicolon</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">left bracket</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">right bracket</content>
 </contentList>

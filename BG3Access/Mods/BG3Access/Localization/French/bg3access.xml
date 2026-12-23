@@ -1304,4 +1304,17 @@
   <content contentuid="BG3AccessLiftLowerEnd" version="1">extrémité basse</content>
   <content contentuid="BG3AccessLiftUpperEnd" version="1">extrémité haute</content>
   <content contentuid="BG3AccessLiftOnPlatform" version="1">sur la plateforme</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">accent aigu</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">tiret</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">accent grave</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">plus</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrophe</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">point d’exclamation inversé</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">accolade ouvrante</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">accolade fermante</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">point d’interrogation inversé</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">tilde</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">point-virgule</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">crochet ouvrant</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">crochet fermant</content>
 </contentList>

@@ -1314,4 +1314,17 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Illusion erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Nekromantie erreicht einen Feind</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Verwandlung erreicht einen Feind</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">Akut</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">Bindestrich</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">Gravis</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">Plus</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">Apostroph</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">umgekehrtes Ausrufezeichen</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">geschweifte Klammer auf</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">geschweifte Klammer zu</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">umgekehrtes Fragezeichen</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">Tilde</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">Semikolon</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">eckige Klammer auf</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">eckige Klammer zu</content>
 </contentList>

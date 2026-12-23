@@ -12,26 +12,35 @@ try {
     $source = Join-Path $Root 'BG3Access\Mods\BG3Access\Localization'
     $module = Join-Path $fixture 'Mods\GustavX'
     $loose = Join-Path $fixture 'A11y'
+    $languages = @('English', 'Russian', 'German', 'Polish', 'French', 'Spanish', 'BrazilianPortuguese')
     Copy-BG3AccessLocalization -Source $source -ModuleRoot $module
-    foreach ($language in @('English', 'Russian', 'German', 'Polish', 'French')) {
+    Copy-BG3AccessLocalization -Source $source -ModuleRoot $loose -FileName 'bg3access.xml'
+    foreach ($language in ($languages + 'LatinSpanish')) {
         $destination = Join-Path $module "Localization\$language\BG3Access.xml"
-        Check ((Get-FileHash -LiteralPath $destination).Hash -eq (Get-FileHash -LiteralPath (Join-Path $source "$language\bg3access.xml")).Hash) "Graft localization hash: $language"
+        $original = if ($language -eq 'LatinSpanish') { 'Spanish' } else { $language }
+        $expected = (Get-FileHash -LiteralPath (Join-Path $source "$original\bg3access.xml")).Hash
+        Check ((Get-FileHash -LiteralPath $destination).Hash -eq $expected) "Graft localization hash: $language"
+        Check ((Get-FileHash -LiteralPath (Join-Path $loose "Localization\$language\bg3access.xml")).Hash -eq $expected) "Staged localization hash: $language"
     }
     $other = Join-Path $module 'Localization\English\OtherMod.xml'
     [IO.File]::WriteAllText($other, '<contentList />')
     Write-BG3AccessLocalizationStamp -Source $source -Directory $loose
     Check (Test-BG3AccessLocalizationStamp -Source $source -Directory $loose) 'Installed resource hashes permit a Lua push'
     $changed = Join-Path $fixture 'ChangedLocalization'
-    foreach ($language in @('English', 'Russian', 'German', 'Polish', 'French')) {
+    foreach ($language in $languages) {
         $directory = Join-Path $changed $language
         New-Item -ItemType Directory -Force -Path $directory | Out-Null
         Copy-Item -LiteralPath (Join-Path $source "$language\bg3access.xml") -Destination (Join-Path $directory 'bg3access.xml')
     }
-    Add-Content -LiteralPath (Join-Path $changed 'Russian\bg3access.xml') -Value '<!-- Changed resource -->'
-    Check (-not (Test-BG3AccessLocalizationStamp -Source $changed -Directory $loose)) 'Changed native text blocks a Lua-only update'
+    foreach ($language in $languages) {
+        $file = Join-Path $changed "$language\bg3access.xml"
+        Add-Content -LiteralPath $file -Value '<!-- Changed resource -->'
+        Check (-not (Test-BG3AccessLocalizationStamp -Source $changed -Directory $loose)) "Changed native text detected: $language"
+        Copy-Item -LiteralPath (Join-Path $source "$language\bg3access.xml") -Destination $file -Force
+    }
     Check (-not (Test-BG3AccessLocalizationStamp -Source $source -Directory (Join-Path $fixture 'Missing'))) 'Missing installation stamp requires native resource install'
     Remove-BG3AccessLocalization -ModuleRoot $module
-    foreach ($language in @('English', 'Russian', 'German', 'Polish', 'French')) {
+    foreach ($language in ($languages + 'LatinSpanish')) {
         Check (-not (Test-Path -LiteralPath (Join-Path $module "Localization\$language\BG3Access.xml"))) "Retire own graft localization: $language"
     }
     Check (Test-Path -LiteralPath $other) 'Other mods keep their native localization'

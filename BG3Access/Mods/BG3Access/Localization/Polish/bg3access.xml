@@ -1314,4 +1314,17 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Planowane miejsce: przygotowany czar szkoły iluzji sięga wroga</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planowane miejsce: przygotowany czar szkoły nekromancji sięga wroga</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planowane miejsce: przygotowany czar szkoły przemian sięga wroga</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">akcent ostry</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">łącznik</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">akcent ciężki</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">plus</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrof</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">odwrócony wykrzyknik</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">lewy nawias klamrowy</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">prawy nawias klamrowy</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">odwrócony pytajnik</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">tylda</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">średnik</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">lewy nawias kwadratowy</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">prawy nawias kwadratowy</content>
 </contentList>

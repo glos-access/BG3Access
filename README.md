@@ -44,8 +44,9 @@ Act 1 has been played the most. Please tell us what does not work.
   When aiming you hear each target's hit chance and damage. Moving tells you the cost first.
 - **Controller.** The mod follows the game's own controller interface on every screen, in the
   world and in fights, and adds button chords for the scanner and information.
-- **Languages.** The mod speaks the language chosen in the game: English, Russian, German,
-  Polish or French. Names and texts from the game stay as the game shows them.
+- **Languages.** The mod follows the game's language and supports English, Russian, German, Polish, French,
+  Spanish (Spain and Latin America) and Brazilian Portuguese.
+  Names and texts from the game stay as the game shows them.
 - **Screen readers.** Speech goes through the Prism library to NVDA, JAWS, ZDSR and other
   screen readers.
 

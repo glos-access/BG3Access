@@ -1314,4 +1314,17 @@
   <content contentuid="BG3AccessGlossaryIllusion" version="1">Выбранное место: подготовленное заклинание школы иллюзии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Выбранное место: подготовленное заклинание школы некромантии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Выбранное место: подготовленное заклинание школы преобразования достаёт врага</content>
+  <content contentuid="BG3AccessKeySignAcute" version="1">острое ударение</content>
+  <content contentuid="BG3AccessKeySignHyphen" version="1">дефис</content>
+  <content contentuid="BG3AccessKeySignGrave" version="1">гравис</content>
+  <content contentuid="BG3AccessKeySignPlus" version="1">плюс</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">апостроф</content>
+  <content contentuid="BG3AccessKeySignInvertedExclamation" version="1">перевёрнутый восклицательный знак</content>
+  <content contentuid="BG3AccessKeySignLeftBrace" version="1">открывающая фигурная скобка</content>
+  <content contentuid="BG3AccessKeySignRightBrace" version="1">закрывающая фигурная скобка</content>
+  <content contentuid="BG3AccessKeySignInvertedQuestion" version="1">перевёрнутый вопросительный знак</content>
+  <content contentuid="BG3AccessKeySignTilde" version="1">тильда</content>
+  <content contentuid="BG3AccessKeySignSemicolon" version="1">точка с запятой</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">открывающая квадратная скобка</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">закрывающая квадратная скобка</content>
 </contentList>

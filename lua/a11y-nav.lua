@@ -738,6 +738,15 @@ end
 local function isLandmark(name)
     local stems = landmarkStems()
     if stems == nil then return false end
+    if stems.words then
+        if Lang.gset("landmarkCrates")[name] then return true end
+        name = withoutExclusions(stems.fold(name))
+        -- A hyphen belongs to a compound, so Porta-voz is not a door.
+        for word in name:gmatch("[%w\128-\255%-]+") do
+            if stems.words[word] then return true end
+        end
+        return false
+    end
     name = withoutExclusions(name)
     for i = 1, #stems do
         if stemHit(name, stems[i]) then return true end

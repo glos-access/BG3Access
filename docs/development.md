@@ -79,8 +79,10 @@ The players' pages exist in English and Russian: `README.md` / `README.ru.md` an
 all four.
 
 
-BG3 loads the layer's English, Russian, German, Polish and French translations into its native localization
-repository from `BG3Access/Mods/BG3Access/Localization/<Language>/bg3access.xml`.
+BG3 loads English, Russian, German, Polish, French, Spanish and Brazilian Portuguese messages from
+`BG3Access/Mods/BG3Access/Localization/<Language>/bg3access.xml` into its native repository.
+Edit `Spanish` for both Spanish locales. Packaging, graft installation and hot reload copy it
+to `LatinSpanish` automatically. Brazilian Portuguese uses `BrazilianPortuguese`.
 Lua requests stable handles, for example `T("NoTooltip", "No tooltip")` resolves
 `BG3AccessNoTooltip` through `Ext.Loca.GetTranslatedString`. The second argument is
 an English fallback for unavailable resources. BG3 selects the language; the former
@@ -88,7 +90,7 @@ Lua translation dictionaries, `Lang.set`, and `A11y/lang.txt` override are retir
 
 | Path | What it is |
 | --- | --- |
-| `BG3Access/Mods/BG3Access/Localization/` | Native English, Russian, German, Polish and French resources; add another supported language directory here |
+| `BG3Access/Mods/BG3Access/Localization/` | Native XML resources. Register new language directories in `tools/localization-files.ps1` and test installation and removal. |
 | `lua/a11y-lang.lua` | Native lookup, numbered argument substitution, grammatical form selection, and game-caption recognition |
 | `tools/check-lang.ps1` | Handle coverage, duplicate/empty entries, count forms, and matching numbered arguments |
 
