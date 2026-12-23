@@ -1569,6 +1569,8 @@ function M.new(host,keys,audio,combat,field)
     local HELP_FIGHT={"combatHud","combatStatus","combatOrder","combatLog","aimDetails","castNow","combatThreat"}
     local FIGHT_ONLY={combatHud=true,combatOrder=true,aimDetails=true,combatThreat=true}
     local function bindingNamed(id) for _,b in ipairs(n.bindings) do if b.id==id then return b end end end
+    -- A binding's first chord, for words said elsewhere (the notices' "Ctrl+Shift+L listens in").
+    function n.chordOf(id) local b=bindingNamed(id); return b and b.chords and b.chords[1] or nil end
     local function actionName(id) local b=bindingNamed(id); return b and T("WorldBinding" .. id, b.label) or id end
     local function padName(button)
         local name=keys.padNames[button]
@@ -1713,6 +1715,16 @@ function M.new(host,keys,audio,combat,field)
             i=(i-1+(id=="subcategoryNext" and 1 or -1))%#list+1
             n.questTarget[item.id]=list[i].id
             speak(targetText(list[i])..", "..F("TargetOf", "target %s of %s", i, #list)); n.audio.review(list[i],n)
+        elseif id=="listenIn" then
+            -- Another player's conversation, joined as the ear on their portrait joins it (a11y-notices).
+            -- Portraits that could not be looked through are not "nobody is talking" (review of
+            -- the multiplayer branch, 2026-12-20).
+            local joined,why
+            if _G.Notices and _G.Notices.listenIn then joined,why=_G.Notices.listenIn() end
+            if joined==nil then speak(T("NoConversationToJoin", "No other player is talking to anyone"))
+            elseif joined==false and why=="unread" then speak(T("ListenInUnread", "The player portraits could not be read"))
+            elseif joined==false then speak(T("ListenInRefused", "The game did not let you listen in"))
+            else speak(type(joined)=="string" and F("ListeningIn", "Listening in: %s", joined) or T("ListeningInPlain", "Listening in")) end
         elseif id=="followQuest" then
             local item=selected()
             if not item or not item.questRow or not item.questId or not host.setFollowed then

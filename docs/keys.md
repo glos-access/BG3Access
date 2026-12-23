@@ -11,6 +11,7 @@ CapsLock or the numpad, so your screen reader keys stay yours.
 
 ## Contents
 
+- [Turning the whole mod off and on](#turning-the-whole-mod-off-and-on)
 - [The game's own keys that move to Ctrl](#the-games-own-keys-that-move-to-ctrl)
 - [Menus and game screens](#menus-and-game-screens)
 - [Reading tooltips](#reading-tooltips)
@@ -29,6 +30,16 @@ CapsLock or the numpad, so your screen reader keys stay yours.
 - [Game keys you will still use](#game-keys-you-will-still-use)
 - [Mod settings](#mod-settings)
 - [Controller](#controller)
+
+## Turning the whole mod off and on
+
+- Ctrl+Shift+F11: turn the whole mod off, or on again. Off, every key and controller button is the
+  game's own, nothing is spoken and no sound plays; only this key stays. The game's actions the
+  installer moved to Ctrl answer their plain key again while the mod is off, without a restart. This is for a sighted
+  player in a multiplayer game, where every player has to have the mod: press it once, and the
+  mod stays off on that computer at every start, until it is pressed again. The mod starts on by
+  default, also when speech falls back to the voices of Windows. While it is off, one short line
+  at each start says how to turn it on.
 
 ## The game's own keys that move to Ctrl
 
@@ -281,8 +292,10 @@ the next one; add Shift for the previous one.
   was while you walk; C brings it back to your character.)
 - Ctrl+Shift+F: follow the selected quest, or stop following it. A followed quest comes first
   in Quest targets.
+- Ctrl+Shift+L: in a multiplayer game, listen in on another player's conversation. When one
+  begins the mod says who is talking and this key.
 - Ctrl+Shift+B: put a mark where the cursor is. With a mark selected in the scanner, remove it.
-  Marks stay for each area across saves and restarts.
+  Marks are kept for each area in the save: an earlier save has the marks it had then.
 
 How much the quest helper tells you is a setting (Quest helper), from only what a sighted
 player sees on the map to a full guide. It never names what is to come.

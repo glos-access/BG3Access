@@ -130,6 +130,18 @@ language.layout = "qwerty"
 local word = language.keyWord("BACKSLASH", "KeyBackslash", "Backslash")
 check(word ~= "BACKSLASH" and word ~= "#" and word ~= "*", "QWERTY says the key left of Enter by the language's word: " .. tostring(word))
 language.layout = "auto"
+-- A resource text takes its values as [1], [2]: language.f fills only those, so a printf "%s"
+-- left in a language file is said aloud as "percent s" (review of the multiplayer branch,
+-- 2026-12-20: the lobby's slots, kick and the character assignment's arrows, in all five
+-- languages). A bare "%" before a word ("[1] % de chances") is no placeholder; a space flag
+-- is left out of the pattern for that reason.
+for _, name in ipairs({ "English", "French", "German", "Polish", "Russian" }) do
+    for handle, text in pairs(Fixture.read(root, name)) do
+        local spec = text:match("%%[-+#0]*%d*%.?%d*[cdiouxXeEfgGqs]")
+        check(not spec, name .. " " .. handle .. " has a printf placeholder " .. tostring(spec) .. "; write [1], [2]: " .. text)
+    end
+end
+check(language.f("PlayerSlot", "Player %s: %s", 2, "Alex") == "Joueur 2 : Alex", "a lobby slot is said with its values filled in")
 -- All executable source files are parsed using the same Lua dialect as SE.
 local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))
 local parsed = 0

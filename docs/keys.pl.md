@@ -11,6 +11,7 @@ używa Insert, CapsLock ani klawiatury numerycznej, więc klawisze czytnika ekra
 
 ## Spis treści
 
+- [Wyłączanie i włączanie całego moda](#wyłączanie-i-włączanie-całego-moda)
 - [Klawisze gry przeniesione na Ctrl](#klawisze-gry-przeniesione-na-ctrl)
 - [Menu i ekrany gry](#menu-i-ekrany-gry)
 - [Czytanie podpowiedzi](#czytanie-podpowiedzi)
@@ -29,6 +30,17 @@ używa Insert, CapsLock ani klawiatury numerycznej, więc klawisze czytnika ekra
 - [Klawisze gry, których nadal używasz](#klawisze-gry-których-nadal-używasz)
 - [Ustawienia moda](#ustawienia-moda)
 - [Kontroler](#kontroler)
+
+## Wyłączanie i włączanie całego moda
+
+- Ctrl+Shift+F11: wyłącza cały mod albo włącza go z powrotem. Wyłączony mod oddaje grze wszystkie
+  klawisze i przyciski kontrolera, nic nie mówi i nie odtwarza dźwięków; działa tylko ten
+  klawisz. Akcje gry przeniesione przez instalator na Ctrl znów działają pod zwykłym klawiszem,
+  dopóki mod jest wyłączony, bez ponownego uruchamiania gry. Jest dla widzącego gracza w grze wieloosobowej, w której mod musi mieć każdy: jedno
+  naciśnięcie i mod pozostaje wyłączony na tym komputerze przy każdym uruchomieniu, dopóki
+  klawisz nie zostanie naciśnięty ponownie. Domyślnie mod jest włączony, także gdy mowa korzysta
+  z głosów Windows. Gdy jest wyłączony, przy każdym uruchomieniu jedno krótkie zdanie mówi, jak
+  go włączyć.
 
 ## Klawisze gry przeniesione na Ctrl
 
@@ -296,8 +308,11 @@ ponownie, żeby przejść do następnej pozycji; z Shiftem do poprzedniej.
   przywraca go do Twojej postaci.)
 - Ctrl+Shift+F: śledzenie wybranego zadania albo jego wyłączenie. Śledzone zadanie jest
   pierwsze w Celach zadań.
+- Ctrl+Shift+L: w grze wieloosobowej przysłuchiwanie się rozmowie innego gracza. Gdy rozmowa
+  się zaczyna, mod mówi, kto rozmawia, i podaje ten klawisz.
 - Ctrl+Shift+B: postawienie znacznika w miejscu kursora. Gdy w skanerze wybrany jest znacznik,
-  usuwa go. Znaczniki zostają dla każdego obszaru między zapisami i ponownymi uruchomieniami.
+  usuwa go. Znaczniki są przechowywane dla każdego obszaru w zapisie: wcześniejszy zapis ma te
+  znaczniki, które miał wtedy.
 
 To, ile mówi pomocnik zadań, jest ustawieniem (Pomocnik zadań): od tego, co widzący gracz widzi
 na mapie, po pełnego przewodnika. Nigdy nie zdradza tego, co dopiero nadejdzie.

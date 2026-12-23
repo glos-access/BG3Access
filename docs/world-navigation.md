@@ -113,7 +113,16 @@ subcategories hold them as well.
 The scanner maps the controlled character's `SightEntityViewshed` sight GUIDs
 through the game's `ServerSightAggregatedData` to visible entity handles. Network
 peer identities and their local player slots are checked against character
-ownership. A missing or stale
+ownership. In a multiplayer game every player's layer asks the one server on the
+host's computer, so the party's part of the answer (what the party sees on a level,
+door, lock and lever states, story flags, who sneaks) is worked out once and given to
+every player who asks within 0.3 s; who is an enemy is asked for each asker. What is
+shared is plain data (the uuids each member sees, and the facts gathered), never the
+game's objects, which expire with the call that read them. Every question is answered:
+a refusal goes back with the question's sequence and its reason, and the client takes
+it as answered with nothing new. A client asks again only once its last question is
+answered or has been given up (0.8 s, before a sight answer runs out at 1.2 s), and an
+answer of 20 ms or more is counted in the server's log. A missing or stale
 snapshot is reported as unavailable. It does not fall back to the level's full
 entity list. Entity and place names come from the existing game localization
 readers. Mod-owned words and settings labels have English and Russian vocabulary.
@@ -135,8 +144,9 @@ the path length said where the cursor comes to rest, where it can still change t
 
 Terrain exploration remembers checked ground for the current character and scene
 in the current Lua session. The live player does not carry an AI ground viewshed;
-those components belong to gameplay lights and are not used as player visibility.
-When that observer viewshed is absent, new ground requires a fresh entity sight
+those components belong to gameplay lights and are not used as player visibility,
+and the snapshot no longer carries ground tiles from it. Where the game's fog grid
+cannot be read, new ground requires a fresh entity sight
 snapshot, the character's game-owned sight range, and an unobstructed game physics
 ray at one metre above each ground point. Sight-through scenery is filtered using
 the game's physics flags. Floor and ceiling hits remain blockers between levels.
@@ -972,8 +982,8 @@ happens on the way. Under Unexplored, the "places" subcategory (`h.unexploredPla
 `a11y-world-host.lua`) lists the named places of the level (`a11y-placedata.lua`: the story's
 subregions with their outlines, 50 in WLD_Main_A, 30 in SCL_Main_A, 110 in the city) that the
 party has neither stood in nor seen at least half of on the game's map (64 fog probes per
-outline at most). Stood-in places and the islands stood on are kept with the playthrough's seen
-list (`A11y/seen-<avatar>.json`, `places` and `regions`). Explored on the map counts only on an
+outline at most). Stood-in places and the islands stood on are kept in the save with the seen
+list (the save's store, `places` and `regions`; see "Kept in the save" below). Explored on the map counts only on an
 island the party has stood on, since the map is one layer and fog cleared over the ground must
 not pass for a cave under it. A place inside another unexplored place is left to the larger
 one. Rows have no name unless `placeNames` is on (off by default: a name can tell what waits
@@ -1073,8 +1083,8 @@ The player's rule (2026-11-29): hints say only where to go and what to do now, a
 player would see it; never a name not met yet, what a chest holds, or a fight to come. The
 quest helper below was built before the rule and is now held to it at every level:
 
-- `h.noteSeen` keeps every entity id the sight snapshot ever held, all levels together, in
-  `A11y/seen-<avatar UUID>.json`, one file per playthrough (saved at most every 5 s). `h.seen(id)` is that set or sight now. It
+- `h.noteSeen` keeps every entity id the sight snapshot ever held, all levels together, in the
+  save's store (`seen`; see "Kept in the save" below). `h.seen(id)` is that set or sight now. It
   starts empty on 2026-11-30, so people met before (the Nautiloid) are named once seen again.
 - A script target or a journal objective's object is named only when seen. Otherwise it is
   said by what the step wants: "someone, talk", "item, take", "target, go there".
@@ -1282,7 +1292,7 @@ on, the objective and the targets change with it. Quest rows are left out of Eve
   through an objective handle (`QuestData.oh`), and falls back to the title.
 - The game has no tracked quest: the HUD holds only the journal's selection and the "Show on
   map" command. Ctrl+Shift+F (free in the game and NVDA) follows or unfollows the selected
-  quest, saved by quest id in `A11y/quest-follow.json`. The order is followed first, then main
+  quest, kept by quest id in the save's store (`follow`). The order is followed first, then main
   quests, then the journal section's priority, then distance.
 - At help and guide levels, a quest's targets add the objects its story scripts name, from
   `lua/a11y-questtriggers.lua` (tools/build-trigger-index.ps1): 69 objects that move 88
@@ -1382,11 +1392,55 @@ object there or the room: "Mark placed: Mark 2, Room 4, corridor". Marks are the
 scanner category, after Quest targets, at any distance; I or Backspace walk to one, and
 Ctrl+Shift+B with a mark selected removes it.
 
-Both lists are kept per level in `Script Extender/A11y/seen-<level>.json` and
-`marks-<level>.json`, so they survive save loads and restarts. They are shown only where the
+Both lists are kept per level in the save's store (`objects` and `marks`), so they go back with
+an earlier save and another game does not inherit them. They are shown only where the
 game's own map is explored in the current save (the shroud grid, checked live on the
-Nautiloid: visited places explored, the Dead Thrall's corridor and the helm not), so another
-playthrough of the same level does not inherit them. Tests cover both; in play the binding
+Nautiloid: visited places explored, the Dead Thrall's corridor and the helm not).
+
+### Kept in the save
+
+Everything the layer remembers of a game is kept inside the save since 2026-12-19
+(`lua/a11y-knowledge.lua`): the objects seen and the marks per level, every entity ever in sight,
+the levels, places and islands stood in, the way back per level, followed quests, the quest store
+and the explored minimap anchors. Until then each was a file on the player's computer, named by
+level or by the party's avatar; a file does not go back when an earlier save is loaded, so an
+earlier save heard quest targets of later play and was offered a way out found only later, and
+in a multiplayer game every player's disk held a different memory of one game.
+
+The extender writes mod variables into a save on the server only, so the server half holds the
+store (one mod variable, `A11yKnowledge`) and is its only writer. A client asks for the whole
+store after every load (it comes in pieces of at most 400 kB, far below the message limit), keeps
+its own copy, and sends what it learns in batches at most once a second, each message below 400
+kB; the server files each batch, writes the variable as its game state turns to `Save` (the save
+file is the only thing that reads it), and passes the batch on to the other players. In a multiplayer game only
+the host has the save, and the party's memory is the host's save's, as the game's own map is.
+What a player learns before the store arrives after a load is kept and laid over it.
+
+Every entry is one thing: a quest, a mark, an object, never a whole list. The first version let
+the quest store and a level's marks be sent whole, and a list sent before the store had come was
+the player's empty copy, which replaced the save's; in a multiplayer game every player heard each
+quest step and sent their own quest table over the others' (review of the multiplayer branch,
+2026-12-20). A mark is filed under an id of its own, not a counter. The server files a batch only
+from a player that said hello to it since its Lua began: a batch from the last second before a
+load arrived after it and was filed into the newly loaded save; refused, it goes back to the
+sender, which sends it again after a new hello if it is still the same session.
+
+The server reads the variable only after `SessionLoaded`. Before the session loads the extender
+does not know the module (`ModVariableManager::OnSessionLoading` builds the index of loaded
+modules, and `GetModVariables` fails before it), and the save's values arrive only as the save
+file is read (`ModVariableManager::SavegameVisit` empties every mod's variables and fills them
+from the file). A question asked before that waits: a store read then was empty and was written
+back over the save's (2026-12-19). We first wrote that the extender empties mod variables as a
+session starts loading; it rebuilds the module index there, and the emptying is the save's read.
+
+The old files in `Script Extender/A11y/` are read once more, by each save made before the update as
+it is loaded, and copied into it where the save holds nothing of its own. A save takes its own
+avatar's files and the ones every save showed before (the marks, the remembered objects, the
+followed quests), never another playthrough's. The store itself says that it took them
+(`imported`, by avatar), so a player who quits without saving is offered them again. An earlier
+save takes in what was learnt later, as it did while the files were read directly. The files
+themselves are left in place. Only the host's computer copies: a guest's files were kept in the
+guest's own games, not in the host's save. Tests cover both; in play the binding
 and settings are confirmed, the lists themselves are not yet heard.
 ## Wall tones that sound only when the way changes (2026-12-02)
 

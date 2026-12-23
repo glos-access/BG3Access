@@ -375,6 +375,43 @@
   <content contentuid="BG3AccessNotSelected" version="1">не выбрано</content>
   <content contentuid="BG3AccessNotStoppingPressAgain" version="1">Не останавливается, нажмите ещё раз</content>
   <content contentuid="BG3AccessStopUnsupported" version="1">Не останавливается. Сборка без очистки очереди — стоп невозможен</content>
+  <content contentuid="BG3AccessStopRefusedNotYours" version="1">Не останавливается: этим персонажем управляете не вы</content>
+  <content contentuid="BG3AccessKnowledgeImported" version="1">Память до обновления перенесена в это сохранение</content>
+  <content contentuid="BG3AccessSlotClosed" version="1">закрыто</content>
+  <content contentuid="BG3AccessSlotOpen" version="1">свободно</content>
+  <content contentuid="BG3AccessHost" version="1">хост</content>
+  <content contentuid="BG3AccessLobbyReady" version="1">готов</content>
+  <content contentuid="BG3AccessLobbyNotReady" version="1">не готов</content>
+  <content contentuid="BG3AccessPlayerSlot" version="1">Игрок [1]: [2]</content>
+  <content contentuid="BG3AccessInvite" version="1">Пригласить</content>
+  <content contentuid="BG3AccessLobbyKick" version="1">Исключить: [1]</content>
+  <content contentuid="BG3AccessLobby" version="1">Лобби</content>
+  <content contentuid="BG3AccessLobbyPlayers" version="1">Игроки</content>
+  <content contentuid="BG3AccessLobbySettings" version="1">Настройки сессии</content>
+  <content contentuid="BG3AccessDirectCode" version="1">Код прямого подключения</content>
+  <content contentuid="BG3AccessCharacterAssign" version="1">Распределение персонажей</content>
+  <content contentuid="BG3AccessCharacterNumber" version="1">Персонаж [1]</content>
+  <content contentuid="BG3AccessAssignMoveLeft" version="1">Передать: [1] предыдущему игроку</content>
+  <content contentuid="BG3AccessAssignMoveRight" version="1">Передать: [1] следующему игроку</content>
+  <content contentuid="BG3AccessMultiplayerGames" version="1">Сетевые игры</content>
+  <content contentuid="BG3AccessDirectConnectAddress" version="1">Адрес или код прямого подключения</content>
+  <content contentuid="BG3AccessRefresh" version="1">Обновить</content>
+  <content contentuid="BG3AccessSessionSettings" version="1">Настройки сессии</content>
+  <content contentuid="BG3AccessCrossplayFriends" version="1">Друзья кроссплея</content>
+  <content contentuid="BG3AccessCrossplayProfile" version="1">Профиль игрока</content>
+  <content contentuid="BG3AccessLarianAccount" version="1">Учётная запись Larian</content>
+  <content contentuid="BG3AccessReportPlayer" version="1">Пожаловаться на игрока</content>
+  <content contentuid="BG3AccessReportSummary" version="1">Что произошло</content>
+  <content contentuid="BG3AccessAccessibilityOff" version="1">Доступность выключена. Control Shift F11 включает её снова.</content>
+  <content contentuid="BG3AccessAccessibilityCannotStart" version="1">Доступность не удалось запустить: часть мода не загрузилась.</content>
+  <content contentuid="BG3AccessWorldBindinglistenIn" version="1">Слушать разговор другого игрока</content>
+  <content contentuid="BG3AccessListenInAvailable" version="1">[1] с кем-то разговаривает. [2] — слушать.</content>
+  <content contentuid="BG3AccessAnotherPlayer" version="1">Другой игрок</content>
+  <content contentuid="BG3AccessNoConversationToJoin" version="1">Другие игроки ни с кем не разговаривают</content>
+  <content contentuid="BG3AccessListenInRefused" version="1">Игра не разрешила слушать</content>
+  <content contentuid="BG3AccessListeningIn" version="1">Слушаете: [1]</content>
+  <content contentuid="BG3AccessListeningInPlain" version="1">Слушаете</content>
+  <content contentuid="BG3AccessListenInUnread" version="1">Не удалось прочитать портреты игроков</content>
   <content contentuid="BG3AccessNotTrained" version="1">без владения</content>
   <content contentuid="BG3AccessNotWalkable" version="1">Непроходимо</content>
   <content contentuid="BG3AccessNotWalkingSelected" version="1">Не идём. Выбрано: </content>

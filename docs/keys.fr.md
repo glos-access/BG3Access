@@ -18,6 +18,7 @@ imprimées sur votre clavier (réglage Disposition du clavier).
 
 ## Sommaire
 
+- [Désactiver et réactiver tout le mod](#désactiver-et-réactiver-tout-le-mod)
 - [Les touches du jeu qui passent sur Ctrl](#les-touches-du-jeu-qui-passent-sur-ctrl)
 - [Menus et écrans du jeu](#menus-et-écrans-du-jeu)
 - [Lire les infobulles](#lire-les-infobulles)
@@ -36,6 +37,16 @@ imprimées sur votre clavier (réglage Disposition du clavier).
 - [Les touches du jeu qui servent toujours](#les-touches-du-jeu-qui-servent-toujours)
 - [Réglages du mod](#réglages-du-mod)
 - [Manette](#manette)
+
+## Désactiver et réactiver tout le mod
+
+- Ctrl+Maj+F11 : désactive tout le mod, ou le réactive. Désactivé, le mod rend au jeu toutes les touches et tous les boutons de la manette,
+  ne dit rien et ne joue aucun son ; seule cette touche reste. Les actions du jeu que l'installateur
+  a déplacées sur Ctrl répondent de nouveau à leur touche simple tant que le mod est désactivé, sans redémarrage. Elle sert au joueur voyant d'une
+  partie multijoueur, où chaque joueur doit avoir le mod : un appui, et le mod reste désactivé sur
+  cet ordinateur à chaque démarrage, jusqu'au prochain appui. Par défaut le mod est activé, même
+  quand la parole passe par les voix de Windows. Tant qu'il est désactivé, une courte phrase à
+  chaque démarrage dit comment le réactiver.
 
 ## Les touches du jeu qui passent sur Ctrl
 
@@ -320,9 +331,11 @@ Appuyez de nouveau pour le suivant ; ajoutez Maj pour le précédent.
   personnage.)
 - Ctrl+Maj+F : suivre la quête sélectionnée, ou arrêter de la suivre. Une quête suivie passe
   en premier dans Cibles de quête.
+- Ctrl+Maj+L : dans une partie multijoueur, écouter la conversation d'un autre joueur. Quand
+  une conversation commence, le mod dit qui parle et donne cette touche.
 - Ctrl+Maj+B : poser un repère à l'emplacement du curseur. Avec un repère sélectionné dans le
-  scanner, le supprimer. Les repères sont gardés pour chaque zone, d'une sauvegarde à l'autre et
-  après un redémarrage.
+  scanner, le supprimer. Les repères sont gardés pour chaque zone dans la sauvegarde : une
+  sauvegarde plus ancienne a les repères qu'elle avait alors.
 
 La quantité d'informations que donne l'aide aux quêtes est un réglage (Aide aux quêtes) : de
 seulement ce qu'un joueur voyant voit sur la carte, jusqu'à un guide complet. Elle ne nomme

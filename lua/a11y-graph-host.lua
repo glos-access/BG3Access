@@ -112,6 +112,12 @@ local function read(object, name)
     -- These reflected types are unsupported by Graph.Read. Labels are rendered
     -- in the visual tree; MessageBox toggles have a readable model binding.
     if name == "Content" and (kind == "ls.LSButton" or kind == "ls.LSToggleButton") then return nil end
+    -- A password box's Text is the password itself, in plain letters (SignUp.xaml binds it to
+    -- the model's Password). It is never read: what the layer reads can be spoken, and what is
+    -- spoken is logged ([speech], the tooltip trace, the playtest journal). Review of the
+    -- multiplayer branch, 2026-12-20: Space on the sign-up's password field said the password
+    -- as the card's title, and the log kept it.
+    if (name == "Text" or name == "Password") and kind:find("PasswordBox", 1, true) then return nil end
     local cached = inspectionCache and inspectionCache.properties[object]
     if cached and cached[name] then return cached[name][1] end
     local found, value = api().Read(object, name)
@@ -439,6 +445,8 @@ local function readingOrder(panel, list)
 end
 local function children(object)
     if inspectionCache and inspectionCache.children[object] then return inspectionCache.children[object] end
+    -- Nor is what a password box draws inside it: no reader descends into one (see read).
+    if class(object):find("PasswordBox", 1, true) then return {} end
     local out, seen = {}, {}
     -- A screen being closed can hand over an object that is no longer a visual (live
     -- 2026-11-30, closing the journal: "Trying to get visual child count of type
@@ -774,7 +782,8 @@ panelFor = function(name, widget)
             resourceLines = function(previews) return combatAdapterFor().resourceLines(previews) end,
             contextText = contextText,
             translate = function(key, fallback) return H.translate(key, fallback) end,
-            format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
+            format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
+            keepOutOfLog = function(value) if _G.A11y and _G.A11y.keepOutOfLog then _G.A11y.keepOutOfLog(value) end end })
     end
     local panel = panelsAdapter.find(name, widget)
     -- A twin another adapter follows (Trade_c, RewardPanel_c, the camp) shares the keyboard
@@ -1404,8 +1413,20 @@ local function inspectUncached(widget)
             if not settings and not snapshot.initialKey and button.enabled then snapshot.initialKey = button.key end
         end
     end
+    -- The account panel's two lines ("Log in", and the line about creating an account) say what
+    -- its one button does: read with the button, not as stops of their own that sound like
+    -- choices (heard 2026-12-19: three entries, and only one of them could be pressed).
+    local accountButton
+    for _, button in ipairs(buttons) do if button.stop == "account" then accountButton = accountButton or button end end
+    if accountButton then
+        local lines = {}
+        for _, entry in ipairs(menuText) do if entry.stop == "account" then lines[#lines + 1] = entry.label end end
+        if #lines > 0 then accountButton.label = accountButton.label .. ". " .. table.concat(lines, ". ") end
+    end
     for _, button in ipairs(buttons) do if button.stop == "account" then add(button) end end
-    for _, entry in ipairs(menuText) do if entry.stop == "account" then add(entry) end end
+    if not accountButton then
+        for _, entry in ipairs(menuText) do if entry.stop == "account" then add(entry) end end
+    end
     for _, entry in ipairs(menuText) do if entry.stop == "multiplayer" then add(entry) end end
     for _, button in ipairs(buttons) do if button.stop == "multiplayer" then add(button) end end
     for _, entry in ipairs(menuText) do if entry.stop == "information" then add(entry) end end

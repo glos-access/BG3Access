@@ -25,13 +25,20 @@
 -- the same text shown again later is spoken again. A line the dialogue window shows is left to
 -- the dialogue reader. Widgets are found by ContextName, as the graph host finds them, so the
 -- controller twins are read as well; their regions carry the same names.
+--   PlayerPortraits (PlayerPortraits.xaml; CharacterPortrait in DataTemplates_k.xaml), in a
+--     multiplayer game: the ear on another player's character while it talks to someone
+--     (ListenInGrid, shown when its CharacterMode is InDialogue, its OwnerUserID is not
+--     CurrentPlayer.UserId and the game has players on other computers), with ListenToDialog,
+--     the command that listens in, given the character. Said once as it appears, with the key
+--     that listens in (M.listenIn, the world's listenIn binding).
 local M = {}
 M.INTERVAL = 250
 M.WIDGET = "Notifications"
 M.REGIONS = { Notifications = true, SideTutorials = true }
 M.OVERHEADS = "Overheads"
 M.SUBTITLE = "InnerDialogSubtitle"
-M.WATCHED = { Notifications = true, Overheads = true, Dialogue = true }
+M.WATCHED = { Notifications = true, Overheads = true, Dialogue = true, PlayerPortraits = true }
+M.LISTEN = "ListenToDialog"
 -- Banners of what the combat module already says from the game's own turn state, with more in
 -- it (a11y-combat: whose turn, actions and movement; the fight beginning). Read here as well,
 -- each turn was heard twice, "Your turn. Lae'zel" beside "Your turn, Lae'zel, action..."
@@ -85,6 +92,8 @@ function M.new(host)
     -- Success" said the outcome twice.
     -- Parts joined as sentences, a part's own "!" kept without a full stop after it.
     local sentences = host.sentences or function(parts) return table.concat(parts, ". ") end
+    local translate = host.translate or function(_, fallback) return fallback end
+    local format = host.format or function(_, fallback, ...) return string.format(fallback, ...) end
     -- Whose overhead a roll is on: the roll shows over the character who rolls, and a sighted
     -- player sees whom; heard without it, five "Initiative: 6. Success" at a fight's start and
     -- "Armor of Agathys. Saving throw succeeded!" with no name (2026-12-09). Each character's
@@ -181,6 +190,41 @@ function M.new(host)
             end
             texts = kept
         end
+        -- Another player's conversation, as its portrait shows it: "Gale is talking to someone.
+        -- Ctrl+Shift+L listens in."
+        --
+        -- Only while players on other computers are in the game: the ear shows only then (its
+        -- trigger in DataTemplates_k.xaml compares the widget's Data.LocalPlayers.Count with
+        -- Data.Players.Count), and unreadable counts walk anyway. With a pcall of its own, so a
+        -- tree past the walk's limit costs only this line, not the whole pass with its toasts,
+        -- barks and tutorial texts (blindadventurer, review of #11, 2026-12-21); logged once
+        -- while it lasts.
+        local portraits = widgets.PlayerPortraits
+        local data = portraits and path(ui, ui.read(portraits, "DataContext"), "Data")
+        -- Counted by their length: a Noesis collection has no Count the graph's read can ask for
+        -- ("number expected, got string", which ended the whole pass, 625 times in a session of
+        -- 2026-12-21); its length is its size (one ls.LocalPlayer, logged the same day).
+        local function size(collection)
+            local ok, n = pcall(function() return #collection end)
+            return ok and tonumber(n) or nil
+        end
+        local players = data and size(path(ui, data, "Players"))
+        local localPlayers = data and size(path(ui, data, "LocalPlayers"))
+        local others = players == nil or localPlayers == nil or players ~= localPlayers
+        local walked, failed = true, nil
+        if portraits and others then
+            walked, failed = pcall(ui.walk, portraits, function(object)
+                if ui.read(object, "Name") ~= M.LISTEN then return end
+                local character = ui.read(object, "DataContext")
+                local name = character and (ui.text(ui.read(character, "Name")) or (host.nameOf and host.nameOf(ui.read(character, "EntityUUID"))))
+                local key = host.listenKey and host.listenKey() or "Ctrl+Shift+L"
+                texts[#texts + 1] = format("ListenInAvailable", "%s is talking to someone. %s listens in.",
+                    name or translate("AnotherPlayer", "Another player"), key)
+                return true
+            end, 8000, 64)
+        end
+        if not walked and not N.portraitsUnread then host.log("[notices] the portraits cannot be looked through for another player's talk: " .. tostring(failed)) end
+        N.portraitsUnread = not walked
         local widget = widgets[M.WIDGET]
         if widget then
             ui.walk(widget, function(object)
@@ -221,12 +265,63 @@ function M.new(host)
     return N
 end
 
+-- Listen in on another player's conversation, as a click on the ear of their portrait does: the
+-- button's own command, given the character (ListenToDialog, CommandParameter the character).
+-- The first conversation shown is joined; nil when none is shown, else the character's name.
+-- Review of the multiplayer branch (2026-12-20): the command ran straight from Lua, past the
+-- button's IsEnabled (the game turns the ear off while the player's own panels are open) and
+-- past CanExecute; every other command the layer runs goes through the fork's
+-- Ext.Graph.RunCommand, which checks both and passes the button's own boxed parameter, so this
+-- one does too. And the search walked the whole interface under a limit of 20000 inside a
+-- pcall, so a tree past that limit was heard as "no other player is talking": it looks inside
+-- PlayerPortraits now, found as the notices pass finds it, and a walk that cannot finish is its
+-- own answer. Returns false and why when there is no listening in: "refused" (the game said no)
+-- or "unread" (the portraits could not be looked through; logged).
+function M.listenIn()
+    if not Ext.Graph or not _G.GraphHost then return nil end
+    local H = _G.GraphHost
+    local ui = H.ui()
+    local function trace(message) if H.trace then H.trace("[notices] listen in: " .. message) end end
+    local root = Ext.Graph.GetRoot()
+    if not root then trace("no interface root"); return false, "unread" end
+    local portraits, found = {}, nil
+    local looked, err = pcall(ui.walk, root, function(object)
+        if ui.class(object):match("UIWidget$") then
+            local name = ui.text(ui.read(object, "ContextName")) or ui.text(ui.read(object, "Name"))
+            if name == "PlayerPortraits" then portraits[#portraits + 1] = object end
+            return true
+        end
+    end, 256, 16)
+    for _, widget in ipairs(portraits) do
+        if found or not looked then break end
+        looked, err = pcall(ui.walk, widget, function(object)
+            if found then return true end
+            if ui.read(object, "Name") == M.LISTEN then found = object; return true end
+        end, 8000, 64)
+    end
+    if not found and not looked then trace(tostring(err)); return false, "unread" end
+    if not found then return nil end
+    local character = ui.read(found, "DataContext")
+    if ui.read(found, "IsEnabled") == false then trace("the ear is disabled"); return false, "refused" end
+    if not Ext.Graph.RunCommand then trace("no RunCommand in this extender build"); return false, "unread" end
+    local ok, done = pcall(Ext.Graph.RunCommand, found)
+    if not ok or done ~= true then trace(ok and "command refused" or tostring(done)); return false, "refused" end
+    return ui.text(ui.read(character, "Name")) or true
+end
+
 local instance, subscription
 function M.start()
     if subscription or not Ext.Graph or not _G.GraphHost then return false end
     local H = _G.GraphHost
     instance = M.new({
         ui = H.ui, speak = H.speak, log = H.log, time = H.time, sentences = H.sentences,
+        translate = H.translate, format = H.format,
+        -- The world's listenIn binding as printed on the keyboard (rebindable).
+        listenKey = function()
+            local world = _G.WorldUI and _G.WorldUI.nav
+            local chord = world and world.chordOf and world.chordOf("listenIn")
+            return chord and _G.WorldKeys and _G.WorldKeys.label(chord) or nil
+        end,
         -- A character's name from an entity or its UUID.
         nameOf = function(value)
             local ok, name = pcall(function()

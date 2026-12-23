@@ -83,6 +83,9 @@ M.defaults={
     bind("mark","Place or remove mark",{"B"},3),
     -- Follow or stop following the quest selected in Quest targets (the game has no tracking).
     bind("followQuest","Follow or unfollow quest",{"F"},3),
+    -- Multiplayer: listen in on another player's conversation (the ear on their portrait).
+    -- Ctrl+L is the game's reactions once the installer moves L there; Shift added.
+    bind("listenIn","Listen in on another player's conversation",{"L"},3),
     bind("overlay","Cycle navigation overlay",{"O"},3),
     bind("wallMode","Cycle wall tones",{"F1"},3),
     bind("sonarMode","Cycle sonar",{"F2"},3),

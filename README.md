@@ -20,8 +20,9 @@ Act 1 has been played the most. Please tell us what does not work.
 - **Menus and screens.** The main menu, the settings (key bindings included), the Escape menu,
   save and load, the journal, the map with fast travel, the inventory and equipment, the
   character sheet, the spellbook, loot, pickpocketing, trade, camp and rest, rewards, level-up and respec,
-  tutorials and notifications, and the game's first-start pages (licence, gamma) are read and
-  can be used with arrows, Tab and Enter.
+  tutorials and notifications, the game's first-start pages (licence, gamma) and the
+  multiplayer pages (the game list, the lobby, assigning characters to players, the session
+  settings, crossplay friends, the Larian account sign-up, reporting a player) are read and can be used with arrows, Tab and Enter.
 - **Character creation**: from the difficulty to the final confirmation, the guardian
   included. The mod says what is still unchosen.
 - **Tooltips.** Space opens the tooltip of almost anything as a page you read line by line,
@@ -110,8 +111,36 @@ the folder below). The accepted mod terms stay accepted, since other mods need t
   navigation settings, the world keys and an audio glossary of the mod's sounds; Ctrl+Shift+A
   gives the world keys back to the game and takes them again.
 - In a fight: Tab opens the action bar, R says your status, Space ends the turn.
+- Ctrl+Shift+F11 turns the whole mod off and on again, and the choice is kept on that computer:
+  for a sighted player in a multiplayer game, where every player needs the mod.
 
 The full list, with the controller: [All keys](docs/keys.md).
+
+## Multiplayer
+
+Every player needs BG3Access and the Script Extender build it comes with, the same version on
+every computer. The game insists on the same mods for everyone, and its own mod check cannot
+download BG3Access, so each player installs it with the installer before joining.
+
+- A sighted player turns the mod off with Ctrl+Shift+F11. It stays off on that computer at
+  every start until the key is pressed again. While it is off, the game's actions the installer
+  moved to Ctrl answer their plain key again.
+- The multiplayer pages are read: the game list, the lobby (players, ready, invite, kick and
+  the session settings), assigning characters to players, the session settings, crossplay
+  friends, the Larian account sign-up and reporting a player.
+- Your keys act on your own characters only. In a fight, other players' characters are said by
+  name, and a turn that holds only theirs is said as theirs, not as yours.
+- When another player starts a conversation the mod says who is talking; Ctrl+Shift+L listens
+  in. Answers are read only when they are yours to choose.
+- What the mod remembers (objects seen, ways back, marks, quests) is kept in the save, so it
+  goes back with an earlier save; in a multiplayer game it is the host's save, shared by all.
+- Not supported: two players on one computer (split screen).
+
+**Not yet tried with two computers.** All of this was built and tested offline and in single
+player. Expect problems, and please report them with a log bundle: a guest's walking, scanner,
+quest helper and door states; who is said in a shared turn; listening in; kick, ready and
+the assignment arrows; what the game says when the versions differ; and a large save's memory
+reaching a guest.
 
 ## Known problems
 

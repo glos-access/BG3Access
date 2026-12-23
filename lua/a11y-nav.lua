@@ -119,6 +119,12 @@ M.indexAt = 0
 --- request to build it goes out once rather than on each nameless barrel.
 M.indexMiss = 0
 M.indexAsked = false
+-- When the server last said it would build no index for this player (it could not tell the
+-- level, or the walk failed), and how long until it is asked again: once asked, the client
+-- never asked again, and a refusal left no index all level (review of the multiplayer branch,
+-- 2026-12-20). Not sooner, so a server that keeps refusing is not asked in a loop.
+M.indexRefusedAt = nil
+M.INDEX_RETRY_MS = 10000
 
 --- Which level the character is standing in, as the engine names it.
 function M.myLevel()
@@ -148,7 +154,7 @@ function M.levelWatch()
     M.levelSeen = lv
     if was == nil then return false end
     _P("[nav] level " .. tostring(was) .. " -> " .. lv .. ", dropping the index")
-    M.index, M.indexAsked, M.indexMiss = nil, false, 0
+    M.index, M.indexAsked, M.indexMiss, M.indexRefusedAt = nil, false, 0, nil
     M.anchors, M.anchorsAt = nil, 0
     soft(function() M.requestIndex(true) end)
     return true
@@ -158,6 +164,10 @@ local function levelIndex()
     if M.index ~= nil then return M.index end
     M.indexMiss = M.indexMiss + 1
     if M.indexMiss % 500 ~= 1 then return nil end
+    if M.indexAsked and M.indexRefusedAt ~= nil
+        and (soft(Ext.Utils.MonotonicTime) or 0) - M.indexRefusedAt >= M.INDEX_RETRY_MS then
+        M.indexAsked, M.indexRefusedAt = false, nil
+    end
     local src = soft(Ext.IO.LoadFile, "A11y/level_index.txt")
     if type(src) ~= "string" or src == "" then
         if not M.indexAsked then
@@ -214,12 +224,21 @@ local function levelIndex()
 end
 M.levelIndex = levelIndex
 
+--- Send the server half a request, naming the character this player steers. The server acts
+--- only for a character the sender owns: in a multiplayer game every player's layer talks to
+--- the one server on the host's computer, and it used to walk the host for everyone.
+function M.toServer(msg)
+    msg.actor = soft(function() return tostring(M.me().Uuid.EntityUuid) end)
+    local body = soft(Ext.Json.Stringify, msg)
+    if body == nil then return { ok = false, error = "not serialisable" } end
+    return try(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end)
+end
+
 --- Ask the server to build it. Cheap to call: the server ignores a second request while one
---- is already walking the level.
+--- is already walking the level, and sends the index back to this player when it is done.
 function M.requestIndex(force)
     M.index = nil
-    local body = soft(Ext.Json.Stringify, { cmd = "index", force = force == true })
-    return try(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end).ok
+    return M.toServer({ cmd = "index", force = force == true }).ok
 end
 
 local function nameOf(e)
@@ -912,38 +931,17 @@ end
 -- not in place names.
 --
 -- Visiting is tracked here rather than read: the character's position is known every tick, so
--- an anchor the player has stood near is marked and kept in a file, which is what makes the
--- list shrink as the level is explored - and survive the save-load that wipes the Lua state.
+-- an anchor the player has stood near is marked and kept in the save (a11y-knowledge), which is
+-- what makes the list shrink as the level is explored - and go back with an earlier save.
 
 M.anchors = nil
 M.anchorsAt = 0
-M.visited = nil
-M.visitedDirty = false
 M.VISIT_M = 25              -- standing this close counts as having been there
 M.EXPLORE_MAX = 600         -- further than this is another part of the act, not a direction
 M.EXPLORE_STEP = 20         -- one walk toward an anchor; exploring is many of these
-M.EXPLORE_FILE = "A11y/explored.json"
 
-local function visitedLoad()
-    if M.visited ~= nil then return M.visited end
-    M.visited = {}
-    local body = soft(Ext.IO.LoadFile, M.EXPLORE_FILE)
-    if type(body) == "string" and #body > 0 then
-        local t = soft(Ext.Json.Parse, body)
-        if type(t) == "table" then
-            for k, v in pairs(t) do if v then M.visited[tostring(k)] = true end end
-        end
-    end
-    return M.visited
-end
-
-local function visitedSave()
-    if not M.visitedDirty then return end
-    M.visitedDirty = false
-    local body = soft(Ext.Json.Stringify, M.visited or {})
-    if body ~= nil then soft(Ext.IO.SaveFile, M.EXPLORE_FILE, body) end
-end
-M.visitedSave = visitedSave
+local function visitedLoad() return _G.Knowledge.get("explored") end
+local function visit(key) _G.Knowledge.set({ "explored", tostring(key) }, true) end
 
 --- The anchors of this level: the map's own regions, as points in the world.
 ---
@@ -1012,13 +1010,11 @@ function M.exploreMark()
         if not visited[a.guid] then
             local dx, dz = a.pos[1] - pos[1], a.pos[3] - pos[3]
             if (dx * dx + dz * dz) <= (M.VISIT_M * M.VISIT_M) then
-                visited[a.guid] = true
-                M.visitedDirty = true
+                visit(a.guid)
                 n = n + 1
             end
         end
     end
-    if n > 0 then visitedSave() end
     return n
 end
 
@@ -1442,9 +1438,7 @@ M.wpUnlocked = nil
 --- state is rebuilt on every save load, and a level change is when the whole list is about to be
 --- read for the first time.
 function M.waypointsAsk()
-    local body = soft(Ext.Json.Stringify, { cmd = "waypointsAsk" })
-    if body == nil then return false end
-    return try(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end).ok
+    return M.toServer({ cmd = "waypointsAsk" }).ok
 end
 
 function M.waypointsKnown(ids, fresh)
@@ -1656,12 +1650,10 @@ function M.placeMark(pos)
         local row = rows[i]
         local key = placeKey(lv, row[1])
         if not visited[key] and inPlace(row, pos) then
-            visited[key] = true
-            M.visitedDirty = true
+            visit(key)
             n = n + 1
         end
     end
-    if n > 0 then visitedSave() end
     return n
 end
 
@@ -2720,9 +2712,9 @@ function M.stop()
 
     local me = M.me()
     M.stopping = { at = now, pos = me and positionOf(me) }
+    M.stopRefused = nil
 
-    local body = soft(Ext.Json.Stringify, { cmd = "stop", hard = hard })
-    soft(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end)
+    M.toServer({ cmd = "stop", hard = hard })
     say(hard and T("StopHard", "Stop, hard") or T("Stop", "Stop"))
 end
 
@@ -2747,7 +2739,9 @@ function M.stopTick()
     -- Still moving. The arm stays on, which is the whole point: the next push of the stick has
     -- to reach the server, and under the old rule it could not - `M.stop` had already cleared
     -- the field the stick was reading.
-    if M.stopHow == "" then
+    if M.stopRefused ~= nil then
+        say(T("StopRefusedNotYours", "Not stopping: you do not steer this character"))
+    elseif M.stopHow == "" then
         -- The server answered and had nothing to answer with. Worth saying once in plain
         -- words, because no amount of pressing the key will change it.
         say(T("StopUnsupported", "Not stopping. This build cannot clear the queue, so a stop is impossible"))
@@ -3013,6 +3007,23 @@ local function onNet(channel, payload)
     if msg.cmd == "waypoints" then
         soft(function() M.waypointsKnown(msg.ids, msg.fresh) end)
     end
+    if msg.cmd == "index" and type(msg.text) == "string" then
+        -- The level's index, built by the server for this player and kept on this computer's
+        -- disk, where levelIndex reads it on its next pass.
+        soft(Ext.IO.SaveFile, "A11y/level_index.txt", msg.text)
+        M.index, M.indexMiss, M.indexRefusedAt = nil, 0, nil
+        _P("[nav] level index received for " .. tostring(msg.level))
+    end
+    if msg.cmd == "index" and msg.refused and msg.tooLarge then
+        -- Too large to send: asking again builds the same index, so not until the level changes.
+        M.indexAsked, M.indexRefusedAt = true, nil
+        _P("[nav] the server's index for " .. tostring(msg.level) .. " is " .. tostring(msg.tooLarge) ..
+           " bytes, over the message limit - not asked again on this level")
+    elseif msg.cmd == "index" and msg.refused then
+        M.indexRefusedAt = soft(Ext.Utils.MonotonicTime) or 0
+        _P("[nav] the server built no index for " .. tostring(msg.level) .. " - asking again in " ..
+           (M.INDEX_RETRY_MS / 1000) .. " s")
+    end
     if msg.cmd == "ready" then
         soft(function() M.readySay(tostring(msg.id), tostring(msg.msg)) end)
     end
@@ -3033,7 +3044,10 @@ local function onNet(channel, payload)
         -- explanation for a stop key that answers and does nothing, and it should reach the
         -- player as a sentence rather than as a line in a log they cannot read.
         M.stopHow = tostring(msg.how or "")
-        _P("[nav] stop acknowledged, how=" .. M.stopHow)
+        -- A refusal is not a build without a queue clear: the server would not stop this
+        -- character for this player (review of the multiplayer branch, 2026-12-20).
+        M.stopRefused = msg.refused
+        _P("[nav] stop acknowledged, how=" .. M.stopHow .. (msg.refused and (", refused: " .. tostring(msg.refused)) or ""))
     end
 end
 
@@ -3050,6 +3064,14 @@ function M.listen()
     -- and the server only volunteers the set when it changes.
     soft(M.waypointsAsk)
     return id ~= nil
+end
+-- Review of the multiplayer branch (2026-12-20): the server sends ready checks and waypoints to
+-- every player, so a player who switched the layer off (Ctrl+Shift+F11) still heard "New
+-- waypoint" while this listener stayed. The off switch drops it; Pad.start listens again.
+function M.unlisten()
+    if _G.A11Y_NAV_CLIENT == nil then return end
+    soft(function() Ext.Events.NetMessage:Unsubscribe(_G.A11Y_NAV_CLIENT) end)
+    _G.A11Y_NAV_CLIENT = nil
 end
 
 -- combat ---------------------------------------------------------------------------
@@ -3315,8 +3337,7 @@ function M.approach()
         say(T("ThereIsNoWalkingToThatTarget", "There is no walking to that target"))
         return false
     end
-    local body = soft(Ext.Json.Stringify, { cmd = "gotoObject", uuid = uuid })
-    local r = try(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end)
+    local r = M.toServer({ cmd = "gotoObject", uuid = uuid })
     if not r.ok then say(T("CouldNotWalkThere", "Could not walk there")) return false end
     M.walkStarted(uuid, t.name)
     say(T("WalkingTo", "Walking to: ") .. tostring(t.name) ..
@@ -3492,27 +3513,11 @@ end
 --- `last` is which quest was seen most recently, for the callers that want one answer rather
 --- than a list - questTick and the single-objective wording.
 ---
---- One file per playthrough, named by the party's avatar as the remembered objects are
---- (A11y/quests-<avatar>.json). Until 2026-12-13 it was one file for every save, and loading a
---- story save spoke the last quest of a Trials of Tav save: Gale's "Найти Сердце Абсолют", an
---- objective from far ahead in the story. While a load has no avatar yet, what is heard is kept
---- in memory and folded into the playthrough's file once the avatar is known. The old shared
---- file (A11y/quest_state.json) is no longer read.
-M.QUEST_PREFIX = "A11y/quests-"
-M.questStore = nil
-
---- The playthrough's key: the lowest UUID carrying the game's Avatar component, or nil while a
---- load is still building the party. An origin hero has the same UUID in every game and shares
---- the file, as the remembered objects do.
-function M.questKey()
-    local ids = {}
-    for _, e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent("Avatar") end) or {}) do
-        local id = soft(function() return e.Uuid.EntityUuid end)
-        if id ~= nil then ids[#ids + 1] = tostring(id) end
-    end
-    table.sort(ids)
-    return ids[1]
-end
+--- Kept in the save (a11y-knowledge, 2026-12-19), so it goes back with an earlier save. Until
+--- 2026-12-13 it was one file for every save, and loading a story save spoke the last quest of a
+--- Trials of Tav save: Gale's "Найти Сердце Абсолют", an objective from far ahead in the story;
+--- then one file per playthrough, which an earlier save of the same playthrough still shared.
+--- The old files (A11y/quest_state.json, A11y/quests-<avatar>.json) are no longer read.
 M.questFoldAt = nil
 M.savedWarned = false
 
@@ -3521,32 +3526,25 @@ M.savedWarned = false
 --- only the field is. The same trap `contentsOf` carries a note about further up; it cost a
 --- live "attempt to call a nil value (global 'questRecall')" here before it was seen.
 function M.questStoreLoad()
-    local held = M.questStore
-    if held ~= nil and held.file ~= nil then return held end
-    local key = M.questKey()
-    if key == nil then
-        -- No avatar yet: a store in memory only, asked again on the next call.
-        if held == nil then held = { last = nil, quests = {} }; M.questStore = held end
-        return held
-    end
-    local file = M.QUEST_PREFIX .. key .. ".json"
-    local raw = soft(function() return Ext.IO.LoadFile(file) end)
-    local t = (type(raw) == "string" and raw ~= "") and soft(function() return Ext.Json.Parse(raw) end) or nil
-    if type(t) ~= "table" or type(t.quests) ~= "table" then t = { last = nil, quests = {} } end
-    t.file = file
-    M.questStore = t
-    if held ~= nil and next(held.quests) ~= nil then
-        for k, entry in pairs(held.quests) do t.quests[k] = entry end
-        if held.last ~= nil then t.last = held.last end
-        M.questStoreSave()
-    end
+    local t = _G.Knowledge.get("quests")
+    if type(t.quests) ~= "table" then t.quests = {} end
     return t
 end
 
-function M.questStoreSave()
-    local s = M.questStore
-    if s == nil or s.file == nil then return end
-    soft(function() Ext.IO.SaveFile(s.file, Ext.Json.Stringify({ last = s.last, quests = s.quests })) end)
+--- After the store changed: `last`, and the quests filed or removed under the keys given, go
+--- to the save.
+---
+--- One quest at a time (review of the multiplayer branch, 2026-12-20). The first version sent
+--- the whole `quests` table, and a table sent before the save's store had come was this
+--- player's empty copy, which replaced the save's quests; in a multiplayer game every player
+--- hears each QuestUpdate and every player sent their own whole table over the others'.
+function M.questStoreSave(...)
+    local s = M.questStoreLoad()
+    _G.Knowledge.set({ "quests", "last" }, s.last)
+    for i = 1, select("#", ...) do
+        local key = select(i, ...)
+        if key ~= nil then _G.Knowledge.set({ "quests", "quests", key }, s.quests[key]) end
+    end
 end
 
 --- Under which key a quest with this title is already filed, or the title itself.
@@ -3589,14 +3587,14 @@ function M.questFold()
         if store.quests[key] ~= nil then
             store.quests[key] = nil
             if store.last == key then store.last = nil end
-            M.questStoreSave()
+            M.questStoreSave(key)
         end
         return
     end
 
     store.quests[key] = { title = title, tasks = rows }
     store.last = key
-    M.questStoreSave()
+    M.questStoreSave(key)
 end
 
 --- The one task, for the callers that want one: the last quest the journal showed.
@@ -3661,10 +3659,11 @@ function M.questStep(quest, step)
     local store = M.questStoreLoad()
     -- Filed under the quest id, which is the one name for it that is unique. A row the journal
     -- half already made under the title is taken over rather than left to sit beside this one.
-    if quest ~= title and store.quests[title] ~= nil then store.quests[title] = nil end
+    local taken = quest ~= title and store.quests[title] ~= nil and title or nil
+    if taken then store.quests[title] = nil end
     store.quests[quest] = { title = title, tasks = { { handle = handle, text = L(handle) } } }
     store.last = quest
-    M.questStoreSave()
+    M.questStoreSave(quest, taken)
     _P("[nav] quest " .. tostring(quest) .. " -> " .. tostring(step) .. " -> " .. oid)
     return true
 end
@@ -4190,8 +4189,7 @@ function M.approachEntry(it, parts, note)
         tail = T("Walking5774f7b3", "Walking: ") .. it.name .. ", " .. dm(d) .. ", " .. tostring(it.dir)
     end
 
-    local body = soft(Ext.Json.Stringify, msg)
-    local r = try(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end)
+    local r = M.toServer(msg)
     if not r.ok then
         _P("[nav] approach failed: " .. tostring(r.error))
         parts[#parts + 1] = T("CouldNotStartWalking", "Could not start walking")

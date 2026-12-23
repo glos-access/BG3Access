@@ -94,6 +94,10 @@ table.remove(f.queued, 3); f.state.downed = nil
 f.state.partyTurn = true; f.state.myTurn = false; f.state.acting = { "Shadowheart" }; f.tick()
 check(f.queued[3] == "Your turn: Shadowheart", "after the selected one ends its turn, who is left: " .. tostring(f.queued[3]))
 table.remove(f.queued, 3); f.state.partyTurn = nil
+-- Multiplayer: a turn of other players' characters only is theirs, not "your turn".
+f.state.partyTurn = true; f.state.othersTurn = true; f.state.myTurn = false; f.state.acting = { "Gale" }; f.tick()
+check(f.queued[3] == "Gale's turn", "another player's turn is not said as ours: " .. tostring(f.queued[3]))
+table.remove(f.queued, 3); f.state.partyTurn = nil; f.state.othersTurn = nil
 f.state.acting = { "Imp" }; f.state.myTurn = false; f.state.actingEnemy = true
 f.tick()
 check(f.queued[3] == "Imp's turn, enemy", "another combatant's turn: " .. tostring(f.queued[3]))
@@ -1428,6 +1432,24 @@ do
     check(state.endTurnRequested == true, "the end-turn request is read from the character")
     check(table.concat(state.actor.conditions, ",") == "Bless,Poisoned",
         "the effects are the portrait's, by name, an unnamed one left out: " .. table.concat(state.actor.conditions, ","))
+    -- Multiplayer: a turn of another player's characters alone is not this player's (OwnerUserID
+    -- against CurrentPlayer.UserId, as the game tints their frame); names stay plain names.
+    local galeTurn = vm({ Name = "Gale", IsCurrentTurn = true, PlayerCharacterProperties = vm({ OwnerUserID = 131072 }) })
+    local tavTurn = vm({ Name = "Tav", EntityUUID = "tav", IsCurrentTurn = true, PlayerCharacterProperties = vm({ OwnerUserID = 65536 }) })
+    local coop = vm({ UserId = 65536, SelectedCharacter = vm({ EntityUUID = "tav", Name = "Tav", PlayerCharacterProperties = vm(pcp) }),
+        UIData = vm({ CurrentPartyCharactersInTurn = { galeTurn } }) })
+    local keep = children[1]
+    children[1] = widget("Minimap", nil, vm({ CurrentPlayer = coop }))
+    local theirs = h.state()
+    check(theirs.othersTurn and not theirs.myTurn and theirs.acting[1] == "Gale",
+        "a turn of another player's character alone is theirs: " .. tostring(theirs.acting[1]))
+    children[1] = widget("Minimap", nil, vm({ CurrentPlayer = vm({ UserId = 65536,
+        SelectedCharacter = vm({ EntityUUID = "tav", Name = "Tav", IsCurrentTurn = true, PlayerCharacterProperties = vm(pcp) }),
+        UIData = vm({ CurrentPartyCharactersInTurn = { tavTurn, galeTurn } }) }) }))
+    local shared = h.state()
+    check(not shared.othersTurn and shared.myTurn and shared.acting[2] == "Gale",
+        "a shared turn is ours, the other player's character said by name: " .. tostring(shared.acting[2]))
+    children[1] = keep
     local armed = h.armed()
     check(armed and armed.name == "Fire Bolt", "the readied action is read without a HotBar")
     local spellSlot = uiData.ActiveSlot
@@ -2170,7 +2192,26 @@ do
     playerProps.SelectedCharacter = pick("gale", false, true)
     local galeState = h.state()
     playerProps.SelectedCharacter = pick("tav", true, false)
+    -- Multiplayer: Gale is another player's (OwnerUserID against CurrentPlayer.UserId); this
+    -- player cannot take back the ending of her turn (review of the multiplayer branch, 2026-12-20).
+    local galeOwned = vm({ EntityUUID = "gale", Name = "gale", IsCurrentTurn = false, CanAct = true,
+        PlayerCharacterProperties = vm({ EndTurnRequested = true, OwnerUserID = 131072 }) })
+    local tavOwned = vm({ EntityUUID = "tav", Name = "tav", IsCurrentTurn = true, CanAct = true,
+        PlayerCharacterProperties = vm({ EndTurnRequested = false, OwnerUserID = 65536 }) })
+    local soloTurn = uiData.CurrentPartyCharactersInTurn
+    uiData.CurrentPartyCharactersInTurn = { tavOwned, galeOwned }
+    playerProps.UserId = 65536
+    local coopOrder, coopShared = {}, h.turnShared()
+    for _, who in ipairs(h.order()) do coopOrder[who.name] = who end
+    playerProps.SelectedCharacter = pick("gale", false, true)
+    local coopGale = h.state()
+    playerProps.SelectedCharacter = pick("tav", true, false)
+    local coopState = h.state()
+    uiData.CurrentPartyCharactersInTurn = soloTurn; playerProps.UserId = nil
     _G.Ext, _G.Nav = saved.Ext, saved.Nav
+    check(coopOrder.gale.ended and not coopOrder.gale.undo and not coopShared[2].undo and coopGale.actor.ended and not coopGale.actor.undo,
+        "another player's character's ended turn is not one this player can take back")
+    check(coopState.myTurn and not coopState.othersTurn, "a turn with one of this player's characters is still this player's")
     check(#shared == 4 and shared[2].resources and table.concat(state.acting, ",") == "tav" and not state.actor.ended,
         "the turn's party list is kept whole with what each has left for R, and only those still acting are named in the turn")
     check(galeState.actor.ended and galeState.actor.undo, "a selected one that has ended carries the hourglass and its take-back")

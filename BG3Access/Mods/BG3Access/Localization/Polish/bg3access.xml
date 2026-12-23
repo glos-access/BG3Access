@@ -375,6 +375,43 @@
   <content contentuid="BG3AccessNotSelected" version="1">niewybrane</content>
   <content contentuid="BG3AccessNotStoppingPressAgain" version="1">Nie zatrzymuje się, naciśnij ponownie</content>
   <content contentuid="BG3AccessStopUnsupported" version="1">Nie zatrzymuje się. Ta wersja nie potrafi wyczyścić kolejki, więc zatrzymanie jest niemożliwe</content>
+  <content contentuid="BG3AccessStopRefusedNotYours" version="1">Nie zatrzymuje się: nie sterujesz tą postacią</content>
+  <content contentuid="BG3AccessKnowledgeImported" version="1">Pamięć sprzed aktualizacji skopiowana do tego zapisu</content>
+  <content contentuid="BG3AccessSlotClosed" version="1">zamknięte</content>
+  <content contentuid="BG3AccessSlotOpen" version="1">wolne</content>
+  <content contentuid="BG3AccessHost" version="1">gospodarz</content>
+  <content contentuid="BG3AccessLobbyReady" version="1">gotowy</content>
+  <content contentuid="BG3AccessLobbyNotReady" version="1">niegotowy</content>
+  <content contentuid="BG3AccessPlayerSlot" version="1">Gracz [1]: [2]</content>
+  <content contentuid="BG3AccessInvite" version="1">Zaproś</content>
+  <content contentuid="BG3AccessLobbyKick" version="1">Wyrzuć: [1]</content>
+  <content contentuid="BG3AccessLobby" version="1">Poczekalnia</content>
+  <content contentuid="BG3AccessLobbyPlayers" version="1">Gracze</content>
+  <content contentuid="BG3AccessLobbySettings" version="1">Ustawienia sesji</content>
+  <content contentuid="BG3AccessDirectCode" version="1">Kod połączenia bezpośredniego</content>
+  <content contentuid="BG3AccessCharacterAssign" version="1">Przydziel postacie</content>
+  <content contentuid="BG3AccessCharacterNumber" version="1">Postać [1]</content>
+  <content contentuid="BG3AccessAssignMoveLeft" version="1">Przekaż: [1] poprzedniemu graczowi</content>
+  <content contentuid="BG3AccessAssignMoveRight" version="1">Przekaż: [1] następnemu graczowi</content>
+  <content contentuid="BG3AccessMultiplayerGames" version="1">Gry wieloosobowe</content>
+  <content contentuid="BG3AccessDirectConnectAddress" version="1">Adres lub kod połączenia bezpośredniego</content>
+  <content contentuid="BG3AccessRefresh" version="1">Odśwież</content>
+  <content contentuid="BG3AccessSessionSettings" version="1">Ustawienia sesji</content>
+  <content contentuid="BG3AccessCrossplayFriends" version="1">Znajomi cross-play</content>
+  <content contentuid="BG3AccessCrossplayProfile" version="1">Profil gracza</content>
+  <content contentuid="BG3AccessLarianAccount" version="1">Konto Larian</content>
+  <content contentuid="BG3AccessReportPlayer" version="1">Zgłoś gracza</content>
+  <content contentuid="BG3AccessReportSummary" version="1">Co się stało</content>
+  <content contentuid="BG3AccessAccessibilityOff" version="1">Dostępność wyłączona. Control Shift F11 włącza ją z powrotem.</content>
+  <content contentuid="BG3AccessAccessibilityCannotStart" version="1">Nie udało się uruchomić dostępności: część moda się nie wczytała.</content>
+  <content contentuid="BG3AccessWorldBindinglistenIn" version="1">Przysłuchuj się rozmowie innego gracza</content>
+  <content contentuid="BG3AccessListenInAvailable" version="1">[1] z kimś rozmawia. [2], aby się przysłuchiwać.</content>
+  <content contentuid="BG3AccessAnotherPlayer" version="1">Inny gracz</content>
+  <content contentuid="BG3AccessNoConversationToJoin" version="1">Żaden inny gracz z nikim nie rozmawia</content>
+  <content contentuid="BG3AccessListenInRefused" version="1">Gra nie pozwoliła się przysłuchiwać</content>
+  <content contentuid="BG3AccessListeningIn" version="1">Przysłuchiwanie: [1]</content>
+  <content contentuid="BG3AccessListeningInPlain" version="1">Przysłuchiwanie</content>
+  <content contentuid="BG3AccessListenInUnread" version="1">Nie udało się odczytać portretów graczy</content>
   <content contentuid="BG3AccessNotTrained" version="1">bez biegłości</content>
   <content contentuid="BG3AccessNotWalkable" version="1">Nie da się przejść</content>
   <content contentuid="BG3AccessNotWalkingSelected" version="1">Nie idziemy. Wybrano: </content>

@@ -17,7 +17,11 @@ M.CONTROLLER = { Trade_c = true, Donate_c = true, MakeCamp = "MakeCampHolder", R
     ModBrowserSplashScreen = "ModioPrivacyBtn", ModioSignIn = "rootPanel",
     -- The first start: Eula_c keeps the keyboard page's x:Name, and only it names CurrentUser
     -- (the keyboard Eula names a Title too, seen live 2026-12-12).
-    Eula = "CurrentUser", GammaCalibration_c = true, HDRCalibration_c = true }
+    Eula = "CurrentUser", GammaCalibration_c = true, HDRCalibration_c = true,
+    -- The multiplayer pages (2026-12-19): the lobby and the character assignment read from
+    -- their models, the server list, the connection settings and the crossplay friends generic.
+    Lobby_c = true, CharacterAssign_c = true, LobbyBrowser_c = true, ConnectivityMenu_c = true,
+    FriendsList_c = true, CrossplayProfile_c = true }
 -- The followed screens that change only when the player acts (a11y-graph-host settledScreen).
 M.SETTLED = { Trade_c = true, Donate_c = true, Combine_c = true }
 
@@ -142,7 +146,11 @@ function M.new(ui)
             row.speechRole = false
             binding.enabled = row.enabled ~= false
             snapshot.entries[#snapshot.entries + 1], bindings[row.key] = row, binding
-            signature[#signature + 1] = token(row.key) .. token(row.label) .. token(row.value) .. token(row.enabled)
+            -- A field's text is no part of the screen's identity: each typed letter changed it, and
+            -- the whole page was said again from its title (review of the multiplayer branch,
+            -- 2026-12-20). The save name keeps its value out of the context the same way.
+            signature[#signature + 1] = token(row.key) .. token(row.label) .. token(row.role ~= "Edit" and row.value or nil)
+                .. token(row.enabled)
             return row
         end
         local function finish(extra)
@@ -1247,6 +1255,266 @@ function M.new(ui)
     end
     P.party = party
 
+    -- The multiplayer pages (Mods/MainUI/GUI/Pages, Patch 8 hotfix 10, read 2026-12-19; not walked
+    -- in the game yet). Both are read from their models, so one reader serves the keyboard page
+    -- and its pad twin: on the pad the game's focus sits on an element whose model is a slot, an
+    -- option or a character (FocusedElement.DataContext), and the host matches it by that model.
+    --   Lobby.xaml, Lobby_c.xaml (ContextName Lobby): PlayerSlots, each with SlotIndex, State (Open,
+    --     Taken, Closed), IsHost, IsReady, Player (Name, IsLocalPLayer); on the keyboard page each slot
+    --     has the invite icon emptyIcon (InvitePlayer), a ready button (ReadyPressed, SlotIndex) and
+    --     btnKick (KickPlayer, SlotIndex; enabled for the host). Options, the session's settings
+    --     (LobbyTemplates: Text, with a combo box over ComboItems or a toggle on Value, or a
+    --     VMListButton); LobbyTitle; DirectConnectionID with CopyBtn; BackBtn (ReturnToMainMenu),
+    --     LaunchBtn (LaunchGame), OptionsBtn. The pad page's prompts act on the focused slot.
+    --   CharacterAssign.xaml, _c (ContextName CharacterAssign; the Escape menu's connectivity
+    --     button): PlayerSlots (VMCharacterAssignPlayerSlot: SlotIndex, Player, IsHost,
+    --     IsCurrentPlayer, AssignedCharacters, each with its Character), BtnMoveLeft and BtnMoveRight
+    --     on each character (MoveCharacterLeft/RightCommand), btnInvite on an empty column, btnKick,
+    --     MPApplyBtn (ConfirmChangesCommand), MPResetBtn (ResetPendingCommand), MPCancelBtn,
+    --     SessionSettingBtn (ConnectivityMenuOpen). The pad moves a character with left and right.
+    local function same(a, b) return a ~= nil and b ~= nil and tostring(a) == tostring(b) end
+    local function isLocal(player)
+        return player ~= nil and (read(player, "IsLocalPLayer") == true or read(player, "IsLocalPlayer") == true)
+    end
+    -- The player in a slot. The character assignment's slot says whether anyone sits there
+    -- (HasPlayer, CharacterAssign.xaml's triggers) and whether it is this computer's player
+    -- (IsCurrentPlayer); the lobby's slot has neither and its player says IsLocalPlayer (review
+    -- of the multiplayer branch, 2026-12-20: "you" was looked for on the assignment's player).
+    local function seated(slot)
+        if read(slot, "HasPlayer") == false then return nil end
+        return read(slot, "Player")
+    end
+    local function mySlot(slot) return read(slot, "IsCurrentPlayer") == true or isLocal(seated(slot)) end
+    -- A player's slot, in the order the page shows them: "Player 2: Name, host, you, ready".
+    local function slotLabel(slot, place, withReady)
+        local state, player = tostring(read(slot, "State") or ""), seated(slot)
+        local name = player and text(read(player, "Name"))
+        local parts = {}
+        if state:find("Closed", 1, true) then parts[1] = ui.translate("SlotClosed", "closed")
+        elseif not name or state:find("Open", 1, true) then parts[1] = ui.translate("SlotOpen", "open")
+        else
+            parts[1] = name
+            if read(slot, "IsHost") == true then parts[#parts + 1] = text("h336a8d4cga78dg439dg91d8g19932bdac7cb") or ui.translate("Host", "host") end
+            if mySlot(slot) then parts[#parts + 1] = text("h0818d69bgad1eg4355ga953gfaa88b9e8cdd") or ui.translate("You", "you") end
+            if withReady then
+                parts[#parts + 1] = read(slot, "IsReady") == true and ui.translate("LobbyReady", "ready")
+                    or ui.translate("LobbyNotReady", "not ready")
+            end
+        end
+        return ui.format("PlayerSlot", "Player %s: %s", place, table.concat(parts, ", "))
+    end
+    -- The controls a slot's template holds on the keyboard page, by the slot's model.
+    local function slotControls(root, model, commands)
+        local by = {}
+        pcall(walk, root, function(o)
+            local dc = read(o, "DataContext")
+            local key = dc ~= nil and dc ~= model and tostring(dc)
+            if key and class(o):find("Button", 1, true) then
+                local id, command = read(o, "Name"), read(o, "Command")
+                local own = by[key] or {}
+                by[key] = own
+                for name, property in pairs(commands) do
+                    if id == name or (property and same(command, read(model, property))) then own[name] = own[name] or o end
+                end
+                -- The lobby's ready button has no x:Name: the slot's unnamed button that is
+                -- given the slot (ReadyPressed, CommandParameter SlotIndex).
+                if commands.ready and not id and read(o, "CommandParameter") ~= nil then own.ready = own.ready or o end
+                return true
+            end
+        end, 20000, 128)
+        return by
+    end
+    -- The page's own buttons outside the slots and options, as the generic panels list them.
+    local function pageButtons(root, add, follow, skip, held)
+        pcall(walk, root, function(o)
+            local id, kind = read(o, "Name"), class(o)
+            if id and skip[id] then return true end
+            if kind:find("Button", 1, true) then
+                if follow then
+                    if read(o, "BoundEvent") ~= nil then prompt(add, o, "button/" .. tostring(id or tostring(o)), "actions", held and held[id]) end
+                else
+                    local label = words(o)[1]
+                    local tip = read(o, "ToolTip")
+                    if not label and tip ~= nil then label = type(tip) == "string" and text(tip) or text(read(tip, "Content")) end
+                    if label and read(o, "Visibility") ~= "Collapsed" then
+                        add({ key = "button/" .. tostring(id or tostring(o)), label = label, stop = "actions", activate = true,
+                            enabled = read(o, "IsEnabled") ~= false }, { control = o, tooltipControl = o })
+                    end
+                end
+                return true
+            end
+        end, 20000, 128)
+    end
+    -- A session setting (LobbyTemplates): a list stepped with left and right, a switch, or a button.
+    local function optionRows(root, add, follow, listName)
+        local box
+        pcall(walk, root, function(o)
+            if read(o, "Name") == listName then box = o; return true end
+        end, 20000, 128)
+        if not box then return end
+        local seen = {}
+        pcall(walk, box, function(o)
+            local dc = read(o, "DataContext")
+            if o == box or dc == nil or seen[tostring(dc)] or same(dc, read(box, "DataContext")) then return end
+            local label = text(read(dc, "Text"))
+            if not label then return end
+            seen[tostring(dc)] = true
+            local combo, toggle, button
+            walk(o, function(c)
+                local k = class(c)
+                if k:find("ComboBox", 1, true) then combo = combo or c; return true end
+                if k:find("ToggleButton", 1, true) then toggle = toggle or c; return true end
+                if k:find("Button", 1, true) then button = button or c; return true end
+            end, 400, 24)
+            local key = "option/" .. tostring(dc)
+            if combo or read(dc, "ComboItems") ~= nil then
+                local selected = read(dc, "SelectedItem")
+                add({ key = key, label = label, value = (combo and text(read(combo, "Text"))) or (selected and text(read(selected, "Name"))),
+                    role = "ComboBox", adjust = not follow, stop = "options", enabled = read(dc, "Enabled") ~= false },
+                    -- Stepped through the box's own selection, with the list's size said here: the
+                    -- host's options reader needs no ListItemType on the model then.
+                    { model = dc, container = o, control = combo, choiceList = combo, choiceCount = #list(dc, "ComboItems"),
+                        passive = follow or nil })
+            elseif toggle or type(read(dc, "Value")) == "boolean" then
+                add({ key = key, label = label, value = read(dc, "Value") == true, role = "TickBox", activate = not follow,
+                    stop = "options", enabled = read(dc, "Enabled") ~= false }, { model = dc, container = o, control = toggle or o, passive = follow or nil })
+            else
+                add({ key = key, label = label, stop = "options", activate = not follow and button ~= nil },
+                    { model = dc, container = o, control = button or o, passive = follow or not button or nil })
+            end
+            return true
+        end, 8000, 64)
+    end
+
+    local lobby = { WIDGETS = { Lobby = true }, rank = 6, present = function(widget)
+        local name = read(widget.object, "Name")
+        return name == "Lobby" or name == "Lobby_c"
+    end }
+    function lobby.inspect(widget)
+        local root = widget.object
+        local model = read(root, "DataContext")
+        local follow = twin(root)
+        local title = model and text(read(model, "LobbyTitle")) or ui.translate("Lobby", "Lobby")
+        local snapshot, add, finish = builder("Lobby", title)
+        snapshot.stopTitles = { players = ui.translate("LobbyPlayers", "Players"),
+            options = text("ha1114645g6104g4cafga220g9e7ed65b7e79") or ui.translate("LobbySettings", "Session settings"),
+            actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
+        local controls = not follow and slotControls(root, model,
+            { emptyIcon = "InvitePlayer", ready = "ReadyPressed", btnKick = "KickPlayer" }) or {}
+        local hostHere = model and read(model, "IsHost") == true
+        for place, slot in ipairs(list(model, "PlayerSlots")) do
+            local key = "slot/" .. place
+            local own = controls[tostring(slot)] or {}
+            local state = tostring(read(slot, "State") or "")
+            -- An open slot is its invite, one stop: "Player 3: open, Invite friend", Enter on it
+            -- as a click on the slot's icon (heard 2026-12-19: three open slots, each a slot and
+            -- an Invite after it, read as the same pair three times over).
+            if own.emptyIcon and state:find("Open", 1, true) then
+                local invite = text("h5bacb1e0geecag4473g9aa1g3f3ed207377e") or ui.translate("Invite", "Invite")
+                -- The game greys the icon out for a guest and offline (Lobby.xaml's style sets
+                -- IsEnabled False), so the slot says unavailable there (review of the multiplayer
+                -- branch, 2026-12-20: it was offered to guests as pressable).
+                add({ key = key, label = slotLabel(slot, place, true) .. ", " .. invite, stop = "players", activate = true,
+                    enabled = read(own.emptyIcon, "IsEnabled") ~= false },
+                    { model = slot, container = own.emptyIcon, control = own.emptyIcon })
+            else
+                add({ key = key, label = slotLabel(slot, place, true), stop = "players" },
+                    { passive = true, model = slot, control = own.ready })
+            end
+            if own.ready and isLocal(read(slot, "Player")) then
+                add({ key = key .. "/ready", label = words(own.ready)[1] or ui.translate("LobbyReady", "ready"), stop = "players",
+                    activate = true, enabled = read(own.ready, "IsEnabled") ~= false }, { control = own.ready })
+            end
+            local player = read(slot, "Player")
+            if own.btnKick and hostHere and player and state:find("Taken", 1, true) and read(slot, "IsHost") ~= true then
+                add({ key = key .. "/kick", label = ui.format("LobbyKick", "Kick %s", text(read(player, "Name")) or place),
+                    stop = "players", activate = true }, { control = own.btnKick })
+            end
+        end
+        optionRows(root, add, follow, follow and "Settings" or "LobbyOptions")
+        -- The direct-connection code, with Copy after it, when the host has direct connections on.
+        local code = model and text(read(model, "DirectConnectionID"))
+        if code and code ~= "" then
+            add({ key = "code", label = text("haf666ef6gd33fg456cg830bg4158a2107a5e") or ui.translate("DirectCode", "Direct connection code"),
+                value = code, role = "Text", stop = "actions" }, { passive = true })
+        end
+        pageButtons(root, add, follow, { Slots = true, Settings = true, Options = true, LobbyOptions = true,
+            PlayerSlotsSection = true, PlayerSlots = true })
+        if #snapshot.entries == 0 then return nil, "lobby opening" end
+        local _, bindings = finish(tostring(root))
+        snapshot.initialKey = "slot/1"
+        for _, row in ipairs(snapshot.entries) do
+            if row.key == "button/BackBtn" or row.key == "button/BackCancelBtn" then snapshot.back = row.key end
+        end
+        if follow then snapshot.context = token("Lobby") .. token(root) .. token("follow") end
+        return snapshot, bindings
+    end
+    P.lobby = lobby
+
+    local assign = { WIDGETS = { CharacterAssign = true }, rank = 6, present = function(widget)
+        local name = read(widget.object, "Name")
+        return name == "CharacterAssign" or name == "CharacterAssign_c"
+    end }
+    function assign.inspect(widget)
+        local root = widget.object
+        local model = read(root, "DataContext")
+        local follow = twin(root)
+        local snapshot, add, finish = builder("CharacterAssign", ui.translate("CharacterAssign", "Assign characters"))
+        snapshot.stopTitles = { actions = ui.translate("h1988a9a5g8b63g4d67gb237ga5ec8f73f748", "Actions") }
+        local controls = not follow and slotControls(root, model, { btnInvite = "InvitePlayer", btnKick = "KickPlayer",
+            BtnMoveLeft = false, BtnMoveRight = false }) or {}
+        local hostHere = model and read(model, "IsHost") == true
+        for place, slot in ipairs(list(model, "PlayerSlots")) do
+            local stop = "player/" .. place
+            local player = seated(slot)
+            snapshot.stopTitles[stop] = slotLabel(slot, place, false)
+            local own = controls[tostring(slot)] or {}
+            -- An empty column is its invite, one stop, as an open lobby slot is.
+            if own.btnInvite and not player then
+                local invite = text("h5bacb1e0geecag4473g9aa1g3f3ed207377e") or ui.translate("Invite", "Invite")
+                -- Greyed out for a guest (CharacterAssign.xaml: IsEnabled False unless IsHost).
+                add({ key = "slot/" .. place, label = slotLabel(slot, place, false) .. ", " .. invite, stop = stop, activate = true,
+                    enabled = read(own.btnInvite, "IsEnabled") ~= false },
+                    { model = slot, container = own.btnInvite, control = own.btnInvite })
+            else
+                add({ key = "slot/" .. place, label = slotLabel(slot, place, false), stop = stop },
+                    { passive = true, model = slot })
+            end
+            if own.btnKick and hostHere and player and not mySlot(slot) then
+                add({ key = "slot/" .. place .. "/kick", label = ui.format("LobbyKick", "Kick %s", text(read(player, "Name")) or place),
+                    stop = stop, activate = true }, { control = own.btnKick })
+            end
+            for i, assigned in ipairs(list(slot, "AssignedCharacters")) do
+                local who = read(assigned, "Character") or assigned
+                local name = ui.characterName(who) or modelLabel(who) or ui.format("CharacterNumber", "Character %s", i)
+                local key = "char/" .. place .. "/" .. i
+                local mine = controls[tostring(assigned)] or {}
+                add({ key = key, label = name, stop = stop }, { passive = true, model = assigned })
+                -- The keyboard page's arrows on the portrait: to the player before or after.
+                if not follow then
+                    if mine.BtnMoveLeft and read(mine.BtnMoveLeft, "IsEnabled") ~= false then
+                        add({ key = key .. "/left", label = ui.format("AssignMoveLeft", "Give %s to the player before", name),
+                            stop = stop, activate = true }, { control = mine.BtnMoveLeft })
+                    end
+                    if mine.BtnMoveRight and read(mine.BtnMoveRight, "IsEnabled") ~= false then
+                        add({ key = key .. "/right", label = ui.format("AssignMoveRight", "Give %s to the player after", name),
+                            stop = stop, activate = true }, { control = mine.BtnMoveRight })
+                    end
+                end
+            end
+        end
+        pageButtons(root, add, follow, { Slots = true, PlayerSlots = true, AssignedCharacters = true })
+        if #snapshot.entries == 0 then return nil, "character assignment opening" end
+        local _, bindings = finish(tostring(root))
+        snapshot.initialKey = "slot/1"
+        for _, row in ipairs(snapshot.entries) do
+            if row.key == "button/MPCancelBtn" or row.key == "button/MPCloseBtn" or row.key == "button/BackCancelBtn" then snapshot.back = row.key end
+        end
+        if follow then snapshot.context = token("CharacterAssign") .. token(root) .. token("follow") end
+        return snapshot, bindings
+    end
+    P.assign = assign
+
     -- Smaller panels read generically, in the order the tree lays them out: their text, their
     -- buttons (the button's own Command), list rows (selected the way a click selects them)
     -- and sliders (moved by their own step). Authored names from each page (Game.pak 2026-11-28):
@@ -1327,6 +1595,47 @@ function M.new(ui)
             slider = "h9cf496a5gae80g41f4g9e8ag47703135a6a0", initial = "button/AcceptButton", pad = "GammaCalibration_c" },
         { name = "HDRCalibration", title = { "h9cf496a5gae80g41f4g9e8ag47703135a6a0", "Gamma correction" }, rank = 7,
             sliderFromText = true, initial = "button/AcceptButton", pad = "HDRCalibration_c" },
+        -- Multiplayer (2026-12-19, not walked in the game yet). LobbyBrowser.xaml: the community
+        -- buttons OnlineButton and LANButton (OnSetCommunity), the server list MainList (a ListView
+        -- of Lobbies, SelectedLobby), the filters (Options), the direct-connection box DirectConnectId
+        -- with CopyPasteId (OnPasteCode), CrossplayButton, RefreshButton, ConnectBtn
+        -- (OnConnectLobby), CreateBtn (OnCreateLobby), CloseButton. Its pad twin LobbyBrowser_c.
+        { name = "LobbyBrowser", title = { "MultiplayerGames", "Multiplayer games" }, rank = 6, pad = "LobbyBrowser_c",
+            fields = { DirectConnectId = { "DirectConnectAddress", "Direct connection address or code" } },
+            -- The box's Paste is an icon with no caption or tooltip: named by the game's "Paste
+            -- Code", the caption of the pad page's EnterInviteCodeBtn (LobbyBrowser_c.xaml).
+            labels = { RefreshButton = { "Refresh", "Refresh" },
+                CopyPasteId = { "h1d83b83bgc793g4f82gbb5ege61c6fb28475", "Paste code" } } },
+        -- ConnectivityMenu.xaml (the character assignment's session settings): who may join
+        -- (SetLobbyVisibility: Public, Friends, Private, Offline), LAN and direct connections, the
+        -- direct-connection code with Copy, ConfirmSettings and CloseConnectivityMenu.
+        { name = "ConnectivityMenu", title = { "SessionSettings", "Session settings" }, rank = 7, pad = "ConnectivityMenu_c" },
+        -- The crossplay friends (CrossplayUI, ContextName Crossplay): friends, invites, friend
+        -- requests, blocked players, each row with its own accept, decline, invite or join buttons.
+        { name = "Friendslist", context = "Crossplay", title = { "CrossplayFriends", "Crossplay friends" }, rank = 7,
+            pad = "FriendsList_c" },
+        -- A friend's profile card, pad only (CrossplayProfile_c): invite, join, mute, report.
+        { name = "CrossplayProfile_c", context = "Crossplay", title = { "CrossplayProfile", "Player profile" }, rank = 8,
+            pad = "CrossplayProfile_c" },
+        -- SignUp.xaml (the Larian account for crossplay): one widget, one step visible at a time
+        -- (ScreenContainer): create an account or log in (CreateAccountBtn, LoginBtn, radio
+        -- buttons), then e-mail and password (EmailEdit, PasswordEdit), the account's name and the
+        -- password again (UsernameEdit, ConfirmPasswordEdit), the terms and the newsletter
+        -- (TermsCheck, SubscribeCheck, their captions beside them), the code sent by mail
+        -- (CodeEdit), BackBtn (CancelBack) and the step's own button (NextBtn, CreateAccountBtn,
+        -- LoginBtn). Its pad twin SignUp_c (Clairmont override).
+        { name = "SignUp", title = { "LarianAccount", "Larian account" }, rank = 8, pad = "SignUp_c", back = "BackBtn",
+            -- Its boxes are fields, each named by the line before it. What is typed into them (the
+            -- e-mail, the account's name, the code) is spoken but kept out of the speech log.
+            fields = {}, unlogged = true,
+            labels = { TermsCheck = { "h433ee9f9g56fcg4107g8612gf3711bcad6cb", "Terms of service" },
+                SubscribeCheck = { "hcb35a7e4g4ebbg4245gb800g8cddab337d22", "Newsletter" } } },
+        -- Report.xaml (ContextName ReportContext): the reported player (Report.Data), the reasons
+        -- (ReasonsList, a RadioButton per Report.Reasons with its ReasonText), the summary box
+        -- (Summary), BlockUser, SubmitButton (SendReportCommand) and CloseButton; afterwards the
+        -- result. Its pad twin Report_c.
+        { name = "Report", context = "ReportContext", title = { "ReportPlayer", "Report a player" }, rank = 8, pad = "Report_c",
+            fields = { Summary = { "ReportSummary", "What happened" } } },
     }
     local function genericPanel(spec)
         local panel = { WIDGETS = { [spec.context or spec.name] = true }, rank = spec.rank, present = function(widget)
@@ -1455,7 +1764,8 @@ function M.new(ui)
                     end
                     return true
                 end
-                if kind:find("ListBoxItem", 1, true) then
+                -- A ListView's rows (the server list) are ListViewItems, ListBoxItems by another name.
+                if kind:find("ListBoxItem", 1, true) or kind:find("ListViewItem", 1, true) then
                     local parts = words(o, true)
                     -- A row that carries its own button (the installed mods' enable switch) is
                     -- that button, named by the row; otherwise the row is selected as a click
@@ -1520,10 +1830,69 @@ function M.new(ui)
                     prompt(add, o, "button/" .. (id ~= "" and id or n))
                     return true
                 end
+                -- A text box (the direct-connection address): typed into on the keyboard, as the
+                -- save name is (nativeEdit); followed on the pad, where the game opens its own.
+                -- A password box is the same field, and what is in it is never said.
+                local secret = kind:find("PasswordBox", 1, true) ~= nil
+                -- Each field is a stop of its own: a field keeps every key but Tab, so in one stop with
+                -- others the fields after the first could not be reached (heard 2026-12-19: the
+                -- account's e-mail and passwords after its name). A field named by the line before it
+                -- takes that line's place.
+                -- Only on a page whose spec lists its fields (review of the multiplayer branch,
+                -- 2026-12-20): the mod browser's search box (ModBrowser.xaml SearchText) and any
+                -- other generic page stay as they were read before, never walked with a field.
+                if spec.fields and (kind:find("TextBox", 1, true) or secret) then
+                    local field = spec.fields and id and spec.fields[id]
+                    local label = (field and ui.translate(field[1], field[2])) or lastText or ui.translate("TextField", "Text field")
+                    local value = not secret and read(o, "Text") or nil
+                    if spec.unlogged and ui.keepOutOfLog then ui.keepOutOfLog(value) end
+                    if not field and lastText and label == lastText then
+                        local last = snapshot.entries[#snapshot.entries]
+                        if last and last.role == "Text" and last.label == lastText then
+                            table.remove(snapshot.entries)
+                        end
+                    end
+                    n = n + 1
+                    local stop = "field/" .. (id ~= "" and id or n)
+                    snapshot.stopTitles[stop] = label
+                    add({ key = stop, label = label, value = type(value) == "string" and value or nil,
+                        role = "Edit", nativeEdit = not follow, stop = stop, speechPosition = false,
+                        enabled = read(o, "IsEnabled") ~= false }, { control = o, passive = follow or nil,
+                            -- Space on a password field: its card (the rules a password must keep) is
+                            -- titled by the field's name, never by what the box holds, which the host
+                            -- does not read (review of the multiplayer branch, 2026-12-20).
+                            tooltipLabel = secret and function(object) if tostring(object) == tostring(o) then return label end end or nil })
+                    lastText = nil
+                    -- A button inside the box's own template (the direct-connection box's Paste,
+                    -- CopyPasteId, OnPasteCode) follows the field as an entry of its own, in a stop
+                    -- of its own: the field keeps every key but Tab. Review of the multiplayer branch,
+                    -- 2026-12-20: the field returned here unwalked and Paste could not be reached.
+                    if not follow and not secret then
+                        local inner = {}
+                        pcall(walk, o, function(c)
+                            -- A long box's scroll bar (the report's summary) is no button of the field's.
+                            if class(c):find("ScrollBar", 1, true) then return true end
+                            if c ~= o and class(c):find("Button", 1, true) then inner[#inner + 1] = c; return true end
+                        end, 400, 24)
+                        for _, b in ipairs(inner) do
+                            local from = #snapshot.entries
+                            visit(b)
+                            for i = from + 1, #snapshot.entries do snapshot.entries[i].stop = stop .. "/buttons" end
+                        end
+                    end
+                    return true
+                end
                 if kind:find("Button", 1, true) or kind:find("CheckBox", 1, true) then
                     local label = words(o)[1]
                     local tip = read(o, "ToolTip")
                     if not label and type(tip) == "string" then label = text(tip) end
+                    -- An icon button's LSTooltip holds its caption (the invite slots, Refresh).
+                    if not label and tip ~= nil and type(tip) ~= "string" then label = text(read(tip, "Content")) end
+                    local own = spec.labels and id and spec.labels[id]
+                    -- A game handle (the terms caption) is read as the game's text, a layer key translated.
+                    if not label and own then
+                        label = (own[1]:match("^h%x+g") and text(own[1])) or ui.translate(own[1], own[2])
+                    end
                     if not label and (id == "CloseButton" or id == "CloseBtn" or id == "CloseTextBtn" or id == "CloseExamine") then
                         label = text("h6fefa28bg2149g4cacga071gd95b236b2d0b")
                     end
@@ -1532,7 +1901,9 @@ function M.new(ui)
                         local key = "button/" .. (id ~= "" and id or n)
                         local row = { key = key, label = label, stop = "actions", activate = true,
                             enabled = read(o, "IsEnabled") ~= false }
-                        if kind:find("Toggle", 1, true) or kind:find("CheckBox", 1, true) then
+                        -- A radio button (create an account or log in, a report's reason) says
+                        -- whether it is the one chosen, as a switch does.
+                        if kind:find("Toggle", 1, true) or kind:find("CheckBox", 1, true) or kind:find("RadioButton", 1, true) then
                             row.value = read(o, "IsChecked") == true; row.role = "TickBox"
                         end
                         row = add(row, { control = o, tooltipControl = o, passive = follow or nil })
@@ -1656,7 +2027,7 @@ function M.new(ui)
     end
     for _, spec in ipairs(GENERIC) do P[spec.name] = genericPanel(spec) end
 
-    P.ALL = { trade, donate, camp, map, reward, party }
+    P.ALL = { trade, donate, camp, map, reward, party, lobby, assign }
     for _, spec in ipairs(GENERIC) do P.ALL[#P.ALL + 1] = P[spec.name] end
     -- Several pages can share a ContextName (ModBrowserHome); with the widget at hand the one
     -- whose page it is wins.

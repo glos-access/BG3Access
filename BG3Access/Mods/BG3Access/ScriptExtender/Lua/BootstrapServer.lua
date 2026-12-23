@@ -16,6 +16,8 @@ local NAME = "a11y-nav-server"
 local EXTRA = {
     { name = "a11y-lang", global = "Lang" },
     { name = "a11y-log", global = "Log" },
+    -- What the layer remembers of a game, kept in the save (a11y-knowledge).
+    { name = "a11y-knowledge", global = "Knowledge" },
     -- Who the game never shows, for this side's sight as for the client's lists.
     { name = "a11y-shown", global = "Shown" },
 }
@@ -67,6 +69,14 @@ for _, m in ipairs(EXTRA) do
     end
 end
 
+-- The save's store is registered while the module loads, before any session: the extender
+-- reads a mod variable out of a save only when it is known by then.
+if G.Knowledge then
+    local registered = G.Knowledge.register()
+    local listening = pcall(G.Knowledge.listen)
+    Ext.Utils.Print("[a11y] knowledge in the save: registered " .. tostring(registered) .. ", listening " .. tostring(listening))
+end
+
 local mod, where = loadOne(NAME)
 
 if mod == nil then
@@ -84,5 +94,8 @@ if world then
     local worldOk, worldError = pcall(world.listen)
     Ext.Utils.Print("[a11y] world sight " .. worldWhere .. ", listening: " .. tostring(worldOk and true or worldError))
 else
-    Ext.Utils.PrintError("[a11y] world sight bridge missing; world scanner remains unavailable")
+    -- Walking, stopping and the level index ask it whose character a message names
+    -- (a11y-nav-server, sendersCharacter), and refuse without it (review of the multiplayer
+    -- branch, 2026-12-20).
+    Ext.Utils.PrintError("[a11y] world sight bridge missing; world scanner remains unavailable, and walks, stops and the level index are refused")
 end

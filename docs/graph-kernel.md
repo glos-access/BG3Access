@@ -942,9 +942,9 @@ level-up pass gave up these four twins the same day (its screen titles, level-up
 budget watchers and the record reader); the keyboard `CharacterLevelUp` stayed in its
 lists for the layout switch that leaves `IsKeyboardMode` behind, until that switch was
 heard on 2026-12-03 and the graph took it (the follow-mode paragraphs under "Save and load
-screens", below). `CharacterAssign_c` is
-not followed: the keyboard graph does not read `CharacterAssign` either, and it is the
-multiplayer screen that hands characters to players.
+screens", below). `CharacterAssign_c`, the multiplayer screen that hands characters to
+players, is followed since 2026-12-19 with the keyboard's `CharacterAssign` (see
+"Multiplayer pages" below).
 
 `tests/graph-follow-character.lua` builds all four from the XAML names. Not yet heard: the
 level-up's opening, where the intro banner fades and the tab bar and prompts start at
@@ -970,7 +970,27 @@ those controls are disabled, matching their ToolTipService condition.
 Settings, difficulty, and confirmation dialogs take priority over a still-visible
 GameMenu; old menu actions cannot execute behind them. Save/load browsers and
 multiplayer-management screens are separate surfaces, not made accessible by
-this menu recipe. The existing unsupported-overlay rule still yields to them.
+this menu recipe; the multiplayer pages have their own readers (below).
+
+### Multiplayer pages
+
+Added 2026-12-19 from the Patch 8 hotfix 10 XAML, in `a11y-graph-panels.lua`; not yet walked
+in the game. The lobby (`Lobby`, `Lobby_c`) and the character assignment (`CharacterAssign`,
+`CharacterAssign_c`) are read from their models, so one reader serves both pages: on the pad
+the game's focus sits on an element whose model is a slot, an option or a character, and the
+host matches it by that model. A lobby slot reads "Player 2: Alex, ready" (host and you
+marked); the keyboard page adds Invite on an open slot, Ready on the player's own slot and Kick
+for the host, each the slot's own button, and the session settings as lists and switches. The
+character assignment lists each player with the characters they play; the keyboard page's
+arrows give a character to the player before or after. The server list (`LobbyBrowser`), the
+session settings (`ConnectivityMenu`), the crossplay friends (`Friendslist`, `FriendsList_c`)
+and a friend's profile card (`CrossplayProfile_c`, pad only), the Larian account sign-up
+(`SignUp`, `SignUp_c`: one step of the widget visible at a time, and only that one is read) and
+reporting a player (`Report`, `Report_c`) are generic panels; the generic reader learnt ListView
+rows, text boxes typed into (the direct-connection address, the report's summary), password
+boxes whose content is never said, radio buttons that say whether they are the one chosen, a
+box captioned beside it by a game handle (the terms), and icon buttons named by their tooltip. On the pad the game presses everything; the prompts
+are listed with their buttons.
 
 The live read-only capture found all eight menu buttons and three invite slots.
 Offline coverage checks default focus, disabled actions/tooltips, duplicate

@@ -120,8 +120,44 @@ end
 M.seq = 0
 M.speechRequests = 0
 
+-- What the player typed into the Larian account's fields (the e-mail, the account's name, the
+-- code sent by mail) is spoken as the field's value, but never written to the log (review of
+-- #11, 2026-12-21: the log goes into the bundle a player sends). The reader hands each value
+-- here as it reads it; the speech log writes "[typed text]" in its place. Values shorter than
+-- three letters are left alone, so a single letter cannot blank every word it is in; the
+-- newest UNLOGGED_MAX are kept, as a field filled letter by letter hands one value per read.
+M.unlogged = {}
+M.UNLOGGED_MAX = 32
+function M.keepOutOfLog(value)
+    if type(value) ~= "string" or #value < 3 then return end
+    for i = #M.unlogged, 1, -1 do
+        if M.unlogged[i] == value then table.remove(M.unlogged, i) end
+    end
+    M.unlogged[#M.unlogged + 1] = value
+    while #M.unlogged > M.UNLOGGED_MAX do table.remove(M.unlogged, 1) end
+end
+local function unlogged(text)
+    if #M.unlogged == 0 then return text end
+    -- The longest first, so a whole address goes before the name inside it.
+    local values = {}
+    for i, v in ipairs(M.unlogged) do values[i] = v end
+    table.sort(values, function(a, b) return #a > #b end)
+    for _, value in ipairs(values) do
+        local out, from = {}, 1
+        while true do
+            local at, to = text:find(value, from, true)
+            if not at then break end
+            out[#out + 1] = text:sub(from, at - 1) .. "[typed text]"
+            from = to + 1
+        end
+        if #out > 0 then text = table.concat(out) .. text:sub(from) end
+    end
+    return text
+end
+
 local function logSpeech(text, interrupt, accepted, err)
     M.speechRequests = M.speechRequests + 1
+    text = unlogged(text)
     local escaped = text:gsub("\\", "\\\\"):gsub("\r", "\\r"):gsub("\n", "\\n"):gsub('"', '\\"')
     local time = soft(Ext.Utils.MonotonicTime) or 0
     soft(Ext.Utils.Print, string.format('[speech] t=%s request=%d accepted=%s interrupt=%s text="%s"%s',
@@ -132,6 +168,13 @@ end
 --- Queue an utterance in native Prism. interrupt=false preserves queued speech.
 function M.say(text, interrupt)
     if type(text) ~= "string" or text == "" then return nil end
+    -- The last guard of the off switch (review of the multiplayer branch, 2026-12-20): every
+    -- module speaks through here, so a listener the switch missed still says nothing. Logged,
+    -- so the one that spoke can be found. The off line itself goes straight to the speech library.
+    if M.off then
+        logSpeech(text, interrupt ~= false, false, "layer off")
+        return nil
+    end
     if not Ext.Speech or not Ext.Speech.Speak then
         if not M.speechMissing then
             M.speechMissing = true
@@ -150,14 +193,22 @@ end
 
 -- tree ------------------------------------------------------------------------
 
-local function realType(o) return soft(function() return o:ToString() end) or "?" end
+-- A password box never gives its letters to a probe: its Text is the password in plain letters,
+-- and every probe here prints or writes what it reads (review of the multiplayer branch,
+-- 2026-12-20). Its ToString keeps the class alone, for a box that names its text there.
+local function realType(o)
+    local s = soft(function() return o:ToString() end) or "?"
+    if s:find("PasswordBox", 1, true) then return s:match("^[%w%.%_]+") or "PasswordBox" end
+    return s
+end
 M.realType = realType
 
 --- The one sanctioned way to read node state: one call, then read the table.
 local function props(o)
     local p = soft(function() return o:GetAllProperties() end)
-    if type(p) == "table" then return p end
-    return {}
+    if type(p) ~= "table" then return {} end
+    if (p.Text ~= nil or p.Password ~= nil) and realType(o):find("PasswordBox", 1, true) then p.Text, p.Password = nil, nil end
+    return p
 end
 M.props = props
 

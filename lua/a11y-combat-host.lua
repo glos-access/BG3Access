@@ -240,13 +240,22 @@ function M.new()
     -- it could still act (CanAct; an unread CanAct offers nothing to take back). Once the last one
     -- ends the turn passes and the list is empty. withResources: what each has left, read only
     -- when R asks (h.turnShared), not on every poll.
+    -- In a multiplayer game the turn can hold other players' characters; one is this player's own
+    -- unless its OwnerUserID and CurrentPlayer.UserId are both read and differ (the comparison the
+    -- game tints the turn order by, below). Only an own character's ended turn can be taken back
+    -- by this player: "can be taken back" was said for another player's too (review of the
+    -- multiplayer branch, 2026-12-20).
     local function sharing(player, withResources)
         local out = {}
+        local me = prop(player, "UserId")
         for _, cvm in ipairs(list(prop(player, "UIData"), "CurrentPartyCharactersInTurn")) do
             local e, id = entityOf(cvm)
-            local ended = prop(prop(cvm, "PlayerCharacterProperties"), "EndTurnRequested") == true
+            local pcp = prop(cvm, "PlayerCharacterProperties")
+            local ended = prop(pcp, "EndTurnRequested") == true
+            local owner = prop(pcp, "OwnerUserID")
+            local own = not (me ~= nil and owner ~= nil and tostring(owner) ~= tostring(me))
             out[#out + 1] = { id = id, entity = e, name = nameOf(cvm, e), current = prop(cvm, "IsCurrentTurn") == true,
-                ended = ended, undo = ended and prop(cvm, "CanAct") == true, health = e and health(e),
+                own = own, ended = ended, undo = ended and own and prop(cvm, "CanAct") == true, health = e and health(e),
                 resources = withResources and e and resourcesOf(e) or nil }
         end
         return out
@@ -285,6 +294,13 @@ function M.new()
         if requested == nil then requested = prop(player, "EndTurnRequested") end
         if type(requested) == "boolean" then s.endTurnRequested = requested end
         local inTurn = sharing(player)
+        -- In a multiplayer game the party's turn can hold another player's characters: the game
+        -- tints their frame apart (TurnOrderLib.xaml, frameTint.Coop) by the same comparison,
+        -- the character's OwnerUserID against CurrentPlayer.UserId. A turn that holds none of
+        -- this player's characters is not "your turn"; they are said by name, as every player
+        -- knows the others' (the player's call, 2026-12-19).
+        local own = false
+        for _, one in ipairs(inTurn) do if one.own then own = true end end
         -- One of them at 0 is down (dying or knocked out) and only rolls its death saves; it is
         -- marked, so the turn does not sound as if it could act (2026-12-05: Gale named among
         -- those acting for four rounds while she lay dying).
@@ -297,7 +313,8 @@ function M.new()
             if one.id and one.id == uuid then s.actor.ended, s.actor.undo = one.ended, one.undo end
         end
         s.partyTurn = #inTurn > 0
-        s.myTurn = s.partyTurn and prop(vm, "IsCurrentTurn") == true
+        s.othersTurn = s.partyTurn and not own
+        s.myTurn = s.partyTurn and not s.othersTurn and prop(vm, "IsCurrentTurn") == true
         if not s.partyTurn then
             local order, sides = overlay()
             for _, e in ipairs(fighters) do

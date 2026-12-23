@@ -990,14 +990,12 @@ pulse("END")
 check(menuReader.status().focus == "button/QuitGameButton", "menu arrows and End exclude account and footer")
 pulse("TAB")
 check(menuReader.status().focus == "button/LarianAccountBtn", "account button is first in its own Tab group")
+-- The panel's two lines are said with its one button, not as stops that sound like choices
+-- (heard 2026-12-19: three entries, only one could be pressed).
+check(spoken[#spoken]:find("Connect with friends",1,true) and spoken[#spoken]:find("Create an account",1,true),
+    "the account explanation is said with the account button: " .. tostring(spoken[#spoken]))
 pulse("DOWN")
-check(menuReader.status().focus == "text/LogInTxt" and spoken[#spoken]:find("Connect with friends",1,true),
-    "account explanation is readable after the account button")
-local actionsBeforeInfo = calls
-pulse("RETURN")
-check(calls == actionsBeforeInfo, "Enter on account explanation cannot activate a stale native button")
-pulse("DOWN")
-check(menuReader.status().focus == "text/CreateAccountTxt", "account creation explanation is included")
+check(menuReader.status().focus == "button/LarianAccountBtn", "the account group holds the button alone")
 pulse("TAB")
 check(menuReader.status().focus == "text/VersionString" and spoken[#spoken]:find("Информация",1,true),
     "footer group announces its purpose and actual game version")

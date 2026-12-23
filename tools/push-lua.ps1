@@ -120,10 +120,15 @@ if (-not $NoReload) {
 # touched it left the old copy running - the file on disk was new, the character still would
 # not stop, and nothing said which half was which. It is re-read here, in its own context,
 # exactly the way its own header documents.
+# Into the mod's own table, as BootstrapServer loads it: typed as `NavSrv = load(...)()` it ran in
+# the console's globals, where WorldServer, Lang and Log are not, and where the guard against a
+# second listener looks in the wrong table - so the old listener stayed subscribed beside the new
+# one, and the new one refused every walk, stop and index for want of the world bridge's
+# ownership check (review of the multiplayer branch, 2026-12-20).
 if (-not $NoReload -and (-not $Name -or $Name -eq "a11y-nav-server")) {
     $serverLines = @(
-        'NavSrv = load(Ext.IO.LoadFile("A11y/a11y-nav-server.lua"))()',
-        'NavSrv.listen()'
+        "$MOD.NavSrv = load(Ext.IO.LoadFile('A11y/a11y-nav-server.lua'), $MOD)()",
+        "$MOD.NavSrv.listen()"
     )
     & $send -Line "server" | Out-Null
     Start-Sleep -Milliseconds 300

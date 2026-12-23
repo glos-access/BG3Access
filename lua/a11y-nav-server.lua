@@ -10,7 +10,10 @@
 -- while a move request wants a round trip that the engine already provides.
 --
 --     server
---     NavSrv = load(Ext.IO.LoadFile("A11y/a11y-nav-server.lua"))()
+--     Mods.BG3Access.NavSrv = load(Ext.IO.LoadFile("A11y/a11y-nav-server.lua"), Mods.BG3Access)()
+--
+-- Into the mod's table, as BootstrapServer does: loaded into the console's own globals it finds
+-- no WorldServer, and refuses every walk (review of the multiplayer branch, 2026-12-20).
 
 local M = {}
 M.CHANNEL = "A11yNav"
@@ -64,13 +67,12 @@ M.last = nil
 --
 -- The rows go to the layer's log (a11y-log, channel nav-moves, loaded by BootstrapServer), all
 -- of them; until 2026-12-09 nav_moves.json kept the last 40.
-function M.trail(kind, extra)
+function M.trail(kind, extra, who)
     local log = _G.Log and _G.Log.channel("nav-moves")
     if not log then return end
-    local host = soft(Osi.GetHostCharacter)
-    local row = { host = tostring(host) }
-    if host ~= nil then
-        local x, y, z = Osi.GetPosition(host)
+    local row = { who = tostring(who) }
+    if who ~= nil then
+        local x, y, z = Osi.GetPosition(who)
         if x ~= nil then
             row.pos = { math.floor(x * 10) / 10, math.floor(y * 10) / 10, math.floor(z * 10) / 10 }
         end
@@ -110,21 +112,54 @@ end
 --- and the player is suddenly alone. Which is exactly what was reported.
 ---
 --- The queue clear is the stop. Nothing else here is allowed to move anybody by coordinates.
-function M.moveTo(x, y, z, speed)
+function M.moveTo(x, y, z, speed, user)
     _P("[nav-srv] refused a bare coordinate (" ..
        string.format("%.1f %.1f %.1f", x or 0, y or 0, z or 0) ..
        "): moving by position places rather than walks, so only objects are walked to")
     M.last = { x = x, y = y, z = z, ok = false, err = "coordinates are not walked to" }
-    M.reply({ cmd = "refused", why = "coordinates" })
+    M.reply({ cmd = "refused", why = "coordinates" }, user)
     return false, "coordinates are not walked to"
 end
 
 --- Tell the client what happened. Refusing quietly is indistinguishable from a layer that has
 --- stopped working, and the player is standing there waiting to hear something.
-function M.reply(msg)
+---
+--- To the player who asked, when there is one: in a multiplayer game every player's layer
+--- listens on this channel, and a refusal or a stop is news only to the one who pressed the
+--- key. What the whole party shares - a quest step, a waypoint found, the game's ready check -
+--- goes to everyone.
+function M.reply(msg, user)
     local body = soft(Ext.Json.Stringify, msg)
     if body == nil then return end
-    soft(function() Ext.Net.BroadcastMessage(M.CHANNEL, body) end)
+    if user ~= nil then
+        soft(function() Ext.Net.PostMessageToUser(user, M.CHANNEL, body) end)
+    else
+        soft(function() Ext.Net.BroadcastMessage(M.CHANNEL, body) end)
+    end
+end
+
+--- The character the sender steers, as the name Osiris takes, or nil. The client says which
+--- character it means; it is believed only when the sender's peer owns it, the check the world
+--- bridge makes for its own walks (a11y-world-server, sendersCharacter). This used to be the
+--- host's character for every message, so in a multiplayer game a guest's "go" walked the host.
+---
+--- The rule lives in the world bridge alone, and is reached through the mod's table, where
+--- BootstrapServer puts it. A push from the console (tools/push-lua.ps1) loaded this file into
+--- the console's own globals, where there is no WorldServer, and from then on every walk, stop
+--- and index was refused (review of the multiplayer branch, 2026-12-20); the push loads it into
+--- the mod's table now, as the bootstrap does. Without the bridge nothing can be checked, so
+--- everything is refused - a guest's key must never move the host - and the log says why, once.
+function M.sendersCharacter(msg, user)
+    local world = _G.WorldServer
+    if not (world and world.sendersCharacter) then
+        if not M.noOwnerSaid then
+            M.noOwnerSaid = true
+            _P("[nav-srv] the world bridge (a11y-world-server) is not loaded, so whose character a message names cannot be checked - every walk, stop and index is refused")
+        end
+        return nil
+    end
+    local actor = type(msg.actor) == "string" and world.sendersCharacter(msg.actor, user)
+    return actor and soft(function() return tostring(actor.Uuid.EntityUuid) end) or nil
 end
 
 --- Walk to another entity, which is better than walking to its coordinates: the engine
@@ -174,35 +209,38 @@ end
 --- has never been seen, and refusing on it would mean a layer that stops walking anywhere the
 --- moment some component is missing - which for the person relying on it is worse than the bug
 --- being fixed. It is written to the trail instead, so if it ever happens it is on record.
-function M.moveToObject(uuid, speed)
-    local host = soft(Osi.GetHostCharacter)
-    if host == nil then return false, "no host character" end
+function M.moveToObject(uuid, speed, who, user)
+    if who == nil then
+        _P("[nav-srv] refused " .. tostring(uuid) .. ": the sender steers no such character")
+        M.reply({ cmd = "refused", why = "character" }, user)
+        return false, "not the sender's character"
+    end
 
     local target = soft(function() return Ext.Entity.Get(uuid) end)
     if target == nil then
         _P("[nav-srv] refused " .. tostring(uuid) .. ": no such thing in the world")
-        M.trail("refused-gone", { uuid = uuid })
-        M.reply({ cmd = "refused", why = "gone" })
+        M.trail("refused-gone", { uuid = uuid }, who)
+        M.reply({ cmd = "refused", why = "gone" }, user)
         return false, "not in the world"
     end
 
-    local mine, theirs = M.levelOf(host), M.levelOf(uuid)
+    local mine, theirs = M.levelOf(who), M.levelOf(uuid)
     if mine ~= nil and theirs ~= nil and mine ~= theirs then
         _P("[nav-srv] refused " .. tostring(uuid) .. ": level " .. theirs .. " is not " .. mine)
-        M.trail("refused-level", { uuid = uuid, want = theirs, have = mine })
-        M.reply({ cmd = "refused", why = "level", where = theirs })
+        M.trail("refused-level", { uuid = uuid, want = theirs, have = mine }, who)
+        M.reply({ cmd = "refused", why = "level", where = theirs }, user)
         return false, "not in this level"
     end
     if theirs == nil then
         _P("[nav-srv] " .. tostring(uuid) .. " will not say which level it is in - allowing")
-        M.trail("level-unknown", { uuid = uuid, have = mine })
+        M.trail("level-unknown", { uuid = uuid, have = mine }, who)
     end
     -- The queue again (see M.stop): a second walk does not cancel the first, it waits for it.
     -- Pressing "go" three times down a list therefore does not change the destination three
     -- times - it books three journeys, and the character sets off on all of them in turn,
     -- which from the outside is a character running its own route and ignoring the layer.
-    M.clearQueue(host)
-    local r = try(function() Osi.CharacterMoveTo(host, uuid, speed or M.SPEED, "") end)
+    M.clearQueue(who)
+    local r = try(function() Osi.CharacterMoveTo(who, uuid, speed or M.SPEED, "") end)
     _P("[nav-srv] move to object " .. tostring(uuid) .. " ok=" .. tostring(r.ok) ..
        " err=" .. tostring(r.error))
     return r.ok, r.error
@@ -269,21 +307,28 @@ end
 --- broken somehow - but the position is read **immediately before** it now, with nothing in
 --- between, so the window it can drag across is as small as this side can make it. And it
 --- refuses outright rather than guess if the engine will not say where the character is.
-function M.stop(hard)
-    local host = soft(Osi.GetHostCharacter)
-    if host == nil then return false end
+function M.stop(hard, who, user)
+    -- Nothing is cleared for a sender who steers no such character; the client's own check two
+    -- seconds later (stopTick) says so if the character is still moving. The refusal is its own
+    -- answer: it went back as an empty "how", which the client reads as a build that cannot
+    -- clear the queue at all (review of the multiplayer branch, 2026-12-20).
+    if who == nil then
+        _P("[nav-srv] stop refused: the sender steers no such character")
+        M.reply({ cmd = "stopped", refused = "character", hard = hard == true }, user)
+        return false
+    end
     -- Twice on a hard stop, and that is the whole of the difference now. What used to be here
     -- was a teleport to the character's own position, and it is gone on purpose - see the note
     -- above about characters walking rather than being placed.
-    local used = M.clearQueue(host)
+    local used = M.clearQueue(who)
     if hard then
-        for _, w in ipairs(M.clearQueue(host)) do used[#used + 1] = w .. "2" end
+        for _, w in ipairs(M.clearQueue(who)) do used[#used + 1] = w .. "2" end
     end
 
     local how = #used > 0 and table.concat(used, "+") or "nothing available"
     _P("[nav-srv] stop: " .. how)
-    M.trail("stop", { how = how, hard = hard == true })
-    M.reply({ cmd = "stopped", how = how, hard = hard == true })
+    M.trail("stop", { how = how, hard = hard == true }, who)
+    M.reply({ cmd = "stopped", how = how, hard = hard == true }, user)
     return #used > 0
 end
 
@@ -298,15 +343,14 @@ end
 --
 -- What they do have is a template - the name whoever built the level wrote, in English, the
 -- same in every language. `Osi.GetTemplate` is the only way to it and it is server-only, so
--- the index is built here and left in a file for the client to pick up. A net message was the
--- other option and is the wrong one: this is a few hundred rows, it is wanted once per level,
--- and a file survives the client state being wiped by a save load.
+-- the index is built here and sent to the player who asked, whose client keeps it in a file: a
+-- file survives the client state being wiped by a save load. It used to be written here, which
+-- is the same disk only for the host; a guest in a multiplayer game never found it. A few
+-- hundred rows are far below the extender's message limit (about 1 MB).
 --
 -- Built in slices across ticks. 2036 entities carry a uuid and asking each for its template
 -- costs about ten seconds in one go - which as a single frame is a hang, and as a hang during
 -- loading is a crash report nobody can read.
-
-M.INDEX_FILE = "A11y/level_index.txt"
 
 -- What is worth indexing, and what each thing should be called out loud.
 --
@@ -356,34 +400,49 @@ local function indexKind(tpl)
 end
 
 M.indexing = nil
+M.INDEX_LIMIT = 1000000  -- the extender drops a message of 0xff000 bytes or more (ExtenderNet.h)
+-- Players waiting for the index of a level other than the one being walked, by level: in a
+-- multiplayer game two players can stand in two levels, and one walk must not drop the other.
+M.indexWaiting = {}
 
---- Walk the level a slice at a time and write down where the navigable things are.
-function M.buildIndex(force)
-    if M.indexing ~= nil and not force then return false end
+--- Tell the players who asked that there is no index for them this time, so their client can
+--- ask again later. A refusal sent nothing, and the client, having asked once, never asked
+--- again: no index all level (review of the multiplayer branch, 2026-12-20).
+local function refuseIndex(level, users)
+    for u in pairs(users or {}) do M.reply({ cmd = "index", refused = true, level = level }, u) end
+end
+
+--- The next level another player asked for, once nothing is being walked.
+local function walkNext()
+    if M.indexing ~= nil then return end
+    local nextLevel, waiting = next(M.indexWaiting)
+    if nextLevel ~= nil then
+        M.indexWaiting[nextLevel] = nil
+        M.walkIndex(nextLevel, waiting)
+    end
+end
+
+--- Walk a level a slice at a time and send each player who asked where the navigable things are.
+---
+--- A walk that cannot start, or whose slice raises, ends with a refusal to its askers and goes
+--- on to the next level waiting: the waiting levels were stranded behind a walk that failed at
+--- once, and a slice that kept raising kept `M.indexing` set, so no index was walked again that
+--- session (review of the multiplayer branch, 2026-12-20).
+function M.walkIndex(level, users)
     local all = soft(Ext.Entity.GetAllEntities)
     if type(all) ~= "table" then
         _P("[nav-srv] index: GetAllEntities gave " .. type(all))
+        refuseIndex(level, users)
+        walkNext()
         return false
     end
-    -- The level the index is *of*. Without it the file is a list of things that were once
-    -- somewhere, and after a level change every one of them is a place the layer will happily
-    -- send a character to - which drags them out of the world they are standing in.
-    local host = soft(Osi.GetHostCharacter)
-    local level = host and M.levelOf(host) or nil
-    if level == nil then
-        _P("[nav-srv] index: cannot tell which level the host is in - not building one")
-        return false
-    end
-    M.indexing = { all = all, at = 1, rows = {}, kept = 0, seen = 0, level = level, skipped = 0 }
+    local mine = { all = all, at = 1, rows = {}, kept = 0, seen = 0, level = level, skipped = 0, users = users }
+    M.indexing = mine
     _P("[nav-srv] index: walking " .. #all .. " entities of " .. level)
 
     local tick
-    tick = Ext.Events.Tick:Subscribe(function()
+    local function slice()
         local st = M.indexing
-        if st == nil then
-            soft(function() Ext.Events.Tick:Unsubscribe(tick) end)
-            return
-        end
         local stop = math.min(st.at + 150, #st.all)
         for i = st.at, stop do
             local e = st.all[i]
@@ -421,15 +480,83 @@ function M.buildIndex(force)
             -- (a11y-nav, levelIndex). The header was never written, so from 2026-08-06 every
             -- index was discarded (found 2026-12-13: "entrance: hatch" and a passage's thing
             -- never came, as nothing near a portal was known).
-            soft(Ext.IO.SaveFile, M.INDEX_FILE, "#level\t" .. st.level .. "\n" .. table.concat(st.rows, "\n"))
-            _P("[nav-srv] index: " .. st.kept .. " of " .. st.seen .. " -> " .. M.INDEX_FILE)
+            local text = "#level\t" .. st.level .. "\n" .. table.concat(st.rows, "\n")
+            -- The extender drops a message of 0xff000 bytes or more with a line in its own log
+            -- and no error, and the client, having asked, never asked again (review of #11,
+            -- 2026-12-21: ours here is 108 KB, 786 rows). Measured as the JSON that goes, its
+            -- tabs and line ends written as two characters each; over the limit the askers are
+            -- told, and a client so told does not ask again on this level.
+            local reply = { cmd = "index", level = st.level, text = text }
+            local body = soft(Ext.Json.Stringify, reply)
+            local size = type(body) == "string" and #body or #text
+            local sent = 0
+            if size >= M.INDEX_LIMIT then
+                _P("[nav-srv] index: " .. st.kept .. " rows of " .. st.level .. " are " .. size ..
+                   " bytes, over the message limit of " .. M.INDEX_LIMIT .. " - not sent, refused")
+                for u in pairs(st.users) do
+                    M.reply({ cmd = "index", refused = true, tooLarge = size, level = st.level }, u)
+                end
+            else
+                for u in pairs(st.users) do
+                    M.reply(reply, u)
+                    sent = sent + 1
+                end
+            end
+            _P("[nav-srv] index: " .. st.kept .. " of " .. st.seen .. " (" .. size .. " bytes) -> " ..
+               sent .. " player(s)")
             M.indexing = nil
+            -- Then a level another player asked for while this one was walked.
+            walkNext()
+        end
+    end
+    tick = Ext.Events.Tick:Subscribe(function()
+        -- A walk started again (a forced request) leaves this one's tick behind: it stops here
+        -- rather than walk the new one's slices a second time.
+        if M.indexing ~= mine then
+            soft(function() Ext.Events.Tick:Unsubscribe(tick) end)
+            return
+        end
+        local ok, err = pcall(slice)
+        if not ok and M.indexing == mine then
+            soft(function() Ext.Events.Tick:Unsubscribe(tick) end)
+            _P("[nav-srv] index: the walk of " .. level .. " failed at entity " .. tostring(mine.at) ..
+               " (" .. tostring(err) .. ") - ended")
+            M.indexing = nil
+            refuseIndex(level, mine.users)
+            walkNext()
         end
     end)
     return true
 end
 
-local function onMessage(channel, payload)
+--- A player asks for the index of the level their character stands in.
+function M.buildIndex(force, who, user)
+    -- The level the index is *of*: the asker's. Without it the file is a list of things that
+    -- were once somewhere, and after a level change every one of them is a place the layer
+    -- will happily send a character to - which drags them out of the world they are standing in.
+    local level = who and M.levelOf(who) or nil
+    if level == nil then
+        _P("[nav-srv] index: cannot tell which level the sender is in - not building one")
+        if user ~= nil then refuseIndex(nil, { [user] = true }) end
+        return false
+    end
+    local st = M.indexing
+    local users = {}
+    if st ~= nil and st.level == level then
+        if user ~= nil then st.users[user] = true end
+        if not force then return false end
+        users = st.users
+    elseif st ~= nil then
+        local waiting = M.indexWaiting[level] or {}
+        if user ~= nil then waiting[user] = true end
+        M.indexWaiting[level] = waiting
+        return false
+    end
+    if user ~= nil then users[user] = true end
+    return M.walkIndex(level, users)
+end
+
+local function onMessage(channel, payload, user)
     if channel ~= M.CHANNEL then return end
     local msg = soft(Ext.Json.Parse, payload)
     if type(msg) ~= "table" then
@@ -437,13 +564,13 @@ local function onMessage(channel, payload)
         return
     end
     if msg.cmd == "goto" then
-        M.moveTo(tonumber(msg.x), tonumber(msg.y), tonumber(msg.z), msg.speed)
+        M.moveTo(tonumber(msg.x), tonumber(msg.y), tonumber(msg.z), msg.speed, user)
     elseif msg.cmd == "gotoObject" then
-        M.moveToObject(msg.uuid, msg.speed)
+        M.moveToObject(msg.uuid, msg.speed, M.sendersCharacter(msg, user), user)
     elseif msg.cmd == "stop" then
-        M.stop(msg.hard == true)
+        M.stop(msg.hard == true, M.sendersCharacter(msg, user), user)
     elseif msg.cmd == "index" then
-        M.buildIndex(msg.force == true)
+        M.buildIndex(msg.force == true, M.sendersCharacter(msg, user), user)
     elseif msg.cmd == "waypointsAsk" then
         -- The client half is rebuilt on every save load, and the poll below only speaks when the
         -- set *changes* - so without this a reloaded client would wait for the next shrine to be
@@ -454,7 +581,7 @@ local function onMessage(channel, payload)
             local ids = {}
             for id in pairs(set) do ids[#ids + 1] = id end
             table.sort(ids)
-            M.reply({ cmd = "waypoints", ids = ids, fresh = {} })
+            M.reply({ cmd = "waypoints", ids = ids, fresh = {} }, user)
             _P("[nav-srv] waypoints on request: " .. #ids)
         end
     else
@@ -655,7 +782,8 @@ function M.listen()
         _G.A11Y_NAV_NET = nil
     end
     local id = Ext.Events.NetMessage:Subscribe(function(e)
-        onMessage(soft(function() return e.Channel end), soft(function() return e.Payload end))
+        onMessage(soft(function() return e.Channel end), soft(function() return e.Payload end),
+            soft(function() return e.UserID end))
     end)
     if id == nil then
         _P("[nav-srv] FAILED: NetMessage:Subscribe returned nil")

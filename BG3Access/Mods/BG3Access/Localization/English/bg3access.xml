@@ -375,6 +375,43 @@
   <content contentuid="BG3AccessNotSelected" version="1">not selected</content>
   <content contentuid="BG3AccessNotStoppingPressAgain" version="1">Not stopping, press again</content>
   <content contentuid="BG3AccessStopUnsupported" version="1">Not stopping. This build cannot clear the queue, so a stop is impossible</content>
+  <content contentuid="BG3AccessStopRefusedNotYours" version="1">Not stopping: you do not steer this character</content>
+  <content contentuid="BG3AccessKnowledgeImported" version="1">Memory from before the update copied into this save</content>
+  <content contentuid="BG3AccessSlotClosed" version="1">closed</content>
+  <content contentuid="BG3AccessSlotOpen" version="1">open</content>
+  <content contentuid="BG3AccessHost" version="1">host</content>
+  <content contentuid="BG3AccessLobbyReady" version="1">ready</content>
+  <content contentuid="BG3AccessLobbyNotReady" version="1">not ready</content>
+  <content contentuid="BG3AccessPlayerSlot" version="1">Player [1]: [2]</content>
+  <content contentuid="BG3AccessInvite" version="1">Invite</content>
+  <content contentuid="BG3AccessLobbyKick" version="1">Kick [1]</content>
+  <content contentuid="BG3AccessLobby" version="1">Lobby</content>
+  <content contentuid="BG3AccessLobbyPlayers" version="1">Players</content>
+  <content contentuid="BG3AccessLobbySettings" version="1">Session settings</content>
+  <content contentuid="BG3AccessDirectCode" version="1">Direct connection code</content>
+  <content contentuid="BG3AccessCharacterAssign" version="1">Assign characters</content>
+  <content contentuid="BG3AccessCharacterNumber" version="1">Character [1]</content>
+  <content contentuid="BG3AccessAssignMoveLeft" version="1">Give [1] to the player before</content>
+  <content contentuid="BG3AccessAssignMoveRight" version="1">Give [1] to the player after</content>
+  <content contentuid="BG3AccessMultiplayerGames" version="1">Multiplayer games</content>
+  <content contentuid="BG3AccessDirectConnectAddress" version="1">Direct connection address or code</content>
+  <content contentuid="BG3AccessRefresh" version="1">Refresh</content>
+  <content contentuid="BG3AccessSessionSettings" version="1">Session settings</content>
+  <content contentuid="BG3AccessCrossplayFriends" version="1">Crossplay friends</content>
+  <content contentuid="BG3AccessCrossplayProfile" version="1">Player profile</content>
+  <content contentuid="BG3AccessLarianAccount" version="1">Larian account</content>
+  <content contentuid="BG3AccessReportPlayer" version="1">Report a player</content>
+  <content contentuid="BG3AccessReportSummary" version="1">What happened</content>
+  <content contentuid="BG3AccessAccessibilityOff" version="1">Accessibility off. Control Shift F11 turns it on.</content>
+  <content contentuid="BG3AccessAccessibilityCannotStart" version="1">Accessibility could not start: part of the mod did not load.</content>
+  <content contentuid="BG3AccessWorldBindinglistenIn" version="1">Listen in on another player's conversation</content>
+  <content contentuid="BG3AccessListenInAvailable" version="1">[1] is talking to someone. [2] listens in.</content>
+  <content contentuid="BG3AccessAnotherPlayer" version="1">Another player</content>
+  <content contentuid="BG3AccessNoConversationToJoin" version="1">No other player is talking to anyone</content>
+  <content contentuid="BG3AccessListenInRefused" version="1">The game did not let you listen in</content>
+  <content contentuid="BG3AccessListeningIn" version="1">Listening in: [1]</content>
+  <content contentuid="BG3AccessListeningInPlain" version="1">Listening in</content>
+  <content contentuid="BG3AccessListenInUnread" version="1">The player portraits could not be read</content>
   <content contentuid="BG3AccessNotTrained" version="1">not trained</content>
   <content contentuid="BG3AccessNotWalkable" version="1">Not walkable</content>
   <content contentuid="BG3AccessNotWalkingSelected" version="1">Not walking. Selected: </content>

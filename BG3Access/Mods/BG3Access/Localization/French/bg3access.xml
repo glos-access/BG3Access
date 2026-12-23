@@ -375,6 +375,43 @@
   <content contentuid="BG3AccessNotSelected" version="1">non sélectionné</content>
   <content contentuid="BG3AccessNotStoppingPressAgain" version="1">Toujours en marche, appuyez à nouveau</content>
   <content contentuid="BG3AccessStopUnsupported" version="1">Toujours en marche. Cette version ne peut pas vider la file d'attente, l'arrêt est donc impossible</content>
+  <content contentuid="BG3AccessStopRefusedNotYours" version="1">Toujours en marche : vous ne dirigez pas ce personnage</content>
+  <content contentuid="BG3AccessKnowledgeImported" version="1">Mémoire d'avant la mise à jour copiée dans cette sauvegarde</content>
+  <content contentuid="BG3AccessSlotClosed" version="1">fermé</content>
+  <content contentuid="BG3AccessSlotOpen" version="1">libre</content>
+  <content contentuid="BG3AccessHost" version="1">hôte</content>
+  <content contentuid="BG3AccessLobbyReady" version="1">prêt</content>
+  <content contentuid="BG3AccessLobbyNotReady" version="1">pas prêt</content>
+  <content contentuid="BG3AccessPlayerSlot" version="1">Joueur [1] : [2]</content>
+  <content contentuid="BG3AccessInvite" version="1">Inviter</content>
+  <content contentuid="BG3AccessLobbyKick" version="1">Expulser [1]</content>
+  <content contentuid="BG3AccessLobby" version="1">Salon</content>
+  <content contentuid="BG3AccessLobbyPlayers" version="1">Joueurs</content>
+  <content contentuid="BG3AccessLobbySettings" version="1">Paramètres de la session</content>
+  <content contentuid="BG3AccessDirectCode" version="1">Code de connexion directe</content>
+  <content contentuid="BG3AccessCharacterAssign" version="1">Attribuer les personnages</content>
+  <content contentuid="BG3AccessCharacterNumber" version="1">Personnage [1]</content>
+  <content contentuid="BG3AccessAssignMoveLeft" version="1">Donner [1] au joueur précédent</content>
+  <content contentuid="BG3AccessAssignMoveRight" version="1">Donner [1] au joueur suivant</content>
+  <content contentuid="BG3AccessMultiplayerGames" version="1">Parties multijoueur</content>
+  <content contentuid="BG3AccessDirectConnectAddress" version="1">Adresse ou code de connexion directe</content>
+  <content contentuid="BG3AccessRefresh" version="1">Actualiser</content>
+  <content contentuid="BG3AccessSessionSettings" version="1">Paramètres de la session</content>
+  <content contentuid="BG3AccessCrossplayFriends" version="1">Amis cross-play</content>
+  <content contentuid="BG3AccessCrossplayProfile" version="1">Profil du joueur</content>
+  <content contentuid="BG3AccessLarianAccount" version="1">Compte Larian</content>
+  <content contentuid="BG3AccessReportPlayer" version="1">Signaler un joueur</content>
+  <content contentuid="BG3AccessReportSummary" version="1">Ce qui s'est passé</content>
+  <content contentuid="BG3AccessAccessibilityOff" version="1">Accessibilité désactivée. Contrôle Maj F11 la réactive.</content>
+  <content contentuid="BG3AccessAccessibilityCannotStart" version="1">L'accessibilité n'a pas pu démarrer : une partie du mod ne s'est pas chargée.</content>
+  <content contentuid="BG3AccessWorldBindinglistenIn" version="1">Écouter la conversation d'un autre joueur</content>
+  <content contentuid="BG3AccessListenInAvailable" version="1">[1] parle à quelqu'un. [2] pour écouter.</content>
+  <content contentuid="BG3AccessAnotherPlayer" version="1">Un autre joueur</content>
+  <content contentuid="BG3AccessNoConversationToJoin" version="1">Aucun autre joueur ne parle à quelqu'un</content>
+  <content contentuid="BG3AccessListenInRefused" version="1">Le jeu n'a pas permis d'écouter</content>
+  <content contentuid="BG3AccessListeningIn" version="1">Écoute : [1]</content>
+  <content contentuid="BG3AccessListeningInPlain" version="1">Écoute</content>
+  <content contentuid="BG3AccessListenInUnread" version="1">Les portraits des joueurs n'ont pas pu être lus</content>
   <content contentuid="BG3AccessNotTrained" version="1">non maîtrisé</content>
   <content contentuid="BG3AccessNotWalkable" version="1">Non praticable</content>
   <content contentuid="BG3AccessNotWalkingSelected" version="1">Marche non lancée. Sélection : </content>

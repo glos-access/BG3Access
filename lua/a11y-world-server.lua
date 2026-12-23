@@ -10,6 +10,17 @@ local function owns(owner,user)
     local peer=user>>16
     return peer>0 and peer<0xffff and user&0xffff==0 and owner>>16==peer
 end
+-- The character a message names, when the peer who sent it owns it; nil otherwise. In a
+-- multiplayer game every player's layer talks to this one server, so nothing here acts for a
+-- character its sender does not steer (a11y-nav-server asks the same).
+function M.sendersCharacter(actor,user)
+    if type(actor)=="string" then actor=soft(function() return Ext.Entity.Get(actor) end) end
+    if not actor then return nil end
+    local owner=soft(function() return actor.ServerCharacter.UserID end)
+    local partyUser=soft(function() return actor.PartyMember.UserId end)
+    if owns(owner,user) or owns(partyUser,user) then return actor end
+    return nil
+end
 -- Whether a body or container holds a story item, one container deep (a bag in a chest).
 function M.holdsStoryItem(entity,depth)
     depth=depth or 0
@@ -107,6 +118,8 @@ end
 --   blackboard is not known yet; the reading goes to the log either way.
 -- An object found to have neither is not asked again.
 M.noSwitch={}
+-- What was last sent of each object's reading, per player: every player's log holds every
+-- change, not only the first player whose answer saw it.
 M.sentReading={}
 local CNST="Cnst.AnimationState.CurrentState"
 function M.switchOf(id)
@@ -119,6 +132,148 @@ function M.switchOf(id)
     if type(cnst)=="number" then return cnst==0 and "off" or cnst==2 and "on" or "moving",reading end
     if script==nil and cnst==nil then M.noSwitch[id]=true end
     return nil,reading
+end
+-- One party, one answer. Every player's layer asks for sight about every 0.4 s, and in a
+-- multiplayer game up to four of them ask this one server, on the host's computer. What the
+-- party sees is one set for all of them on a level (party knowledge: what one member sees, all
+-- know), and so are a door's state, a story flag and who is sneaking; only who is an enemy of
+-- whom differs from one asker to the next. So the party's part is worked out once per level and
+-- handed to everyone who asks within SHARE_MS, and the facts of each thing are gathered when
+-- the first asker reaches it, so a list cut at 4096 costs no more than it did. The story items,
+-- asked every 3 s, are kept for STORY_SHARE_MS the same way.
+M.SHARE_MS=300
+M.STORY_SHARE_MS=2500
+M.shared={}
+M.sharedStory={}
+-- The time, or nil when the extender will not say. It fell back to 0, believed harmless; but a
+-- clock stuck at 0 keeps every shared sight young for ever, and the party's sight would never
+-- be read again (review of the multiplayer branch, 2026-12-20). No clock now means no sharing.
+local function clock() return soft(function() return Ext.Utils.MonotonicTime() end) end
+-- Everything shared and everything sent, forgotten: when the bridge stops (a reload) and
+-- between the tests' answers.
+function M.forgetShared() M.shared={}; M.sharedStory={}; M.sentReading={} end
+-- Only what is still young is kept: a level the party has left was kept for the whole session
+-- (review of the multiplayer branch, 2026-12-20).
+local function dropOld(kept,now,limit)
+    for level,entry in pairs(kept) do
+        if not now or now-entry.at>=limit then kept[level]=nil end
+    end
+end
+local function levelOf(e)
+    local name=soft(function() return e.Level.LevelName end)
+    return name~=nil and tostring(name)~="" and tostring(name) or nil
+end
+-- SightUuid is a sight identifier, not an entity UUID. The observer's EntityViewshed contains
+-- sight GUIDs; the global aggregate maps those GUIDs to the actual visible entity handles.
+local function readAggregate()
+    return soft(function()
+        local list=Ext.Entity.GetAllEntitiesWithComponent("ServerSightAggregatedData")
+        return list[1].ServerSightAggregatedData.Entities
+    end)
+end
+-- One viewshed as the uuids of what it sees, in its order; each thing's entity is noted in
+-- found, for this call only.
+local function resolve(aggregate,viewshed,found)
+    local ids={}
+    for _,entry in pairs(viewshed) do
+        local entity=soft(function() return aggregate[entry].Entity end)
+        local id=entity and uuid(entity)
+        if id then ids[#ids+1]=id; found[id]=found[id] or entity end
+    end
+    return ids
+end
+-- The shared sight of a level, and for a sight read in this call the aggregate and the
+-- entities it named. The shared part is plain data only: the aggregate and the viewsheds were
+-- kept, and a second player's question read them in a later call, where the extender's objects
+-- are expired (bg3se Docs/API.md, "Object Scopes"; review of the multiplayer branch,
+-- 2026-12-20). Each member's sight is kept as the uuids it saw, and an entity is fetched again
+-- by its uuid only when a later asker needs its facts.
+local function sightOf(level)
+    local now=clock()
+    local cache=now and level and M.shared[level]
+    if cache and now-cache.at<M.SHARE_MS then return cache end
+    local aggregate=readAggregate()
+    if not aggregate then return nil end
+    local found={}
+    cache={at=now,members={},facts={}}
+    -- What the party sees, not only the controlled character: a sighted player has every
+    -- member's sight on screen and loses nothing by switching (docs/world-navigation.md, "Who
+    -- the scanner lists": in half the party turns of a fight an enemy was seen only by a
+    -- companion). Members on this level only, and none while the level cannot be read (a
+    -- level change): two unknown levels are not the same level, and such a sight is not kept.
+    -- The hiding rules below apply to all of it.
+    if not level then return cache,aggregate,found end
+    for _,row in ipairs(soft(function() return Osi.DB_PartyMembers:Get(nil) end) or {}) do
+        local name=type(row[1])=="string" and row[1] or nil
+        local member=name and soft(function() return Ext.Entity.Get(#name>36 and name:sub(-36) or name) end)
+        local id=member and uuid(member)
+        if id and not cache.members[id] and levelOf(member)==level then
+            local viewshed=soft(function() return member.SightEntityViewshed.Viewshed end)
+            cache.members[id]=viewshed and resolve(aggregate,viewshed,found) or false
+        end
+    end
+    dropOld(M.shared,now,M.SHARE_MS)
+    if now then M.shared[level]=cache end
+    return cache,aggregate,found
+end
+-- What every asker sees alike of one thing: what it is, a door's state, a lever's position,
+-- the story flags, death. Gathered once per shared sight.
+local function factsOf(cache,entity,id)
+    local facts=cache.facts[id]
+    if facts then return facts end
+    -- A thing the shared sight names but no asker reached in the call that read it: fetched
+    -- now, in this call, by its uuid.
+    entity=entity or soft(function() return Ext.Entity.Get(id) end)
+    local names=soft(function() return entity:GetAllComponentNames() end) or {}
+    local isCharacter,isDoor,hasLock,hasInventory,usable=false,false,false,false,false
+    for _,name in ipairs(names) do
+        if name:find("UseAction",1,true) then usable=true end
+        if name=="esv::Character" or name=="ServerCharacter" then isCharacter=true
+        elseif name=="eoc::item::DoorComponent" or name=="IsDoor" then isDoor=true
+        elseif name=="eoc::lock::LockComponent" or name=="Lock" then hasLock=true
+        elseif name=="eoc::inventory::OwnerComponent" or name=="InventoryOwner" then hasInventory=true end
+    end
+    -- states: what a sighted player sees of a door at a glance, open or shut, and whether a
+    -- lock holds it. Only the server answers these (Osi.IsOpened, Osi.IsLocked).
+    local state={}
+    if not isCharacter and (isDoor or hasLock) then
+        if isDoor then
+            local open=soft(function() return Osi.IsOpened(id) end)
+            if type(open)=="number" then state.open=open==1 end
+        end
+        local locked=soft(function() return Osi.IsLocked(id) end)
+        if type(locked)=="number" then state.locked=locked==1 end
+    end
+    local readingKey,reading
+    if not isCharacter and usable then
+        local switch,read=M.switchOf(id)
+        if switch then state.switch=switch end
+        -- The server's item flags: TransformChanged decides whether facing is said (the
+        -- story turned or moved the object); the rest goes to the log until a test
+        -- shows what Activated means (docs/world-navigation.md, object state).
+        local flags=soft(function() return tostring(entity.ServerItem.Flags) end)
+        if flags and flags:find("TransformChanged",1,true) then state.moved=true end
+        -- Sent when it differs from what was sent to this player for this object last, so
+        -- the log holds every change and the snapshot does not carry it each time.
+        if flags~=nil or (read and (read.script~=nil or read.cnst~=nil)) then
+            readingKey=tostring(flags).."|"..(read and (tostring(read.script).."|"..tostring(read.springs)
+                .."|"..tostring(read.cnst)) or "")
+            reading={flags=flags,switch=read}
+        end
+    end
+    local dead=isCharacter and soft(function() return Osi.IsDead(id)==1 end)
+    -- Story items, the game's own flag (Osi.IsStoryItem): an item lying in sight, or one
+    -- inside a body or container in sight (Shadowheart's rune in the Dead Thrall,
+    -- 2026-11-27). Living characters are left out: the party carries story items too.
+    if not isCharacter and soft(function() return Osi.IsStoryItem(id)==1 end) then state.story=true end
+    if hasInventory and (dead or not isCharacter) and M.holdsStoryItem(entity) then state.storyInside=true end
+    -- Whom the game never shows (a11y-shown) is not listed: it would give an ambush away
+    -- (no-spoilers rule, 2026-11-30). One answer for every asker, asked here, where the entity
+    -- is at hand also for an asker answered from another's sight.
+    local hidden=isCharacter and not dead and _G.Shown~=nil and _G.Shown.hidden(entity)~=nil
+    facts={isCharacter=isCharacter,dead=dead,hidden=hidden,state=state,readingKey=readingKey,reading=reading}
+    cache.facts[id]=facts
+    return facts
 end
 -- Which side a character is on for this one, by the game's own relation, as the story asks it.
 function M.side(actorId,id)
@@ -133,149 +288,92 @@ function M.sides(actorId,ids)
     end
     return out
 end
+local function storyFor(actor)
+    local level=levelOf(actor)
+    local now=clock()
+    local kept=now and level and M.sharedStory[level]
+    if kept and now-kept.at<M.STORY_SHARE_MS then return kept.list end
+    local list=M.storyItems(actor)
+    dropOld(M.sharedStory,now,M.STORY_SHARE_MS)
+    if now and level then M.sharedStory[level]={at=now,list=list} end
+    return list
+end
+-- The answer, or nil and why there is none. The listener sends the why with the question's
+-- sequence, so the asker hears that it was answered even when there is nothing to give.
 function M.snapshot(actor,user,sequence,story,quests,regions,sides)
-    if not actor then return nil end
-    local owner=soft(function() return actor.ServerCharacter.UserID end)
-    local partyUser=soft(function() return actor.PartyMember.UserId end)
-    if not owns(owner,user) and not owns(partyUser,user) then return nil end
-    -- SightUuid is a sight identifier, not an entity UUID. The observer's
-    -- EntityViewshed contains sight GUIDs; the global aggregate maps those GUIDs
-    -- to the actual visible entity handles. CanSee is empty on the live player.
+    if not M.sendersCharacter(actor,user) then return nil,"not the sender's character" end
+    local actorId=uuid(actor)
     local own=soft(function() return actor.SightEntityViewshed.Viewshed end)
-    local seen,visible={},{}
-    local function take(entity)
-        local id=entity and uuid(entity)
-        if id and not seen[id] then seen[id]=true; visible[#visible+1]=entity end
+    local cache,seen,visible={facts={}},{},{}
+    local found={}
+    local function take(id,entity)
+        if id and not seen[id] then seen[id]=true; visible[#visible+1]={entity=entity or found[id],id=id} end
     end
     if own then
-        local aggregate=soft(function()
-            local list=Ext.Entity.GetAllEntitiesWithComponent("ServerSightAggregatedData")
-            return list[1].ServerSightAggregatedData.Entities
-        end)
-        if not aggregate then return nil end
-        local function takeAll(viewshed)
-            for _,entry in pairs(viewshed) do take(soft(function() return aggregate[entry].Entity end)) end
+        local aggregate
+        cache,aggregate,found=sightOf(levelOf(actor))
+        if not cache then return nil,"no sight" end
+        found=found or {}
+        -- The asker's own sight first, so a list cut at 4096 keeps what the asker sees; the
+        -- character itself is known by its id: the entity Ext.Entity.Get gives back need not be
+        -- the same object as actor, and its sight was taken already. A party member's sight is
+        -- in the shared one already; an asker outside it (no level to read, or not in the
+        -- party's list) has its own viewshed read in this call.
+        local mine=cache.members[actorId]
+        if not mine then
+            aggregate=aggregate or readAggregate()
+            mine=aggregate and resolve(aggregate,own,found) or {}
         end
-        takeAll(own)
-        -- What the party sees, not only the controlled character: a sighted player has every
-        -- member's sight on screen and loses nothing by switching (docs/world-navigation.md, "Who
-        -- the scanner lists": in half the party turns of a fight an enemy was seen only by a
-        -- companion). Members on this level only, and none while the level cannot be read (a
-        -- level change): two unknown levels are not the same level. The hiding rules below apply
-        -- to all of it. The character itself is known by its id: the entity Ext.Entity.Get gives
-        -- back need not be the same object as actor, and its sight was taken already.
-        local function levelOf(e)
-            local name=soft(function() return e.Level.LevelName end)
-            return name~=nil and tostring(name)~="" and tostring(name) or nil
-        end
-        local level=levelOf(actor)
-        local actorUuid=uuid(actor)
-        for _,row in ipairs(level and soft(function() return Osi.DB_PartyMembers:Get(nil) end) or {}) do
-            local name=type(row[1])=="string" and row[1] or nil
-            local member=name and soft(function() return Ext.Entity.Get(#name>36 and name:sub(-36) or name) end)
-            if member and uuid(member)~=actorUuid and levelOf(member)==level then
-                local viewshed=soft(function() return member.SightEntityViewshed.Viewshed end)
-                if viewshed then takeAll(viewshed) end
-            end
+        for _,id in ipairs(mine) do take(id) end
+        for id,ids in pairs(cache.members) do
+            if id~=actorId and ids then for _,seenId in ipairs(ids) do take(seenId) end end
         end
     else
+        -- CanSee is empty on the live player; kept as the fallback for an observer without an
+        -- entity viewshed, and answered for that asker alone.
         local canSee=soft(function() return actor.ServerViewshedParticipant.CanSee end)
-        if not canSee then return nil end
-        for _,entity in pairs(canSee) do take(entity) end
+        if not canSee then return nil,"no sight" end
+        for _,entity in pairs(canSee) do take(uuid(entity),entity) end
     end
-    -- states: what a sighted player sees of a door at a glance, open or shut, and whether a
-    -- lock holds it. Only the server answers these (Osi.IsOpened, Osi.IsLocked).
-    local out={actor=uuid(actor),sequence=sequence,entities={},states={},tiles={}}
-    local actorId=out.actor
+    local out={actor=actorId,sequence=sequence,entities={},states={}}
     out.entities[actorId]="allies"
+    -- What was sent to this player is kept for the level the player stands on: it grew with
+    -- every object of every level for the whole session (review of the multiplayer branch,
+    -- 2026-12-20). A level left and entered again sends each reading once more.
+    local level=levelOf(actor)
+    local mineSent=M.sentReading[user]
+    if not mineSent or mineSent.level~=level then mineSent={level=level,ids={}}; M.sentReading[user]=mineSent end
+    local sent=mineSent.ids
     local count=0
-    for _,entity in ipairs(visible) do
-        local id=uuid(entity)
-        if id then
-            local kind
-            local names=soft(function() return entity:GetAllComponentNames() end) or {}
-            local isCharacter,isDoor,hasLock,hasInventory,usable=false,false,false,false,false
-            for _,name in ipairs(names) do
-                if name:find("UseAction",1,true) then usable=true end
-                if name=="esv::Character" or name=="ServerCharacter" then isCharacter=true
-                elseif name=="eoc::item::DoorComponent" or name=="IsDoor" then isDoor=true
-                elseif name=="eoc::lock::LockComponent" or name=="Lock" then hasLock=true
-                elseif name=="eoc::inventory::OwnerComponent" or name=="InventoryOwner" then hasInventory=true end
-            end
-            local state={}
-            if not isCharacter and (isDoor or hasLock) then
-                if isDoor then
-                    local open=soft(function() return Osi.IsOpened(id) end)
-                    if type(open)=="number" then state.open=open==1 end
-                end
-                local locked=soft(function() return Osi.IsLocked(id) end)
-                if type(locked)=="number" then state.locked=locked==1 end
-            end
-            if not isCharacter and usable then
-                local switch,reading=M.switchOf(id)
-                if switch then state.switch=switch end
-                -- The server's item flags: TransformChanged decides whether facing is said (the
-                -- story turned or moved the object); the rest goes to the log until a test
-                -- shows what Activated means (docs/world-navigation.md, object state).
-                local flags=soft(function() return tostring(entity.ServerItem.Flags) end)
-                if flags and flags:find("TransformChanged",1,true) then state.moved=true end
-                -- Sent when it differs from what was sent for this object last, so the log
-                -- holds every change and the snapshot does not carry it each time.
-                local key=tostring(flags).."|"..(reading and (tostring(reading.script).."|"..tostring(reading.springs)
-                    .."|"..tostring(reading.cnst)) or "")
-                local any=flags~=nil or (reading and (reading.script~=nil or reading.cnst~=nil))
-                if any and M.sentReading[id]~=key then
-                    M.sentReading[id]=key
-                    state.reading={flags=flags,switch=reading}
-                end
-            end
-            local dead=isCharacter and soft(function() return Osi.IsDead(id)==1 end)
-            -- Story items, the game's own flag (Osi.IsStoryItem): an item lying in sight, or one
-            -- inside a body or container in sight (Shadowheart's rune in the Dead Thrall,
-            -- 2026-11-27). Living characters are left out: the party carries story items too.
-            if not isCharacter and soft(function() return Osi.IsStoryItem(id)==1 end) then state.story=true end
-            if hasInventory and (dead or not isCharacter) and M.holdsStoryItem(entity) then state.storyInside=true end
-            if next(state) then out.states[id]=state end
-            local hidden=false
-            if isCharacter then
-                -- A corpse is neither enemy nor ally, so check death first;
-                -- otherwise every body would be listed as a neutral character.
-                kind=dead and "corpses" or M.side(actorId,id)
-                -- Whom the game never shows is not listed: it would give an ambush away (the
-                -- no-spoilers rule, 2026-11-30; a11y-shown).
-                hidden=not dead and _G.Shown~=nil and _G.Shown.hidden(entity)~=nil
-            end
-            if hidden then out.states[id]=nil
-            else out.entities[id]=kind or "visible"; count=count+1 end
-            -- The whole party's sight is a longer list than one character's; a list cut here is
-            -- marked, and the client says so (h.accept), rather than losing the rest in silence.
-            if count>=4096 then out.cut={kept=count,of=#visible}; break end
+    for _,seenThing in ipairs(visible) do
+        local id=seenThing.id
+        local facts=factsOf(cache,seenThing.entity,id)
+        local state
+        for k,v in pairs(facts.state) do state=state or {}; state[k]=v end
+        if facts.readingKey and sent[id]~=facts.readingKey then
+            sent[id]=facts.readingKey
+            state=state or {}; state.reading=facts.reading
         end
+        local kind
+        if facts.isCharacter then
+            -- A corpse is neither enemy nor ally, so check death first;
+            -- otherwise every body would be listed as a neutral character.
+            kind=facts.dead and "corpses" or M.side(actorId,id)
+        end
+        if not facts.hidden then
+            if state then out.states[id]=state end
+            out.entities[id]=kind or "visible"; count=count+1
+        end
+        -- The whole party's sight is a longer list than one character's; a list cut here is
+        -- marked, and the client says so (h.accept), rather than losing the rest in silence.
+        if count>=4096 then out.cut={kept=count,of=#visible}; break end
     end
-    -- AiGridViewshed is present on gameplay lights in BG3, not on this player.
-    -- Never import a light's cells as if they were the observer's visible ground.
-    local viewshed=soft(function() return actor.ServerAiGridViewshed.Viewshed end)
-    out.terrainAvailable=viewshed~=nil
-    if story then out.storyItems=M.storyItems(actor) end
+    if story then out.storyItems=storyFor(actor) end
     if quests then out.questSteps=M.questSteps(actor,quests) end
     if regions then out.regions=M.regions(regions) end
-    if sides then out.sides=M.sides(uuid(actor),sides) end
+    if sides then out.sides=M.sides(actorId,sides) end
     out.sightRange=soft(function() return actor.SightData.Sight end)
         or soft(function() return actor.Sight.Sight end)
-    if viewshed then
-        count=0
-        for subgrid,rows in pairs(viewshed) do
-            for _,cells in pairs(rows) do
-                for _,cell in pairs(cells) do
-                    out.tiles[#out.tiles+1]=tostring(subgrid)..":"..cell.X..":"..cell.Y
-                    count=count+1
-                    if count>=16000 then break end
-                end
-                if count>=16000 then break end
-            end
-            if count>=16000 then break end
-        end
-    end
     return out
 end
 -- Which level each asked object stands on, by the game's own query (Osi.GetRegion, as the
@@ -306,9 +404,7 @@ local LEG_MAX=45
 local function dist(a,b) return math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2+(a[3]-b[3])^2) end
 function M.walkMove(actor,user,point)
     if not actor or type(point)~="table" then return false,"no actor" end
-    local owner=soft(function() return actor.ServerCharacter.UserID end)
-    local partyUser=soft(function() return actor.PartyMember.UserId end)
-    if not owns(owner,user) and not owns(partyUser,user) then return false,"not the sender's character" end
+    if not M.sendersCharacter(actor,user) then return false,"not the sender's character" end
     if soft(function() return actor.CombatParticipant.CombatHandle end) then return false,"in a fight" end
     local x,y,z=tonumber(point[1]),tonumber(point[2]),tonumber(point[3])
     if not x or not y or not z or x~=x or y~=y or z~=z then return false,"invalid point" end
@@ -337,25 +433,29 @@ end
 -- (PurgeOsirisQueue after CharacterMoveToPosition, 30 goal files).
 function M.walkStop(actor,user)
     if not actor then return false,"no actor" end
-    local owner=soft(function() return actor.ServerCharacter.UserID end)
-    local partyUser=soft(function() return actor.PartyMember.UserId end)
-    if not owns(owner,user) and not owns(partyUser,user) then return false,"not the sender's character" end
-    if M.legTick then Ext.Events.Tick:Unsubscribe(M.legTick); M.legTick=nil end
+    if not M.sendersCharacter(actor,user) then return false,"not the sender's character" end
+    M.endLeg(uuid(actor))
     local ok,err=pcall(function() Osi.PurgeOsirisQueue(uuid(actor)) end)
     return ok,ok and nil or tostring(err)
 end
 -- A fight stops the leg at once (live 2026-11-30: a fight began during a leg and the character
 -- had 0 of 9 m of movement on its first turn): the story command would walk on in turn-based
--- mode and spend the movement.
+-- mode and spend the movement. One leg per character: in a multiplayer game two players walk
+-- at once, and a new leg or a stop of one must not end the other's.
+M.legs={}
+function M.endLeg(id)
+    local tick=id and M.legs[id]
+    if tick then Ext.Events.Tick:Unsubscribe(tick); M.legs[id]=nil end
+end
 function M.watchLeg(id,from,actor)
-    if M.legTick then Ext.Events.Tick:Unsubscribe(M.legTick); M.legTick=nil end
+    M.endLeg(id)
     local last,ticks=from,0
-    M.legTick=Ext.Events.Tick:Subscribe(function()
+    M.legs[id]=Ext.Events.Tick:Subscribe(function()
         ticks=ticks+1
         if actor and soft(function() return actor.CombatParticipant.CombatHandle end) then
             pcall(function() Osi.PurgeOsirisQueue(id) end)
             M.legCombat=true
-            if M.legTick then Ext.Events.Tick:Unsubscribe(M.legTick); M.legTick=nil end
+            M.endLeg(id)
             return
         end
         local x,y,z=Osi.GetPosition(id)
@@ -367,7 +467,7 @@ function M.watchLeg(id,from,actor)
             end
             last=here
         end
-        if ticks>3600 and M.legTick then Ext.Events.Tick:Unsubscribe(M.legTick); M.legTick=nil end
+        if ticks>3600 then M.endLeg(id) end
     end)
 end
 -- An action of the bar put on a number key, or taken off them (number 0), as the game does it
@@ -409,9 +509,9 @@ local LOOK_TICKS,LOOK_LIMIT=10,120
 local hotkeyWatch={}
 function M.hotkey(actor,user,request,reply)
     if not actor then return reply(false,"no character") end
-    local owner=soft(function() return actor.ServerCharacter.UserID end)
-    local partyUser=soft(function() return actor.PartyMember.UserId end)
-    if not owns(owner,user) and not owns(partyUser,user) then return reply(false,"not this player's") end
+    -- The one ownership rule of this bridge (M.sendersCharacter); this key kept its own copy
+    -- of it until the review of the multiplayer branch, 2026-12-20.
+    if not M.sendersCharacter(actor,user) then return reply(false,"not this player's") end
     -- Every value from the client is checked before it reaches the game's queue.
     local number,c=tonumber(request.number),soft(function() return actor.HotbarContainer end)
     local system=soft(function() return Ext.System.ServerHotbar end)
@@ -554,6 +654,33 @@ function M.hotkey(actor,user,request,reply)
     end)
     if actorId then hotkeyWatch[actorId]=sub end
 end
+-- How long the answers take, in the log: they run on the host's computer, for every player.
+-- An answer of SLOW_MS or more is counted; the first of a quiet spell is said at once, the rest
+-- in one line with their number and the slowest when the next slow one comes after SLOW_SAY_MS.
+M.SLOW_MS=20
+M.SLOW_SAY_MS=10000
+M.slow={count=0,worst=0}
+local function micro()
+    return soft(function() return Ext.Utils.MicrosecTime() end) or (clock() or 0)*1000
+end
+function M.timing(ms,snapshot)
+    if type(ms)~="number" or ms<M.SLOW_MS then return end
+    local s,now=M.slow,clock()
+    local entities=0
+    for _ in pairs(snapshot and snapshot.entities or {}) do entities=entities+1 end
+    -- With no clock every slow answer is said on its own.
+    if s.since and now and now-s.since<M.SLOW_SAY_MS then
+        s.count=s.count+1
+        if ms>s.worst then s.worst=ms; s.entities=entities end
+        return
+    end
+    if s.count>0 then
+        soft(function() Ext.Utils.PrintWarning(string.format("[a11y] world sight: %d more slow answers, slowest %.1f ms (%d things)",
+            s.count,s.worst,s.entities or 0)) end)
+    end
+    soft(function() Ext.Utils.PrintWarning(string.format("[a11y] world sight: an answer took %.1f ms (%d things)",ms,entities)) end)
+    M.slow={count=0,worst=0,since=now}
+end
 function M.listen()
     if _G.A11Y_WORLD_SERVER then Ext.Events.NetMessage:Unsubscribe(_G.A11Y_WORLD_SERVER) end
     _G.A11Y_WORLD_SERVER=Ext.Events.NetMessage:Subscribe(function(event)
@@ -588,21 +715,37 @@ function M.listen()
             return
         end
         if type(request)~="table" or type(request.actor)~="string" or type(request.sequence)~="number" then return end
-        local ok,snapshot=pcall(M.snapshot,Ext.Entity.Get(request.actor),event.UserID,request.sequence,request.story==true,
-            type(request.quests)=="table" and request.quests or nil,type(request.regions)=="table" and request.regions or nil,
+        local started=micro()
+        local user=event.UserID
+        local ok,snapshot,why=pcall(M.snapshot,soft(function() return Ext.Entity.Get(request.actor) end),user,request.sequence,
+            request.story==true,type(request.quests)=="table" and request.quests or nil,
+            type(request.regions)=="table" and request.regions or nil,
             type(request.sides)=="table" and request.sides or nil)
+        M.timing((micro()-started)/1000,ok and type(snapshot)=="table" and snapshot)
         if not ok then
             M.error=tostring(snapshot)
             if M.error~=M.reportedError then Ext.Utils.PrintError("[a11y] world sight: "..M.error); M.reportedError=M.error end
+            snapshot,why=nil,"error"
         elseif snapshot then
             M.error=nil
-            Ext.Net.PostMessageToUser(event.UserID,M.channel,Ext.Json.Stringify(snapshot))
+        end
+        -- Every question is answered. A refusal or a failure went unanswered, and the asker, which
+        -- asks again only once an answer comes or 1.2 s pass, sat with its sight running out
+        -- (review of the multiplayer branch, 2026-12-20). A refused answer carries the sequence
+        -- and the reason and no entities: the asker takes it as answered with nothing new, and
+        -- keeps the sight it has until that runs out by itself.
+        local answer=snapshot or {actor=request.actor,sequence=request.sequence,refused=tostring(why or "no answer")}
+        local sent=soft(function() Ext.Net.PostMessageToUser(user,M.channel,Ext.Json.Stringify(answer)); return true end)
+        if not sent and not M.unsentSaid then
+            M.unsentSaid=true
+            soft(function() Ext.Utils.PrintWarning("[a11y] world sight: an answer could not be sent") end)
         end
     end)
     M.netId=_G.A11Y_WORLD_SERVER
     return true
 end
 function M.stop()
+    M.forgetShared()
     if M.netId then
         Ext.Events.NetMessage:Unsubscribe(M.netId)
         if _G.A11Y_WORLD_SERVER==M.netId then _G.A11Y_WORLD_SERVER=nil end

@@ -375,6 +375,43 @@
   <content contentuid="BG3AccessNotSelected" version="1">nicht ausgewählt</content>
   <content contentuid="BG3AccessNotStoppingPressAgain" version="1">Nicht angehalten, drückt erneut</content>
   <content contentuid="BG3AccessStopUnsupported" version="1">Nicht angehalten. Dieser Build kann die Warteschlange nicht leeren, daher ist Anhalten unmöglich</content>
+  <content contentuid="BG3AccessStopRefusedNotYours" version="1">Nicht angehalten: Diesen Charakter steuert ihr nicht</content>
+  <content contentuid="BG3AccessKnowledgeImported" version="1">Gedächtnis von vor dem Update in diesen Spielstand übernommen</content>
+  <content contentuid="BG3AccessSlotClosed" version="1">geschlossen</content>
+  <content contentuid="BG3AccessSlotOpen" version="1">frei</content>
+  <content contentuid="BG3AccessHost" version="1">Gastgeber</content>
+  <content contentuid="BG3AccessLobbyReady" version="1">bereit</content>
+  <content contentuid="BG3AccessLobbyNotReady" version="1">nicht bereit</content>
+  <content contentuid="BG3AccessPlayerSlot" version="1">Spieler [1]: [2]</content>
+  <content contentuid="BG3AccessInvite" version="1">Einladen</content>
+  <content contentuid="BG3AccessLobbyKick" version="1">[1] entfernen</content>
+  <content contentuid="BG3AccessLobby" version="1">Lobby</content>
+  <content contentuid="BG3AccessLobbyPlayers" version="1">Spieler</content>
+  <content contentuid="BG3AccessLobbySettings" version="1">Sitzungseinstellungen</content>
+  <content contentuid="BG3AccessDirectCode" version="1">Code für Direktverbindung</content>
+  <content contentuid="BG3AccessCharacterAssign" version="1">Charaktere zuweisen</content>
+  <content contentuid="BG3AccessCharacterNumber" version="1">Charakter [1]</content>
+  <content contentuid="BG3AccessAssignMoveLeft" version="1">[1] dem vorigen Spieler geben</content>
+  <content contentuid="BG3AccessAssignMoveRight" version="1">[1] dem nächsten Spieler geben</content>
+  <content contentuid="BG3AccessMultiplayerGames" version="1">Mehrspielerpartien</content>
+  <content contentuid="BG3AccessDirectConnectAddress" version="1">Adresse oder Code für Direktverbindung</content>
+  <content contentuid="BG3AccessRefresh" version="1">Aktualisieren</content>
+  <content contentuid="BG3AccessSessionSettings" version="1">Sitzungseinstellungen</content>
+  <content contentuid="BG3AccessCrossplayFriends" version="1">Crossplay-Freunde</content>
+  <content contentuid="BG3AccessCrossplayProfile" version="1">Spielerprofil</content>
+  <content contentuid="BG3AccessLarianAccount" version="1">Larian-Konto</content>
+  <content contentuid="BG3AccessReportPlayer" version="1">Spieler melden</content>
+  <content contentuid="BG3AccessReportSummary" version="1">Was passiert ist</content>
+  <content contentuid="BG3AccessAccessibilityOff" version="1">Barrierefreiheit aus. Steuerung Umschalt F11 schaltet sie ein.</content>
+  <content contentuid="BG3AccessAccessibilityCannotStart" version="1">Barrierefreiheit konnte nicht starten: Ein Teil der Mod wurde nicht geladen.</content>
+  <content contentuid="BG3AccessWorldBindinglistenIn" version="1">Gespräch eines anderen Spielers mithören</content>
+  <content contentuid="BG3AccessListenInAvailable" version="1">[1] spricht mit jemandem. [2] hört mit.</content>
+  <content contentuid="BG3AccessAnotherPlayer" version="1">Ein anderer Spieler</content>
+  <content contentuid="BG3AccessNoConversationToJoin" version="1">Kein anderer Spieler spricht gerade mit jemandem</content>
+  <content contentuid="BG3AccessListenInRefused" version="1">Das Spiel hat das Mithören nicht erlaubt</content>
+  <content contentuid="BG3AccessListeningIn" version="1">Hört mit: [1]</content>
+  <content contentuid="BG3AccessListeningInPlain" version="1">Hört mit</content>
+  <content contentuid="BG3AccessListenInUnread" version="1">Die Spielerporträts konnten nicht gelesen werden</content>
   <content contentuid="BG3AccessNotTrained" version="1">nicht geübt</content>
   <content contentuid="BG3AccessNotWalkable" version="1">Nicht begehbar</content>
   <content contentuid="BG3AccessNotWalkingSelected" version="1">Gehe nicht. Ausgewählt: </content>
