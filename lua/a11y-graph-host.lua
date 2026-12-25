@@ -768,7 +768,7 @@ panelFor = function(name, widget)
     if not _G.PanelsGraph then return nil end
     if not panelsAdapter then
         panelsAdapter = _G.PanelsGraph.new({ read = read, text = text, walk = walk, class = class, characterName = characterName, statsId = statsId,
-            renderedText = renderedText, documentLines = documentLines, api = api, label = label,
+            renderedText = renderedText, documentLines = documentLines, api = api, label = label, widgets = widgets,
             buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim,
             sentences = H.sentences, time = function() return H.time() end,
             resourceLines = function(previews) return combatAdapterFor().resourceLines(previews) end,

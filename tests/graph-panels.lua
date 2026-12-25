@@ -727,6 +727,65 @@ do
     campModel.props.SelectedSuppliesAmount = 20; tick(); tick()
     check(not saidSince(mark, "Long rest. Supplies chosen"), "a supply chosen does not say the opening again: " .. tostring(said[#said]))
     canvas.children = {}; tick(); tick()
+
+    -- Keyboard Combine: the game's collection has one slot even while its value is nil.
+    local shaft = item("Shaft", { EntityUUID = "shaft" })
+    local head = item("Head", { EntityUUID = "head", Description = "A broken spear head." })
+    local inventory = slots({ shaft, head })
+    local player = node("Player", { SelectedCharacter = node("Character", { Inventory = inventory }) })
+    local ingredients = setmetatable({}, { __len = function() return 1 end })
+    local combineButton = button("CombineButton", "Combine", { IsEnabled = false })
+    local command = node("ls.DelegateCommand")
+    function command:CanExecute(value) return value == head end
+    local requested
+    function command:Execute(value) requested = value end
+    local function confirmSelection()
+        ingredients[1] = not ingredients[1] and requested or nil
+        combineButton.props.IsEnabled = ingredients[1] ~= nil
+        requested = nil
+        tick()
+    end
+    local model = node("ls.DCCombine", { BaseItem = shaft, Ingredients = ingredients,
+        CurrentPlayer = player, ToggleItemCommand = command })
+    canvas.children = { hotbar, node("ls.UIWidget", { Name = "Combine", ContextName = "Combine", DataContext = model },
+        { combineButton, button("CloseButton") }) }
+    tick(); tick()
+    check(nav.status().focus == "slot/2" and saidSince(0, "Slot 1 of 2, Shaft") and saidSince(0, "Slot 2 of 2, Empty"),
+        "Combine opens on the empty ingredient and reads both slots")
+    press("RETURN")
+    check(nav.status().focus == "item/head" and not ingredients[1], "the inventory picker excludes the base item")
+    press("ESCAPE")
+    check(nav.status().focus == "slot/2" and not ingredients[1], "Escape closes only the picker")
+    press("RETURN")
+    local before = #said
+    press("RETURN")
+    check(requested == head and not ingredients[1] and not saidSince(before, "Combine available"),
+        "the keyboard waits for the game to fill the slot")
+    confirmSelection()
+    check(ingredients[1] == head and nav.status().focus == "slot/2" and saidSince(before, "Combine available"),
+        "Enter fills the slot and reads readiness from the game")
+    press("BACKSPACE")
+    confirmSelection()
+    check(not ingredients[1] and not combineButton.props.IsEnabled, "Backspace clears the ingredient")
+    press("RETURN"); press("RETURN"); confirmSelection(); press("TAB")
+    check(nav.status().focus == "button/CombineButton" and saidSince(before, "Combine, Shaft, Head"),
+        "Tab reads the ingredients on the action")
+    combineButton.click = function()
+        model.props.CurrentState = "Working"
+        combineButton.props.IsEnabled = false
+    end
+    mark = #said
+    press("RETURN")
+    model.props.CurrentState = "Success"
+    model.props.ResultItem = item("Vision of the Absolute")
+    tick(); tick()
+    check(clicks[#clicks] == "CombineButton" and #said == mark + 1 and said[#said] == "Vision of the Absolute",
+        "Combine announces only the result after activation: " .. table.concat(said, " | ", mark + 1))
+    press("TAB"); press("UP")
+    check(saidSince(mark + 1, "Slot 1 of 2, Shaft"), "the player can still review the slots")
+    press("ESCAPE")
+    check(clicks[#clicks] == "CloseButton", "Escape closes the game panel")
+    canvas.children = {}; tick(); tick()
     for k, v in pairs(saved) do Host[k] = v end
 end
 

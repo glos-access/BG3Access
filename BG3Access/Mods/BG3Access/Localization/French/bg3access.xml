@@ -1090,6 +1090,8 @@
   <content contentuid="BG3AccessPickpocket" version="1">Vol à la tire</content>
   <content contentuid="BG3AccessExamine" version="1">Examiner</content>
   <content contentuid="BG3AccessCombine" version="1">Combiner des objets</content>
+  <content contentuid="BG3AccessCombineSlot" version="1">Emplacement [1] sur [2], [3]</content>
+  <content contentuid="BG3AccessCombineReady" version="1">Action disponible, [1]</content>
   <content contentuid="BG3AccessTadpolePowers" version="1">Pouvoirs illithides</content>
   <content contentuid="BG3AccessAmount" version="1">Quantité</content>
   <content contentuid="BG3AccessModsInstalled" version="1">Mods installés</content>

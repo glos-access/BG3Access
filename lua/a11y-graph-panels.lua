@@ -1247,6 +1247,155 @@ function M.new(ui)
     end
     P.party = party
 
+    -- Combine.xaml draws the base and up to four ingredients as icons. The keyboard
+    -- model also has the controller's ToggleItemCommand. It takes the inventory item
+    -- itself and fills the first free ingredient slot. Only CombineButton starts crafting.
+    local combine = {}
+    local function combineInventory(model)
+        local player = read(model, "CurrentPlayer")
+        local character = read(player, "SelectedCharacter")
+        return list(read(character, "Inventory"), "Slots")
+    end
+    local function combineTooltip(slot)
+        return function()
+            for _, widget in ipairs(ui.widgets()) do
+                if read(widget.object, "Name") == "CharacterPanel" then
+                    return modelTipFinder(widget.object, slot)()
+                end
+            end
+        end
+    end
+    local function keyboardCombine(root)
+        local model = read(root, "DataContext")
+        local ingredients = read(model, "Ingredients")
+        local base = read(model, "BaseItem")
+        local controls = named(root, { CombineButton = true, CloseButton = true })
+        local button = controls.CombineButton
+        if not base or not ingredients or not button or not controls.CloseButton then return nil, "combine opening" end
+        local scope = token(root) .. token(model) .. token(base)
+        if combine.scope ~= scope then combine = { scope = scope } end
+        local count = #ingredients
+        local names, used, firstFree = { (itemRow(base)) }, { [tostring(base)] = true }
+        local signature = scope
+        for i = 1, count do
+            local item = ingredients[i]
+            signature = signature .. token(item)
+            if item then
+                used[tostring(item)] = true
+                names[i + 1] = itemRow(item)
+            else
+                firstFree = firstFree or i
+                names[i + 1] = ui.translate("LootEmpty", "Empty")
+            end
+        end
+        local ready = read(button, "IsEnabled") == true
+        local caption = text(read(button, "Content")) or words(button)[1]
+            or ui.translate("h040b1f64g325eg4b46gb957gc2347cf3fb0d", "Combine")
+        local state = tostring(read(model, "CurrentState"))
+        local failure = tostring(read(model, "FailReason"))
+        local message
+        if state == "Success" then
+            message = text(read(read(model, "ResultItem"), "Name"))
+        elseif state == "Fail" or failure ~= "nil" and failure ~= "None" then
+            message = words(root)[1]
+        end
+        local pending = combine.pending
+        if pending then
+            local actual = ingredients[pending.index]
+            if tostring(actual) == pending.expected and (not actual or ready or firstFree or message
+                or ui.time() >= pending.deadline) then
+                combine.pending, combine.picker = nil, nil
+                combine.focus = "slot/" .. (pending.index + 1)
+            elseif message or ui.time() >= pending.deadline then
+                combine.pending = nil
+                message = message or ui.translate("Unavailableba691ba0", "unavailable")
+            end
+        end
+        if combine.picker and combine.picker ~= signature and not combine.pending then combine.picker = nil end
+        local function toggle(item, index, removing)
+            if combine.pending or not P.execute(model, "ToggleItemCommand", item) then return false end
+            combine.pending = { index = index, expected = removing and "nil" or tostring(item),
+                deadline = ui.time() + 1000 }
+            return true
+        end
+        local function slotLabel(i)
+            return ui.format("CombineSlot", "Slot %s of %s, %s", i, count + 1, names[i])
+        end
+        local snapshot, add, finish = builder("Combine", ui.translate("Combine", "Combine items"))
+        snapshot.openFresh, snapshot.resetFocus = true, true
+        snapshot.titleScope = scope
+        if message then
+            snapshot.passiveScope = scope
+            snapshot.passiveSpeech = { key = message, text = message }
+        end
+        if combine.picker then
+            snapshot.title = ui.translate("h283ce3cbg6733g4d4fgb15ag88eaac9d99fa", "Inventory")
+            snapshot.titleScope = scope .. "/picker"
+            for _, slot in ipairs(combineInventory(model)) do
+                local item = read(slot, "Object")
+                if item and not used[tostring(item)] then
+                    local label, _, description = itemRow(item)
+                    local key = "item/" .. tostring(read(item, "EntityUUID") or item)
+                    add({ key = key, label = label, stop = "items", activate = true }, {
+                        description = description, findTooltip = combineTooltip(slot),
+                        run = function() return toggle(item, firstFree, false) end })
+                end
+            end
+            if #snapshot.entries == 0 then
+                add({ key = "empty", stop = "items", label = ui.translate("LootEmpty", "Empty") }, { passive = true })
+            end
+            snapshot.back = "picker/back"
+            local page, bindings = finish(combine.picker .. "/picker")
+            bindings[page.back] = { run = function()
+                combine.picker, combine.pending = nil, nil
+                return true
+            end }
+            return page, bindings
+        end
+        -- The button changes state while crafting. Keep focus and let the game's
+        -- result or error speak alone when the ingredients are still the same.
+        snapshot.rebuildScope = signature
+        snapshot.quietRebuild = true
+        local focus = firstFree and firstFree + 1 or 1
+        snapshot.initialKey = combine.focus or "slot/" .. focus
+        local summary = {}
+        for i = 1, count + 1 do
+            local item = i == 1 and base or ingredients[i - 1]
+            local empty = not item
+            local row = { key = "slot/" .. i, stop = "slots", label = slotLabel(i), speechPosition = false,
+                activate = empty and firstFree == i - 1, secondary = i > 1 and not empty }
+            if ready and row.key == snapshot.initialKey then
+                row.reason = ui.format("CombineReady", "%s available", caption)
+            end
+            local binding = {}
+            if item then
+                local _, _, description = itemRow(item)
+                binding.description, binding.findTooltip = description, modelTipFinder(root, item)
+            end
+            binding.layer = function(action)
+                if action == "focus" then return true end
+                if action == "secondary" and row.secondary then return toggle(item, i - 1, true) end
+                if action == "activate" and row.activate and not combine.pending then
+                    combine.picker, combine.focus = signature, row.key
+                    return true
+                end
+                return false
+            end
+            add(row, binding)
+            summary[#summary + 1] = names[i]
+            if row.key ~= snapshot.initialKey then snapshot.title = snapshot.title .. ". " .. row.label end
+        end
+        local action = ui.format("PanelRowState", "%s, %s", caption, table.concat(summary, ", "))
+        add({ key = "button/CombineButton", stop = "actions", label = action, activate = true, enabled = ready },
+            { control = button })
+        snapshot.back = "button/CloseButton"
+        local page, bindings = finish(signature)
+        bindings[page.back] = { control = controls.CloseButton, layer = function(action)
+            if action == "activate" then combine = {} end
+        end }
+        return page, bindings
+    end
+
     -- Smaller panels read generically, in the order the tree lays them out: their text, their
     -- buttons (the button's own Command), list rows (selected the way a click selects them)
     -- and sliders (moved by their own step). Authored names from each page (Game.pak 2026-11-28):
@@ -1255,7 +1404,6 @@ function M.new(ui)
     --                         LearnCost), TranscribeButton (TranscribeScrollsCommand), CloseButton
     --   (Pickpocket.xaml is the loot adapter's, with its pad twin: the same item model.)
     --   Examine.xaml          the examined character or item's sheet, CloseExamine
-    --   Combine.xaml          the crafting slots and StartActionCommand
     --   TadpolePowersTree.xaml  the illithid powers and their buttons
     --   CharacterFullRespec.xaml  gameplayTabs and finishFullRespec (FinishRespec)
     --   Insert.xaml           the slots an item is put into (SlotsList) beside the bag (Inventory)
@@ -1357,6 +1505,7 @@ function M.new(ui)
         end
         function panel.inspect(widget)
             local root = widget.object
+            if spec.name == "Combine" and read(root, "Name") == "Combine" then return keyboardCombine(root) end
             -- A page about one thing (Examine: the creature or item) is titled by it, on both devices.
             local subject = read(root, "DataContext")
             -- Its last field is the name: a companion's is a reference only the entity names

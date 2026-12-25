@@ -1100,6 +1100,8 @@
   <content contentuid="BG3AccessPickpocket" version="1">Pickpocket</content>
   <content contentuid="BG3AccessExamine" version="1">Examine</content>
   <content contentuid="BG3AccessCombine" version="1">Combine items</content>
+  <content contentuid="BG3AccessCombineSlot" version="1">Slot [1] of [2], [3]</content>
+  <content contentuid="BG3AccessCombineReady" version="1">[1] available</content>
   <content contentuid="BG3AccessTadpolePowers" version="1">Illithid powers</content>
   <content contentuid="BG3AccessAmount" version="1">Amount</content>
   <content contentuid="BG3AccessModsInstalled" version="1">Installed mods</content>

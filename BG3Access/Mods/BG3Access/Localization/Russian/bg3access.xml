@@ -1100,6 +1100,8 @@
   <content contentuid="BG3AccessPickpocket" version="1">Карманная кража</content>
   <content contentuid="BG3AccessExamine" version="1">Осмотр</content>
   <content contentuid="BG3AccessCombine" version="1">Соединение предметов</content>
+  <content contentuid="BG3AccessCombineSlot" version="1">Ячейка [1] из [2], [3]</content>
+  <content contentuid="BG3AccessCombineReady" version="1">Доступно действие «[1]»</content>
   <content contentuid="BG3AccessTadpolePowers" version="1">Силы иллитида</content>
   <content contentuid="BG3AccessAmount" version="1">Количество</content>
   <content contentuid="BG3AccessModsInstalled" version="1">Установленные моды</content>

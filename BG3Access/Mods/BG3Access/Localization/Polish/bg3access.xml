@@ -1100,6 +1100,8 @@
   <content contentuid="BG3AccessPickpocket" version="1">Kradzież kieszonkowa</content>
   <content contentuid="BG3AccessExamine" version="1">Zbadaj</content>
   <content contentuid="BG3AccessCombine" version="1">Łączenie przedmiotów</content>
+  <content contentuid="BG3AccessCombineSlot" version="1">Miejsce [1] z [2], [3]</content>
+  <content contentuid="BG3AccessCombineReady" version="1">Dostępna akcja „[1]”</content>
   <content contentuid="BG3AccessTadpolePowers" version="1">Moce illithidów</content>
   <content contentuid="BG3AccessAmount" version="1">Ilość</content>
   <content contentuid="BG3AccessModsInstalled" version="1">Zainstalowane mody</content>
