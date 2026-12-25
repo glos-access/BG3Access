@@ -145,14 +145,14 @@ M.GAME = {
     -- English game.
     inputModeRow    = { h = { "h8fd300d1gebfdg4ccfg8f56g4a47bc3e434e" } },
     schemeAuto      = { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_0" }, en = { "Automatic" }, ru = { "Авто" }, de = { "Automatisch" },
-                        pl = { "Automatycznie" }, fr = { "Automatique" } },
+                        pl = { "Automatycznie" }, fr = { "Automatique" }, ko = { "자동" } },
     schemeKeyboard  = { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_1" }, en = { "Keyboard only" }, ru = { "Клавиатура" }, de = { "Tastatur" },
-                        pl = { "Tylko klawiatura" }, fr = { "Clavier uniquement", "Clavier" } },
+                        pl = { "Tylko klawiatura" }, fr = { "Clavier uniquement", "Clavier" }, ko = { "키보드 전용" } },
     schemeController= { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_2",
                               "h8477d7d0gd300g4038g900cg9fba6ea3f776" },
                         en = { "Controller only", "Controller" }, ru = { "Контроллер" },
                         de = { "Controller" }, pl = { "Tylko kontroler", "Kontroler" },
-                        fr = { "Manette uniquement", "Manette" } },
+                        fr = { "Manette uniquement", "Manette" }, ko = { "컨트롤러 전용", "컨트롤러" } },
 
     -- The buttons under the dialogue box. The strict reading takes the line from
     -- `TextBodyContainer` and never sees these; this set is what keeps the broad fallback from
@@ -185,7 +185,7 @@ M.GAME = {
     -- What that much food buys, which is the one line of the camp panel worth hearing whole.
     -- A root rather than a handle: the panel writes a sentence around the words, so what is
     -- wanted is the part of "Enough for a Long Rest" that stays put, matched in lower case.
-    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" }, fr = { "repos" } },
+    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" }, fr = { "repos" }, ko = { "휴식" } },
 }
 
 local resolved = {}
@@ -397,6 +397,31 @@ M.LANDMARKS = {
         "Sanctuaire", " sanctuaire",
         "Chapelle", " chapelle",
     },
+    -- Korean puts the thing last ("나무 궤짝", "돌문") and names carry no ending, so a stem must
+    -- end its word: the tail is zero. That alone keeps 관문지기, the gatekeeper, out. The short
+    -- ones, 문 (door), 탑 (tower) and 통 (barrel), also end other words, 주문 (spell) among them:
+    -- see LANDMARK_EXCLUDED below. Checked against the game's Korean names on 2026-12-25.
+    ko = {
+        "문",       -- door, gate, hatch (덧문), portal (차원 관문)
+        "사다리",   -- ladder
+        "계단",     -- stairs
+        "입구",     -- entrance
+        "출구",     -- exit
+        "궤짝",     -- chest
+        "상자",     -- crate
+        "통",       -- barrel
+        "제단",     -- altar, shrine
+        "유적", "폐허",  -- ruins
+        "지하 묘지", -- crypt
+        "무덤",     -- tomb
+        "탑",       -- tower
+        "손잡이",   -- lever
+        "버튼", "단추",  -- button
+        "은닉처",   -- cache
+        "모닥불",   -- campfire
+        "야영지",   -- camp
+        "우물",     -- well
+    },
 }
 
 function M.landmarks() return M.LANDMARKS[M.lang] end
@@ -406,6 +431,16 @@ function M.landmarks() return M.LANDMARKS[M.lang] end
 -- are cut out of a name before the stems are tried, so a real door elsewhere in it still counts.
 M.LANDMARK_EXCLUDED = {
     fr = { "Porte de Baldur" },
+    -- Words that end like 문, 탑, 통 or 제단, and keys, which name the lock they open.
+    ko = {
+        "주문", "신문", "입문", "고문", "심문", "가문", "기도문", "질문", "서문", "격문", "논문",
+        "대화문", "안내문", "선고문", "소문", "운문", "불문", "다문", "음문", "브라이트문", "하베스트문",
+        "포탑", "퀼탑",
+        "고통", "관통", "몸통", "혈통", "복통", "두통", "소통", "정통", "보통", "비통", "전통", "유통",
+        "직통", "소식통",
+        "사제단",
+        "문 열쇠", "궤짝 열쇠", "상자 열쇠", "입구 열쇠", "탑 열쇠", "제단 열쇠",
+    },
 }
 
 function M.landmarkExclusions() return M.LANDMARK_EXCLUDED[M.lang] end
@@ -413,8 +448,8 @@ function M.landmarkExclusions() return M.LANDMARK_EXCLUDED[M.lang] end
 -- The tail a stem may carry before it stops being the same word. In Russian that is a case
 -- ending - two Cyrillic letters, four bytes, enough for "двери" and not for "рюкзак". English
 -- inflects less and the stems are longer, so one byte of plural is all that is wanted, and a
--- longer tail would let "doorway" answer for "door".
-M.STEM_TAIL = { ru = 4, en = 2, de = 2, pl = 2, fr = 2 }
+-- longer tail would let "doorway" answer for "door". A Korean name carries no ending at all.
+M.STEM_TAIL = { ru = 4, en = 2, de = 2, pl = 2, fr = 2, ko = 0 }
 
 function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
 

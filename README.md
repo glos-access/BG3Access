@@ -10,7 +10,7 @@ controller.
 **[Download the newest version](https://github.com/glos-access/BG3Access/releases/latest)**:
 `BG3Access-Setup.exe` sets everything up.
 
-[All keys](docs/keys.md) ([po polsku](docs/keys.pl.md), [en français](docs/keys.fr.md)) · [Report a problem](#reporting-a-problem) · [Thanks](#thanks)
+[All keys](docs/keys.md) ([po polsku](docs/keys.pl.md), [en français](docs/keys.fr.md), [한국어](docs/keys.ko.md)) · [Report a problem](#reporting-a-problem) · [Thanks](#thanks)
 
 The mod is a test release: a lot of the game works, but not everything has been played yet.
 Act 1 has been played the most. Please tell us what does not work.
@@ -45,7 +45,7 @@ Act 1 has been played the most. Please tell us what does not work.
 - **Controller.** The mod follows the game's own controller interface on every screen, in the
   world and in fights, and adds button chords for the scanner and information.
 - **Languages.** The mod speaks the language chosen in the game: English, Russian, German,
-  Polish or French. Names and texts from the game stay as the game shows them.
+  Polish, French or Korean. Names and texts from the game stay as the game shows them.
 - **Screen readers.** Speech goes through the Prism library to NVDA, JAWS, ZDSR and other
   screen readers.
 

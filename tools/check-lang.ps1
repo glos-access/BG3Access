@@ -3,7 +3,7 @@
     Validate native localization resources and stable Lua message references.
 .DESCRIPTION
     English and Russian XML must have the same unique handles and argument numbers.
-    German, Polish and French follow English: a handle English lacks, or different argument
+    German, Polish, French and Korean follow English: a handle English lacks, or different argument
     numbers, is an error; an English handle they lack only warns, since the English is spoken in
     its place.
     Every static mod-owned Lua reference must exist in the native resources.
@@ -16,11 +16,11 @@ $root = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $root 'BG3Access\Mods\BG3Access\Localization'
 $all = @{}
 $errors = [Collections.Generic.List[string]]::new()
-$untranslated = @{ German = [Collections.Generic.List[string]]::new(); Polish = [Collections.Generic.List[string]]::new(); French = [Collections.Generic.List[string]]::new() }
+$untranslated = @{ German = [Collections.Generic.List[string]]::new(); Polish = [Collections.Generic.List[string]]::new(); French = [Collections.Generic.List[string]]::new(); Korean = [Collections.Generic.List[string]]::new() }
 function Get-Arguments([string]$Text) {
     @([regex]::Matches($Text, '\[(\d+)\]') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique) -join ','
 }
-foreach ($language in @('English', 'Russian', 'German', 'Polish', 'French')) {
+foreach ($language in @('English', 'Russian', 'German', 'Polish', 'French', 'Korean')) {
     [xml]$xml = Get-Content -LiteralPath (Join-Path $source "$language\bg3access.xml") -Raw -Encoding UTF8
     $entries = @{}
     foreach ($entry in $xml.contentList.content) {
@@ -34,7 +34,7 @@ foreach ($language in @('English', 'Russian', 'German', 'Polish', 'French')) {
     $all[$language] = $entries
 }
 $english = $all.English
-foreach ($language in @('Russian', 'German', 'Polish', 'French')) {
+foreach ($language in @('Russian', 'German', 'Polish', 'French', 'Korean')) {
     foreach ($handle in $english.Keys) {
         if (-not $all[$language].ContainsKey($handle)) {
             if ($untranslated.ContainsKey($language)) { $untranslated[$language].Add($handle) } else { $errors.Add("Missing $language handle: $handle") }
@@ -80,7 +80,7 @@ if ($errors.Count) {
     $errors | Sort-Object -Unique | ForEach-Object { Write-Host $_ -ForegroundColor Red }
     exit 1
 }
-foreach ($language in @('German', 'Polish', 'French')) {
+foreach ($language in @('German', 'Polish', 'French', 'Korean')) {
     $missing = $untranslated[$language]
     if ($missing.Count) {
         Write-Host ("$language lacks {0} handle(s), spoken in English until translated: {1}" -f $missing.Count, (($missing | Sort-Object) -join ', ')) -ForegroundColor Yellow

@@ -1,0 +1,1317 @@
+<?xml version='1.0' encoding='utf-8'?>
+<contentList>
+  <content contentuid="BG3AccessAChoiceIsNeeded" version="1">선택이 필요합니다</content>
+  <content contentuid="BG3AccessAFeatCanBeChosen" version="1">재주를 선택할 수 있습니다</content>
+  <content contentuid="BG3AccessAbilityBonuses" version="1">능력치 보너스</content>
+  <content contentuid="BG3AccessAbilityPointsAvailable" version="1">사용 가능한 능력치 점수, </content>
+  <content contentuid="BG3AccessAbilityScores" version="1">능력치</content>
+  <content contentuid="BG3AccessAbove" version="1">위쪽</content>
+  <content contentuid="BG3AccessAccept" version="1">확인</content>
+  <content contentuid="BG3AccessAccessibilityOn" version="1">접근성 켜짐</content>
+  <content contentuid="BG3AccessActionAtCursor" version="1">커서 위치에서 행동</content>
+  <content contentuid="BG3AccessActions12ca9c20" version="1">행동: </content>
+  <content contentuid="BG3AccessActionsEmpty" version="1">행동, 비어 있음</content>
+  <content contentuid="BG3AccessAgainst" version="1"> 대 </content>
+  <content contentuid="BG3AccessAhead" version="1">앞</content>
+  <content contentuid="BG3AccessAllies" version="1">아군</content>
+  <content contentuid="BG3AccessAnd" version="1"> 및 </content>
+  <content contentuid="BG3AccessAndDMore" version="1"> 외 [1]개</content>
+  <content contentuid="BG3AccessAnnounceCharacterPosition" version="1">캐릭터 위치 듣기</content>
+  <content contentuid="BG3AccessAnnounceCursorPosition" version="1">커서 위치 듣기</content>
+  <content contentuid="BG3AccessAnotherPlayerHasTakenThisOrigin" version="1">다른 플레이어가 이미 선택한 오리진입니다</content>
+  <content contentuid="BG3AccessArea" version="1">영역</content>
+  <content contentuid="BG3AccessArea7c4726d2" version="1">영역 </content>
+  <content contentuid="BG3AccessArmourClass" version="1">방어도 </content>
+  <content contentuid="BG3AccessArrived" version="1">도착: </content>
+  <content contentuid="BG3AccessArrowDown" version="1">아래쪽 화살표</content>
+  <content contentuid="BG3AccessArrowUp" version="1">위쪽 화살표</content>
+  <content contentuid="BG3AccessAtMost" version="1"> 이하</content>
+  <content contentuid="BG3AccessBag" version="1">가방</content>
+  <content contentuid="BG3AccessBagaa0f5e30" version="1">가방: </content>
+  <content contentuid="BG3AccessBardicInspiration" version="1">바드의 격려</content>
+  <content contentuid="BG3AccessBehind" version="1">뒤</content>
+  <content contentuid="BG3AccessBelow" version="1">아래쪽</content>
+  <content contentuid="BG3AccessBodyFemale" version="1">여성형, 날씬한 체격에 보통 키</content>
+  <content contentuid="BG3AccessBodyFemaleStrong" version="1">여성형, 강인한 체격: 키가 더 크고 어깨가 넓으며 근육질</content>
+  <content contentuid="BG3AccessBodyMale" version="1">남성형, 날씬한 체격에 보통 키</content>
+  <content contentuid="BG3AccessBodyMaleStrong" version="1">남성형, 강인한 체격: 키가 더 크고 어깨가 넓으며 근육질</content>
+  <content contentuid="BG3AccessBodyTypeDescribed" version="1">[1] [2]: [3]</content>
+  <content contentuid="BG3AccessBonus" version="1">보너스 </content>
+  <content contentuid="BG3AccessBook41f9695f" version="1">책: </content>
+  <content contentuid="BG3AccessBoots" version="1">장화</content>
+  <content contentuid="BG3AccessButtonA" version="1"> - A 버튼</content>
+  <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">카메라가 멀리 있습니다, [1]m</content>
+  <content contentuid="BG3AccessCampaign" version="1">캠페인 </content>
+  <content contentuid="BG3AccessCanAddUpTo" version="1">추가 가능한 최대치 </content>
+  <content contentuid="BG3AccessCanBeLowered" version="1">내릴 수 있음</content>
+  <content contentuid="BG3AccessCanBeRaised" version="1">올릴 수 있음</content>
+  <content contentuid="BG3AccessCancelled" version="1">취소됨</content>
+  <content contentuid="BG3AccessCannotBeChanged" version="1">변경할 수 없음</content>
+  <content contentuid="BG3AccessCannotBeChosenHere" version="1">여기서는 선택할 수 없음</content>
+  <content contentuid="BG3AccessCannotBeLoaded" version="1">불러올 수 없음</content>
+  <content contentuid="BG3AccessCannotBePicked" version="1">고를 수 없음</content>
+  <content contentuid="BG3AccessCantrip" version="1">소마법, </content>
+  <content contentuid="BG3AccessCantrips" version="1">소마법</content>
+  <content contentuid="BG3AccessCaptured" version="1">캡처됨, </content>
+  <content contentuid="BG3AccessChannelDivinity" version="1">신성한 권능</content>
+  <content contentuid="BG3AccessChannelOath" version="1">맹세의 권능</content>
+  <content contentuid="BG3AccessCharacterNotFound" version="1">캐릭터를 찾을 수 없습니다</content>
+  <content contentuid="BG3AccessCharacterSheet" version="1">캐릭터 시트</content>
+  <content contentuid="BG3AccessCharismaSavingThrow" version="1">매력 내성 굴림</content>
+  <content contentuid="BG3AccessCheckbox" version="1">체크 상자</content>
+  <content contentuid="BG3AccessChest" version="1">궤짝</content>
+  <content contentuid="BG3AccessChoices" version="1">선택 항목</content>
+  <content contentuid="BG3AccessChosen" version="1">, 선택됨</content>
+  <content contentuid="BG3AccessChosen473e51a9" version="1">선택함 </content>
+  <content contentuid="BG3AccessClassSkills" version="1">직업 기술</content>
+  <content contentuid="BG3AccessCloseButtonA" version="1">. 닫기 - A 버튼</content>
+  <content contentuid="BG3AccessCloserBy0f" version="1">[1] 가까워짐</content>
+  <content contentuid="BG3AccessCollapsed" version="1">축소됨</content>
+  <content contentuid="BG3AccessCombat" version="1">전투. </content>
+  <content contentuid="BG3AccessCombatOver" version="1">전투 종료</content>
+  <content contentuid="BG3AccessConditions" version="1">상태: </content>
+  <content contentuid="BG3AccessConflictingOrInvalidKeyBinding" version="1">키 설정이 겹치거나 올바르지 않습니다</content>
+  <content contentuid="BG3AccessConsole" version="1">콘솔</content>
+  <content contentuid="BG3AccessConstitutionSavingThrow" version="1">건강 내성 굴림</content>
+  <content contentuid="BG3AccessConsumable" version="1">소모품</content>
+  <content contentuid="BG3AccessContainers" version="1">보관함</content>
+  <content contentuid="BG3AccessContinuous" version="1">계속</content>
+  <content contentuid="BG3AccessControllerInterface" version="1">컨트롤러 인터페이스</content>
+  <content contentuid="BG3AccessControllerInterfaceOff" version="1">컨트롤러 인터페이스 꺼짐</content>
+  <content contentuid="BG3AccessCouldNotPress" version="1">, 누를 수 없습니다</content>
+  <content contentuid="BG3AccessCouldNotStartWalking" version="1">이동을 시작할 수 없습니다</content>
+  <content contentuid="BG3AccessCouldNotWalkThere" version="1">그곳으로 이동할 수 없습니다</content>
+  <content contentuid="BG3AccessCountCampaignFew" version="1">캠페인 [1]개</content>
+  <content contentuid="BG3AccessCountCampaignMany" version="1">캠페인 [1]개</content>
+  <content contentuid="BG3AccessCountCampaignOne" version="1">캠페인 [1]개</content>
+  <content contentuid="BG3AccessCountCharacterFew" version="1">[1]자</content>
+  <content contentuid="BG3AccessCountCharacterMany" version="1">[1]자</content>
+  <content contentuid="BG3AccessCountCharacterOne" version="1">[1]자</content>
+  <content contentuid="BG3AccessCountEntryFew" version="1">항목 [1]개</content>
+  <content contentuid="BG3AccessCountEntryMany" version="1">항목 [1]개</content>
+  <content contentuid="BG3AccessCountEntryOne" version="1">항목 [1]개</content>
+  <content contentuid="BG3AccessCountHourFew" version="1">[1]시간</content>
+  <content contentuid="BG3AccessCountHourMany" version="1">[1]시간</content>
+  <content contentuid="BG3AccessCountHourOne" version="1">[1]시간</content>
+  <content contentuid="BG3AccessCountItemFew" version="1">아이템 [1]개</content>
+  <content contentuid="BG3AccessCountItemMany" version="1">아이템 [1]개</content>
+  <content contentuid="BG3AccessCountItemOne" version="1">아이템 [1]개</content>
+  <content contentuid="BG3AccessCountLineFew" version="1">[1]줄</content>
+  <content contentuid="BG3AccessCountLineMany" version="1">[1]줄</content>
+  <content contentuid="BG3AccessCountLineOne" version="1">[1]줄</content>
+  <content contentuid="BG3AccessCountMarkFew" version="1">표식 [1]개</content>
+  <content contentuid="BG3AccessCountMarkMany" version="1">표식 [1]개</content>
+  <content contentuid="BG3AccessCountMarkOne" version="1">표식 [1]개</content>
+  <content contentuid="BG3AccessCountMinuteFew" version="1">[1]분</content>
+  <content contentuid="BG3AccessCountMinuteMany" version="1">[1]분</content>
+  <content contentuid="BG3AccessCountMinuteOne" version="1">[1]분</content>
+  <content contentuid="BG3AccessCountModFew" version="1">모드 [1]개</content>
+  <content contentuid="BG3AccessCountModMany" version="1">모드 [1]개</content>
+  <content contentuid="BG3AccessCountModOne" version="1">모드 [1]개</content>
+  <content contentuid="BG3AccessCountObjectFew" version="1">물체 [1]개</content>
+  <content contentuid="BG3AccessCountObjectMany" version="1">물체 [1]개</content>
+  <content contentuid="BG3AccessCountObjectOne" version="1">물체 [1]개</content>
+  <content contentuid="BG3AccessCountOptionFew" version="1">옵션 [1]개</content>
+  <content contentuid="BG3AccessCountOptionMany" version="1">옵션 [1]개</content>
+  <content contentuid="BG3AccessCountOptionOne" version="1">옵션 [1]개</content>
+  <content contentuid="BG3AccessCountPageFew" version="1">[1]쪽</content>
+  <content contentuid="BG3AccessCountPageMany" version="1">[1]쪽</content>
+  <content contentuid="BG3AccessCountPageOne" version="1">[1]쪽</content>
+  <content contentuid="BG3AccessCountParagraphFew" version="1">문단 [1]개</content>
+  <content contentuid="BG3AccessCountParagraphMany" version="1">문단 [1]개</content>
+  <content contentuid="BG3AccessCountParagraphOne" version="1">문단 [1]개</content>
+  <content contentuid="BG3AccessCountSaveFew" version="1">저장 [1]개</content>
+  <content contentuid="BG3AccessCountSaveMany" version="1">저장 [1]개</content>
+  <content contentuid="BG3AccessCountSaveOne" version="1">저장 [1]개</content>
+  <content contentuid="BG3AccessCountSpellFew" version="1">주문 [1]개</content>
+  <content contentuid="BG3AccessCountSpellMany" version="1">주문 [1]개</content>
+  <content contentuid="BG3AccessCountSpellOne" version="1">주문 [1]개</content>
+  <content contentuid="BG3AccessCountTurnFew" version="1">[1]턴</content>
+  <content contentuid="BG3AccessCountTurnMany" version="1">[1]턴</content>
+  <content contentuid="BG3AccessCountTurnOne" version="1">[1]턴</content>
+  <content contentuid="BG3AccessCreature" version="1">크리처</content>
+  <content contentuid="BG3AccessCreatures" version="1">크리처</content>
+  <content contentuid="BG3AccessCrossing" version="1">통로</content>
+  <content contentuid="BG3AccessCursor" version="1">커서</content>
+  <content contentuid="BG3AccessCursorAtCharacter" version="1">커서가 캐릭터 위치에 있습니다</content>
+  <content contentuid="BG3AccessCursorOn" version="1">커서 위치: </content>
+  <content contentuid="BG3AccessCursorOnTarget" version="1">커서 위치: [1]</content>
+  <content contentuid="BG3AccessCursorSpeed" version="1">커서 속도</content>
+  <content contentuid="BG3AccessCursorStepSize" version="1">커서 한 칸 거리</content>
+  <content contentuid="BG3AccessCycleNavigationOverlay" version="1">탐색 방식 전환</content>
+  <content contentuid="BG3AccessCycleSonar" version="1">소나 전환</content>
+  <content contentuid="BG3AccessCycleWallTones" version="1">벽 소리 전환</content>
+  <content contentuid="BG3AccessDCrossings" version="1">, 통로 [1]개</content>
+  <content contentuid="BG3AccessDKB" version="1">[1]KB</content>
+  <content contentuid="BG3AccessDMB" version="1">[1]MB</content>
+  <content contentuid="BG3AccessDMore" version="1">[1]개 더 있음</content>
+  <content contentuid="BG3AccessDMoreNearestS" version="1">[1]개 더 있음, 가장 가까운 것: [2]</content>
+  <content contentuid="BG3AccessDOn" version="1">[1]개 켜짐</content>
+  <content contentuid="BG3AccessDPadDownOrUpBringsTheViewBack" version="1">. 방향 패드 아래쪽이나 위쪽을 누르면 시점이 돌아옵니다</content>
+  <content contentuid="BG3AccessDThousand" version="1">[1]천</content>
+  <content contentuid="BG3AccessDecimalSeparator" version="1">.</content>
+  <content contentuid="BG3AccessDeflectMissiles" version="1">투사체 반사</content>
+  <content contentuid="BG3AccessDeleted" version="1">삭제됨 </content>
+  <content contentuid="BG3AccessDeprecated" version="1">지원 중단됨</content>
+  <content contentuid="BG3AccessDescribeCurrentPlace" version="1">현재 장소 설명</content>
+  <content contentuid="BG3AccessDescribeReviewTarget" version="1">선택한 대상 설명</content>
+  <content contentuid="BG3AccessDescription" version="1">설명</content>
+  <content contentuid="BG3AccessDexteritySavingThrow" version="1">민첩 내성 굴림</content>
+  <content contentuid="BG3AccessDialogueOver" version="1">대화 종료</content>
+  <content contentuid="BG3AccessDiceSeparator" version="1">d</content>
+  <content contentuid="BG3AccessDidNotArrive" version="1">도착하지 못함: </content>
+  <content contentuid="BG3AccessDifficulty275c1b06" version="1">난이도 </content>
+  <content contentuid="BG3AccessDistanceUnits" version="1">거리 단위</content>
+  <content contentuid="BG3AccessDown" version="1">아래</content>
+  <content contentuid="BG3AccessDraconicAncestry" version="1">드래곤 혈통</content>
+  <content contentuid="BG3AccessEast" version="1">동쪽</content>
+  <content contentuid="BG3AccessEightOClock" version="1">8시 방향</content>
+  <content contentuid="BG3AccessElevenOClock" version="1">11시 방향</content>
+  <content contentuid="BG3AccessEmailAddress" version="1">이메일 주소</content>
+  <content contentuid="BG3AccessEmpty" version="1">, 비어 있음</content>
+  <content contentuid="BG3AccessEmpty00ad24a7" version="1">비어 있음, </content>
+  <content contentuid="BG3AccessEnd" version="1">끝</content>
+  <content contentuid="BG3AccessEndOfTheList" version="1">목록 끝</content>
+  <content contentuid="BG3AccessEnemiesd9a04af8" version="1">적 </content>
+  <content contentuid="BG3AccessEnoughForALongRest" version="1">긴 휴식에 충분함</content>
+  <content contentuid="BG3AccessEntries" version="1"> 항목. </content>
+  <content contentuid="BG3AccessEntriesArrowsMoveEnterSelects" version="1">개 항목. 화살표로 이동하고 Enter로 선택합니다.</content>
+  <content contentuid="BG3AccessEntry" version="1">항목</content>
+  <content contentuid="BG3AccessEquipment12499cb6" version="1">장비: </content>
+  <content contentuid="BG3AccessEquipped" version="1">장착됨</content>
+  <content contentuid="BG3AccessEveryChoiceIsMade" version="1">모든 선택을 마쳤습니다</content>
+  <content contentuid="BG3AccessEveryChoiceIsMadeTheLevelUpCanBeFinished" version="1">모든 선택을 마쳤습니다. 레벨 상승을 완료할 수 있습니다</content>
+  <content contentuid="BG3AccessEverything" version="1">전체</content>
+  <content contentuid="BG3AccessEverythingIsChosenYGoesOnToTheName" version="1">모두 선택했습니다. Y를 누르면 이름 입력으로 넘어갑니다</content>
+  <content contentuid="BG3AccessEverythingStandingThatWayIsNoCloserToTheArea" version="1">그쪽에는 해당 지역에 더 가까운 것이 없습니다</content>
+  <content contentuid="BG3AccessEverythinga0a44ed8" version="1">전체</content>
+  <content contentuid="BG3AccessExits" version="1">출구</content>
+  <content contentuid="BG3AccessExpanded" version="1">확장됨</content>
+  <content contentuid="BG3AccessExpertise" version="1">통달</content>
+  <content contentuid="BG3AccessExpertise2b3bcb2b" version="1">통달</content>
+  <content contentuid="BG3AccessFacing" version="1">바라보는 방향</content>
+  <content contentuid="BG3AccessFailure" version="1">실패</content>
+  <content contentuid="BG3AccessFeatures" version="1">특성</content>
+  <content contentuid="BG3AccessFeet" version="1">피트</content>
+  <content contentuid="BG3AccessFileName" version="1">파일 이름</content>
+  <content contentuid="BG3AccessFilledIn" version="1">입력됨</content>
+  <content contentuid="BG3AccessFilmPlaying" version="1">영상이 재생 중입니다</content>
+  <content contentuid="BG3AccessFilmPlayingEscapeSkips" version="1">영상이 재생 중입니다. Esc를 누르면 건너뜁니다</content>
+  <content contentuid="BG3AccessFiveOClock" version="1">5시 방향</content>
+  <content contentuid="BG3AccessFocusLost" version="1">초점을 잃음</content>
+  <content contentuid="BG3AccessFocusWatcherEnabled" version="1">초점 감시 켜짐. 패드를 움직이십시오. 초점이 없는 화면은 전체를 읽습니다.</content>
+  <content contentuid="BG3AccessFollowSurfaceDown" version="1">아래쪽 지면으로 이동</content>
+  <content contentuid="BG3AccessFollowSurfaceUp" version="1">위쪽 지면으로 이동</content>
+  <content contentuid="BG3AccessFourOClock" version="1">4시 방향</content>
+  <content contentuid="BG3AccessFromMemoryOpenTheJournalToRefreshIt" version="1">이전 정보입니다. 일지를 열면 새로 고쳐집니다</content>
+  <content contentuid="BG3AccessFullRespec" version="1">전체 재설정</content>
+  <content contentuid="BG3AccessFurtherBy0f" version="1">[1] 멀어짐</content>
+  <content contentuid="BG3AccessGameMenu" version="1">게임 메뉴</content>
+  <content contentuid="BG3AccessGoingNoFurther" version="1">, 더 이동하지 않음</content>
+  <content contentuid="BG3AccessGold" version="1">금화 </content>
+  <content contentuid="BG3AccessGoneTheListHasBeenRefreshed" version="1">사라졌습니다. 목록을 새로 고쳤습니다</content>
+  <content contentuid="BG3AccessGraphRoleComboBox" version="1">목록</content>
+  <content contentuid="BG3AccessGraphRoleEdit" version="1">입력란</content>
+  <content contentuid="BG3AccessGraphRoleSlider" version="1">슬라이더</content>
+  <content contentuid="BG3AccessGraphRoleString" version="1">제목</content>
+  <content contentuid="BG3AccessGraphRoleTickBox" version="1">체크 상자</content>
+  <content contentuid="BG3AccessGridPlace" version="1">[1]행, [2]열</content>
+  <content contentuid="BG3AccessGuardian" version="1">수호자</content>
+  <content contentuid="BG3AccessHalfMeleeWeaponDamage" version="1">근거리 무기 피해의 절반</content>
+  <content contentuid="BG3AccessHalfOffHandWeaponDamage" version="1">보조 무기 피해의 절반</content>
+  <content contentuid="BG3AccessHalfRangedOffHandWeaponDamage" version="1">원거리 보조 무기 피해의 절반</content>
+  <content contentuid="BG3AccessHalfRangedWeaponDamage" version="1">원거리 무기 피해의 절반</content>
+  <content contentuid="BG3AccessHalfSDamage" version="1">[1] 피해의 절반</content>
+  <content contentuid="BG3AccessHalfThrownItemDamage" version="1">투척 아이템 피해의 절반</content>
+  <content contentuid="BG3AccessHalfUnarmedDamage" version="1">맨손 피해의 절반</content>
+  <content contentuid="BG3AccessHalfWeaponDamage" version="1">무기 피해의 절반</content>
+  <content contentuid="BG3AccessHazardousSurface" version="1">위험한 표면</content>
+  <content contentuid="BG3AccessHazards" version="1">위험 요소</content>
+  <content contentuid="BG3AccessHazards88da2def" version="1">위험 요소</content>
+  <content contentuid="BG3AccessHeading" version="1">제목</content>
+  <content contentuid="BG3AccessHealth" version="1">생명력</content>
+  <content contentuid="BG3AccessHealth5595463e" version="1">생명력 </content>
+  <content contentuid="BG3AccessHere" version="1">이곳</content>
+  <content contentuid="BG3AccessHoldingTheController" version="1">컨트롤러 제어 중</content>
+  <content contentuid="BG3AccessHonourMode" version="1">명예 모드</content>
+  <content contentuid="BG3AccessHour" version="1">시간</content>
+  <content contentuid="BG3AccessIncludingABonusOf" version="1">포함된 보너스 +</content>
+  <content contentuid="BG3AccessInformation" version="1">정보</content>
+  <content contentuid="BG3AccessInside" version="1">안쪽: </content>
+  <content contentuid="BG3AccessInspectReviewTarget" version="1">선택한 대상 살펴보기</content>
+  <content contentuid="BG3AccessInspectTargetUnderCursor" version="1">커서 위치의 대상 살펴보기</content>
+  <content contentuid="BG3AccessInspectionUnavailable" version="1">살펴볼 수 없습니다</content>
+  <content contentuid="BG3AccessGameMenuUnavailable" version="1">게임 메뉴를 열 수 없습니다</content>
+  <content contentuid="BG3AccessInstalledOff" version="1">설치됨, 꺼짐</content>
+  <content contentuid="BG3AccessInstalledOn" version="1">설치됨, 켜짐</content>
+  <content contentuid="BG3AccessIntelligenceSavingThrow" version="1">지능 내성 굴림</content>
+  <content contentuid="BG3AccessInteractAtCursor" version="1">커서 위치에서 상호 작용</content>
+  <content contentuid="BG3AccessInteractWithReviewTarget" version="1">선택한 대상과 상호 작용</content>
+  <content contentuid="BG3AccessInteractables" version="1">상호 작용 대상</content>
+  <content contentuid="BG3AccessInteractingWith" version="1">상호 작용 중: </content>
+  <content contentuid="BG3AccessInteractingWithTarget" version="1">상호 작용 중: [1]</content>
+  <content contentuid="BG3AccessInteractionUnavailable" version="1">상호 작용할 수 없습니다</content>
+  <content contentuid="BG3AccessInteractionNothingHappened" version="1">아무 일도 일어나지 않았습니다</content>
+  <content contentuid="BG3AccessInteractionNoWay" version="1">그곳으로 가는 길이 없습니다</content>
+  <content contentuid="BG3AccessStillOnTheWay" version="1">아직 이동 중입니다</content>
+  <content contentuid="BG3AccessInteractionNoWayUp" version="1">그곳으로 가는 길이 없습니다, [1]m 위</content>
+  <content contentuid="BG3AccessInteractionNoWayDown" version="1">그곳으로 가는 길이 없습니다, [1]m 아래</content>
+  <content contentuid="BG3AccessInvalidName" version="1">올바르지 않은 이름입니다</content>
+  <content contentuid="BG3AccessItem" version="1">아이템</content>
+  <content contentuid="BG3AccessJournal" version="1">일지</content>
+  <content contentuid="BG3AccessKeyDownEvent" version="1">키 누름 이벤트</content>
+  <content contentuid="BG3AccessKeyHeldBy" version="1">열쇠 소지자: </content>
+  <content contentuid="BG3AccessKeyNearby" version="1">열쇠가 근처에 있음</content>
+  <content contentuid="BG3AccessKi" version="1">기</content>
+  <content contentuid="BG3AccessLandmarks" version="1">지형지물</content>
+  <content contentuid="BG3AccessLayOnHands" version="1">치유의 손길</content>
+  <content contentuid="BG3AccessLeft" version="1">왼쪽</content>
+  <content contentuid="BG3AccessLeftBumper" version="1">왼쪽 범퍼</content>
+  <content contentuid="BG3AccessLeftStick" version="1">왼쪽 스틱</content>
+  <content contentuid="BG3AccessLeftTrigger" version="1">왼쪽 트리거</content>
+  <content contentuid="BG3AccessLevel" version="1">레벨 </content>
+  <content contentuid="BG3AccessLevelDSlot" version="1">[1]레벨 슬롯</content>
+  <content contentuid="BG3AccessLevelDSpell" version="1">[1]레벨 주문</content>
+  <content contentuid="BG3AccessLevelUp" version="1">레벨 상승</content>
+  <content contentuid="BG3AccessLevelUpNextClass" version="1">다음 직업</content>
+  <content contentuid="BG3AccessLevelUpPreviousClass" version="1">이전 직업</content>
+  <content contentuid="BG3AccessLine" version="1">줄</content>
+  <content contentuid="BG3AccessList" version="1">목록</content>
+  <content contentuid="BG3AccessLocationUnknown" version="1">위치를 알 수 없습니다</content>
+  <content contentuid="BG3AccessLockpicking" version="1">자물쇠 따기 난이도 </content>
+  <content contentuid="BG3AccessLoot" version="1">전리품</content>
+  <content contentuid="BG3AccessM" version="1">m</content>
+  <content contentuid="BG3AccessMapPoint" version="1">지도 지점</content>
+  <content contentuid="BG3AccessMark" version="1">표식</content>
+  <content contentuid="BG3AccessMarkers" version="1">마커</content>
+  <content contentuid="BG3AccessMarks" version="1">개 표식</content>
+  <content contentuid="BG3AccessMartial" version="1">군용</content>
+  <content contentuid="BG3AccessMechanism" version="1">장치</content>
+  <content contentuid="BG3AccessMeleeMainHand" version="1">근거리, 주 무기</content>
+  <content contentuid="BG3AccessMeleeOffHand" version="1">근거리, 보조 무기</content>
+  <content contentuid="BG3AccessMeleeRange" version="1">근거리 범위</content>
+  <content contentuid="BG3AccessMeleeSpellAttack" version="1">근거리 주문 공격</content>
+  <content contentuid="BG3AccessMeleeWeaponAttack" version="1">근거리 무기 공격</content>
+  <content contentuid="BG3AccessMeleeWeaponDamage" version="1">근거리 무기 피해</content>
+  <content contentuid="BG3AccessMenuSpeechOff" version="1">메뉴 음성 꺼짐</content>
+  <content contentuid="BG3AccessMenuSpeechOn" version="1">메뉴 음성 켜짐. </content>
+  <content contentuid="BG3AccessMetres" version="1">미터, </content>
+  <content contentuid="BG3AccessMetres8c206186" version="1">미터</content>
+  <content contentuid="BG3AccessMinute" version="1">분</content>
+  <content contentuid="BG3AccessMod" version="1">모드</content>
+  <content contentuid="BG3AccessModifier" version="1">보정치 </content>
+  <content contentuid="BG3AccessModsMissing" version="1">누락된 모드 있음</content>
+  <content contentuid="BG3AccessMonthApril" version="1">4월</content>
+  <content contentuid="BG3AccessMonthAugust" version="1">8월</content>
+  <content contentuid="BG3AccessMonthDecember" version="1">12월</content>
+  <content contentuid="BG3AccessMonthFebruary" version="1">2월</content>
+  <content contentuid="BG3AccessMonthJanuary" version="1">1월</content>
+  <content contentuid="BG3AccessMonthJuly" version="1">7월</content>
+  <content contentuid="BG3AccessMonthJune" version="1">6월</content>
+  <content contentuid="BG3AccessMonthMarch" version="1">3월</content>
+  <content contentuid="BG3AccessMonthMay" version="1">5월</content>
+  <content contentuid="BG3AccessMonthNovember" version="1">11월</content>
+  <content contentuid="BG3AccessMonthOctober" version="1">10월</content>
+  <content contentuid="BG3AccessMonthSeptember" version="1">9월</content>
+  <content contentuid="BG3AccessMoveCursorBackward" version="1">커서를 뒤로 이동</content>
+  <content contentuid="BG3AccessMoveCursorForward" version="1">커서를 앞으로 이동</content>
+  <content contentuid="BG3AccessMoveCursorLeft" version="1">커서를 왼쪽으로 이동</content>
+  <content contentuid="BG3AccessMoveCursorRight" version="1">커서를 오른쪽으로 이동</content>
+  <content contentuid="BG3AccessMoveCursorToReviewTarget" version="1">커서를 선택한 대상으로 이동</content>
+  <content contentuid="BG3AccessMoveToCursor" version="1">커서 위치로 이동</content>
+  <content contentuid="BG3AccessMovementUnavailable" version="1">이동할 수 없습니다</content>
+  <content contentuid="BG3AccessMoving" version="1">이동 중</content>
+  <content contentuid="BG3AccessMoving6e862940" version="1">이동 중</content>
+  <content contentuid="BG3AccessNavigationAudioVolume" version="1">탐색 소리 음량</content>
+  <content contentuid="BG3AccessNavigationFocus" version="1">탐색 모드</content>
+  <content contentuid="BG3AccessNavigationFocusOff" version="1">탐색 모드 꺼짐</content>
+  <content contentuid="BG3AccessNavigationFocusOn" version="1">탐색 모드 켜짐</content>
+  <content contentuid="BG3AccessNavigationOverlay" version="1">탐색 방식</content>
+  <content contentuid="BG3AccessNavigationSettings" version="1">탐색 설정</content>
+  <content contentuid="BG3AccessNearby" version="1">근처: </content>
+  <content contentuid="BG3AccessNearestMarker" version="1">가장 가까운 마커: </content>
+  <content contentuid="BG3AccessNeed" version="1">필요 </content>
+  <content contentuid="BG3AccessNeutrals" version="1">중립</content>
+  <content contentuid="BG3AccessNew" version="1">새 항목</content>
+  <content contentuid="BG3AccessNewInside" version="1">안에 새 항목 있음</content>
+  <content contentuid="BG3AccessNewLevel" version="1">새 레벨</content>
+  <content contentuid="BG3AccessNewWaypoint" version="1">새 순간 이동진</content>
+  <content contentuid="BG3AccessNextScannerCategory" version="1">다음 스캐너 범주</content>
+  <content contentuid="BG3AccessNextScannerItem" version="1">다음 스캐너 대상</content>
+  <content contentuid="BG3AccessNextScannerSubcategory" version="1">다음 스캐너 하위 범주</content>
+  <content contentuid="BG3AccessNoChange" version="1">변화 없음</content>
+  <content contentuid="BG3AccessNoConditions" version="1">상태 없음</content>
+  <content contentuid="BG3AccessNoData" version="1">정보 없음</content>
+  <content contentuid="BG3AccessNoDetails" version="1">세부 정보 없음</content>
+  <content contentuid="BG3AccessNoDirectRoute" version="1">: 바로 가는 길 없음</content>
+  <content contentuid="BG3AccessNoDirectRoute7b7acebd" version="1">바로 가는 길 없음</content>
+  <content contentuid="BG3AccessNoEnemiesInSight" version="1">보이는 적 없음</content>
+  <content contentuid="BG3AccessNoEntries" version="1">항목 없음</content>
+  <content contentuid="BG3AccessNoFocus" version="1">초점 없음</content>
+  <content contentuid="BG3AccessNoKey" version="1">열쇠 없음</content>
+  <content contentuid="BG3AccessNoLines" version="1">내용 없음</content>
+  <content contentuid="BG3AccessNoObjectiveInSight" version="1">보이는 목표 없음</content>
+  <content contentuid="BG3AccessNoObjectsInThisCategory" version="1">이 범주에는 대상이 없습니다</content>
+  <content contentuid="BG3AccessNoPathToCursor" version="1">커서 위치로 가는 길이 없습니다</content>
+  <content contentuid="BG3AccessNoPrompts" version="1">버튼 안내 없음</content>
+  <content contentuid="BG3AccessNoRouteThere" version="1">그곳으로 가는 길이 없습니다</content>
+  <content contentuid="BG3AccessNoRouteThereItIsNoLongerHere" version="1">가는 길이 없습니다: 대상이 더 이상 이곳에 없습니다</content>
+  <content contentuid="BG3AccessNoRouteThereThatIsAnotherPlace" version="1">가는 길이 없습니다: 다른 장소에 있습니다</content>
+  <content contentuid="BG3AccessNoTargetFoundNearby" version="1">근처에 대상이 없음</content>
+  <content contentuid="BG3AccessNoTargetSelected" version="1">선택한 대상이 없습니다</content>
+  <content contentuid="BG3AccessNoTooltip" version="1">도움말 없음</content>
+  <content contentuid="BG3AccessNoWalkableSurfaceAbove" version="1">위쪽에 걸을 수 있는 지면이 없습니다</content>
+  <content contentuid="BG3AccessNoWalkableSurfaceBelow" version="1">아래쪽에 걸을 수 있는 지면이 없습니다</content>
+  <content contentuid="BG3AccessNorth" version="1">북쪽</content>
+  <content contentuid="BG3AccessNortheast" version="1">북동쪽</content>
+  <content contentuid="BG3AccessNorthwest" version="1">북서쪽</content>
+  <content contentuid="BG3AccessNotEnoughForALongRest" version="1">긴 휴식에 부족함</content>
+  <content contentuid="BG3AccessNotGettingCloser" version="1">가까워지지 않음: </content>
+  <content contentuid="BG3AccessNotGoingAnywhere" version="1">이동 중이 아닙니다</content>
+  <content contentuid="BG3AccessNotHoldingTheController" version="1">컨트롤러를 제어하고 있지 않습니다</content>
+  <content contentuid="BG3AccessNotInCombat" version="1">전투 중이 아닙니다</content>
+  <content contentuid="BG3AccessNotInstalled" version="1">설치되지 않음</content>
+  <content contentuid="BG3AccessNotSearched" version="1">수색하지 않음</content>
+  <content contentuid="BG3AccessNotSelected" version="1">선택 안 됨</content>
+  <content contentuid="BG3AccessNotStoppingPressAgain" version="1">멈추지 않습니다. 다시 누르십시오</content>
+  <content contentuid="BG3AccessStopUnsupported" version="1">멈추지 않습니다. 이 버전에서는 대기열을 비울 수 없어 멈출 수 없습니다</content>
+  <content contentuid="BG3AccessNotTrained" version="1">숙련되지 않음</content>
+  <content contentuid="BG3AccessNotWalkable" version="1">걸을 수 없음</content>
+  <content contentuid="BG3AccessNotWalkingSelected" version="1">이동하지 않음. 선택한 대상: </content>
+  <content contentuid="BG3AccessNothingIsOpen" version="1">열린 화면이 없습니다</content>
+  <content contentuid="BG3AccessNothingMore" version="1">더 이상 없음</content>
+  <content contentuid="BG3AccessNothingNearby" version="1">근처에 아무것도 없습니다</content>
+  <content contentuid="BG3AccessNothingSelected" version="1">선택한 항목이 없습니다</content>
+  <content contentuid="BG3AccessNothingStandsThatWayTurnOrComeCloser" version="1">그쪽에는 아무것도 없습니다. 방향을 돌리거나 더 다가가십시오</content>
+  <content contentuid="BG3AccessNothingToCapture" version="1">캡처할 내용이 없습니다</content>
+  <content contentuid="BG3AccessNothingToHeadForThatWay" version="1">그쪽에는 향할 곳이 없습니다</content>
+  <content contentuid="BG3AccessNothingToPress" version="1">누를 항목 없음</content>
+  <content contentuid="BG3AccessNothingToRepeat" version="1">다시 읽을 내용 없음</content>
+  <content contentuid="BG3AccessNothingToSearch" version="1">검색할 내용 없음</content>
+  <content contentuid="BG3AccessNothingUnderTheCursor" version="1">커서 위치에 아무것도 없습니다</content>
+  <content contentuid="BG3AccessNumber" version="1">숫자</content>
+  <content contentuid="BG3AccessObjective" version="1">목표</content>
+  <content contentuid="BG3AccessObjectived454bec6" version="1">목표</content>
+  <content contentuid="BG3AccessObjects" version="1">물체</content>
+  <content contentuid="BG3AccessOf" version="1">/</content>
+  <content contentuid="BG3AccessOff" version="1">꺼짐</content>
+  <content contentuid="BG3AccessOffHandAttack" version="1">보조 무기 공격</content>
+  <content contentuid="BG3AccessOffHandWeaponDamage" version="1">보조 무기 피해</content>
+  <content contentuid="BG3AccessOn" version="1">켜짐</content>
+  <content contentuid="BG3AccessOncePerRest" version="1">휴식당 1회</content>
+  <content contentuid="BG3AccessOncePerShortRest" version="1">짧은 휴식당 1회</content>
+  <content contentuid="BG3AccessOncePerTurn" version="1">턴당 1회</content>
+  <content contentuid="BG3AccessOpenState" version="1">열림</content>
+  <content contentuid="BG3AccessForbiddenUse" version="1">사용 금지</content>
+  <content contentuid="BG3AccessOneOClock" version="1">1시 방향</content>
+  <content contentuid="BG3AccessOption" version="1">옵션</content>
+  <content contentuid="BG3AccessOverloaded" version="1">과중량</content>
+  <content contentuid="BG3AccessPadDownEvent" version="1">패드 누름 이벤트</content>
+  <content contentuid="BG3AccessPage" version="1">쪽</content>
+  <content contentuid="BG3AccessParagraph" version="1">문단</content>
+  <content contentuid="BG3AccessPassiveFeature" version="1">상시 특성</content>
+  <content contentuid="BG3AccessPasswordBox" version="1">암호 입력란</content>
+  <content contentuid="BG3AccessPathLength" version="1">경로 길이</content>
+  <content contentuid="BG3AccessPathCosts" version="1">이동력 [1] 소모</content>
+  <content contentuid="BG3AccessPcs" version="1">개</content>
+  <content contentuid="BG3AccessPercent" version="1">퍼센트</content>
+  <content contentuid="BG3AccessPingReviewTarget" version="1">선택한 대상까지 경로 소리 재생</content>
+  <content contentuid="BG3AccessPlace" version="1">장소: </content>
+  <content contentuid="BG3AccessPlaces" version="1">장소</content>
+  <content contentuid="BG3AccessPlaySonarWhileHeld" version="1">누르는 동안 소나 재생</content>
+  <content contentuid="BG3AccessPlayTime" version="1">플레이 시간 </content>
+  <content contentuid="BG3AccessPlayWallTonesWhileHeld" version="1">누르는 동안 벽 소리 재생</content>
+  <content contentuid="BG3AccessPlaythrough" version="1">플레이</content>
+  <content contentuid="BG3AccessPointsOfInterest" version="1">관심 지점</content>
+  <content contentuid="BG3AccessPositionOf" version="1">[2] 중 [1]</content>
+  <content contentuid="BG3AccessPositionUnknown" version="1">위치를 알 수 없습니다</content>
+  <content contentuid="BG3AccessPressAgainToWalk" version="1">다시 누르면 이동</content>
+  <content contentuid="BG3AccessPressEnterThenTheNewKeyOrChordEscapeCancels" version="1">Enter를 누른 다음 새 키나 키 조합을 누르십시오. Esc를 누르면 취소합니다.</content>
+  <content contentuid="BG3AccessPressTheNewKeyOrChordEscapeCancels" version="1">새 키나 키 조합을 누르십시오. Esc를 누르면 취소합니다.</content>
+  <content contentuid="BG3AccessPreviousScannerCategory" version="1">이전 스캐너 범주</content>
+  <content contentuid="BG3AccessPreviousScannerItem" version="1">이전 스캐너 대상</content>
+  <content contentuid="BG3AccessPreviousScannerSubcategory" version="1">이전 스캐너 하위 범주</content>
+  <content contentuid="BG3AccessPrice" version="1">가격 </content>
+  <content contentuid="BG3AccessPrimaryAbility" version="1">주 능력</content>
+  <content contentuid="BG3AccessPrimaryCursorMode" version="1">기본 커서 방식</content>
+  <content contentuid="BG3AccessPublished" version="1">게시됨 </content>
+  <content contentuid="BG3AccessQuestTarget" version="1">퀘스트 목표</content>
+  <content contentuid="BG3AccessQuickMenu" version="1">빠른 메뉴</content>
+  <content contentuid="BG3AccessRaceSkills" version="1">종족 기술</content>
+  <content contentuid="BG3AccessRadialMenu" version="1">원형 메뉴</content>
+  <content contentuid="BG3AccessRadioButton" version="1">라디오 버튼</content>
+  <content contentuid="BG3AccessRadius" version="1">반경 </content>
+  <content contentuid="BG3AccessRageCharge" version="1">격노 횟수</content>
+  <content contentuid="BG3AccessRaisingTo" version="1">, 상승 후 </content>
+  <content contentuid="BG3AccessRange" version="1">범위 </content>
+  <content contentuid="BG3AccessRangedMainHand" version="1">원거리, 주 무기</content>
+  <content contentuid="BG3AccessRangedOffHand" version="1">원거리, 보조 무기</content>
+  <content contentuid="BG3AccessRangedOffHandAttack" version="1">원거리 보조 무기 공격</content>
+  <content contentuid="BG3AccessRangedOffHandWeaponDamage" version="1">원거리 보조 무기 피해</content>
+  <content contentuid="BG3AccessRangedSpellAttack" version="1">원거리 주문 공격</content>
+  <content contentuid="BG3AccessRangedWeapon" version="1">원거리 무기</content>
+  <content contentuid="BG3AccessRangedWeaponAttack" version="1">원거리 무기 공격</content>
+  <content contentuid="BG3AccessRangedWeaponDamage" version="1">원거리 무기 피해</content>
+  <content contentuid="BG3AccessRatingD" version="1">평점 [1]</content>
+  <content contentuid="BG3AccessReaction" version="1">대응</content>
+  <content contentuid="BG3AccessRecenterOnCharacter" version="1">캐릭터 위치로 되돌리기</content>
+  <content contentuid="BG3AccessReferences" version="1">참조 항목</content>
+  <content contentuid="BG3AccessRemainingMovement" version="1">남은 이동력</content>
+  <content contentuid="BG3AccessRespec" version="1">재설정</content>
+  <content contentuid="BG3AccessRestoreNavigationDefaults" version="1">탐색 설정 기본값 복원</content>
+  <content contentuid="BG3AccessReviewAllies" version="1">다음 아군</content>
+  <content contentuid="BG3AccessReviewEnemies" version="1">다음 적</content>
+  <content contentuid="BG3AccessReviewExits" version="1">다음 출구</content>
+  <content contentuid="BG3AccessReviewInteractables" version="1">다음 상호 작용 대상</content>
+  <content contentuid="BG3AccessReviewNeutralCharacters" version="1">다음 중립 캐릭터</content>
+  <content contentuid="BG3AccessReviewPointsOfInterest" version="1">다음 관심 지점</content>
+  <content contentuid="BG3AccessReviewPreviousAlly" version="1">이전 아군</content>
+  <content contentuid="BG3AccessReviewPreviousEnemy" version="1">이전 적</content>
+  <content contentuid="BG3AccessReviewPreviousExit" version="1">이전 출구</content>
+  <content contentuid="BG3AccessReviewPreviousInteractable" version="1">이전 상호 작용 대상</content>
+  <content contentuid="BG3AccessReviewPreviousNeutralCharacter" version="1">이전 중립 캐릭터</content>
+  <content contentuid="BG3AccessReviewPreviousPointOfInterest" version="1">이전 관심 지점</content>
+  <content contentuid="BG3AccessReviewPreviousUnexploredOpening" version="1">이전 미탐험 통로</content>
+  <content contentuid="BG3AccessReviewUnexploredOpenings" version="1">다음 미탐험 통로</content>
+  <content contentuid="BG3AccessReviewWithPageUpAndPageDown" version="1">Page Up과 Page Down으로 살펴봅니다</content>
+  <content contentuid="BG3AccessRight" version="1">오른쪽</content>
+  <content contentuid="BG3AccessRightBumper" version="1">오른쪽 범퍼</content>
+  <content contentuid="BG3AccessRightStick" version="1">오른쪽 스틱</content>
+  <content contentuid="BG3AccessRightTrigger" version="1">오른쪽 트리거</content>
+  <content contentuid="BG3AccessRollButtonY" version="1">굴리기 - Y 버튼</content>
+  <content contentuid="BG3AccessRolled" version="1">굴림 결과 </content>
+  <content contentuid="BG3AccessRollsAgainst" version="1">판정 능력: </content>
+  <content contentuid="BG3AccessRuneKey" version="1">룬 열쇠</content>
+  <content contentuid="BG3AccessRuneTablet" version="1">룬 석판</content>
+  <content contentuid="BG3AccessSDamage" version="1">[1] 피해</content>
+  <content contentuid="BG3AccessSDownloads" version="1">다운로드 [1]회</content>
+  <content contentuid="BG3AccessSMore" version="1">, [1]개 더 있음</content>
+  <content contentuid="BG3AccessSave" version="1">저장</content>
+  <content contentuid="BG3AccessSave157dca92" version="1">저장</content>
+  <content contentuid="BG3AccessSaveGroup" version="1">, 저장 그룹, </content>
+  <content contentuid="BG3AccessSaved" version="1">저장됨</content>
+  <content contentuid="BG3AccessSaving" version="1">저장 중</content>
+  <content contentuid="BG3AccessScannerRange" version="1">스캐너 범위</content>
+  <content contentuid="BG3AccessScanningUnavailable" version="1">스캔할 수 없습니다</content>
+  <content contentuid="BG3AccessScreenReadingOn" version="1">화면 읽기 켜짐</content>
+  <content contentuid="BG3AccessScreenWithNoEntries" version="1">항목이 없는 화면</content>
+  <content contentuid="BG3AccessSections" version="1">구역</content>
+  <content contentuid="BG3AccessSelectionEditingInThisSectionIsNotSupportedYet" version="1">이 구역에서는 아직 선택 항목을 편집할 수 없습니다</content>
+  <content contentuid="BG3AccessSevenOClock" version="1">7시 방향</content>
+  <content contentuid="BG3AccessShiftTab" version="1">Shift+Tab</content>
+  <content contentuid="BG3AccessSlideAlongWalls" version="1">벽을 따라 미끄러지기</content>
+  <content contentuid="BG3AccessSlider" version="1">슬라이더</content>
+  <content contentuid="BG3AccessSlopeTone" version="1">높낮이 소리</content>
+  <content contentuid="BG3AccessSonar" version="1">소나</content>
+  <content contentuid="BG3AccessSonarRange" version="1">소나 범위</content>
+  <content contentuid="BG3AccessSorceryPoint" version="1">소서리 포인트</content>
+  <content contentuid="BG3AccessSouth" version="1">남쪽</content>
+  <content contentuid="BG3AccessSoutheast" version="1">남동쪽</content>
+  <content contentuid="BG3AccessSouthwest" version="1">남서쪽</content>
+  <content contentuid="BG3AccessSpellPreparation" version="1">주문 준비</content>
+  <content contentuid="BG3AccessSpellReplacement" version="1">주문 교체</content>
+  <content contentuid="BG3AccessStandingStill" version="1">멈춰 있음</content>
+  <content contentuid="BG3AccessStart" version="1">시작</content>
+  <content contentuid="BG3AccessStepCursorBackward" version="1">커서를 뒤로 한 칸 이동</content>
+  <content contentuid="BG3AccessStepCursorForward" version="1">커서를 앞으로 한 칸 이동</content>
+  <content contentuid="BG3AccessStepCursorLeft" version="1">커서를 왼쪽으로 한 칸 이동</content>
+  <content contentuid="BG3AccessStepCursorRight" version="1">커서를 오른쪽으로 한 칸 이동</content>
+  <content contentuid="BG3AccessSteps" version="1">한 칸씩</content>
+  <content contentuid="BG3AccessStillToChoose" version="1">아직 선택하지 않음: </content>
+  <content contentuid="BG3AccessStolen" version="1">훔친 물건</content>
+  <content contentuid="BG3AccessStop" version="1">정지</content>
+  <content contentuid="BG3AccessStopHard" version="1">즉시 정지</content>
+  <content contentuid="BG3AccessStopWithTheStick" version="1">. 스틱을 움직이면 멈춥니다</content>
+  <content contentuid="BG3AccessStrengthSavingThrow" version="1">근력 내성 굴림</content>
+  <content contentuid="BG3AccessSuccess" version="1">성공</content>
+  <content contentuid="BG3AccessSuperiorityDie" version="1">우월성 주사위</content>
+  <content contentuid="BG3AccessSupplies" version="1">물자 </content>
+  <content contentuid="BG3AccessSurfaceAbove" version="1">위쪽 지면</content>
+  <content contentuid="BG3AccessSurfaceBelow" version="1">아래쪽 지면</content>
+  <content contentuid="BG3AccessTabOne" version="1">탭 1</content>
+  <content contentuid="BG3AccessTabTwo" version="1">탭 2</content>
+  <content contentuid="BG3AccessTags" version="1">태그: </content>
+  <content contentuid="BG3AccessTaken" version="1">습득함: </content>
+  <content contentuid="BG3AccessTargetGone" version="1">대상이 사라짐: </content>
+  <content contentuid="BG3AccessTargetNoLongerAvailable" version="1">대상을 더 이상 이용할 수 없습니다</content>
+  <content contentuid="BG3AccessTenOClock" version="1">10시 방향</content>
+  <content contentuid="BG3AccessText" version="1"> - </content>
+  <content contentuid="BG3AccessText0fM" version="1">[1]m</content>
+  <content contentuid="BG3AccessText0fMLeft" version="1">, [1]m 남음</content>
+  <content contentuid="BG3AccessText1fMillion" version="1">[1]백만</content>
+  <content contentuid="BG3AccessTextBox" version="1">입력란</content>
+  <content contentuid="BG3AccessTheChoicesAreNotFinished" version="1">아직 선택을 마치지 않았습니다</content>
+  <content contentuid="BG3AccessControllerInterfaceRequired" version="1">컨트롤러 인터페이스가 꺼져 있습니다. 컨트롤러를 연결하고 컨트롤러의 버튼을 누르십시오. 입력 모드는 자동으로 두어도 됩니다</content>
+  <content contentuid="BG3AccessTheGameIsAsking" version="1">게임에서 묻습니다. </content>
+  <content contentuid="BG3AccessTheGameIsWaitingForAnAnswer" version="1">게임이 응답을 기다리고 있습니다</content>
+  <content contentuid="BG3AccessTheNameIsNotAccepted" version="1">사용할 수 없는 이름입니다</content>
+  <content contentuid="BG3AccessTheTargetIsInAnotherPlace" version="1">대상이 다른 장소에 있음: </content>
+  <content contentuid="BG3AccessTheirTurn" version="1">상대 턴</content>
+  <content contentuid="BG3AccessThereAreTargetsInOtherPlaces" version="1">다른 장소에 대상이 있습니다: </content>
+  <content contentuid="BG3AccessThereIsNoGroundThatWay" version="1">그쪽에는 지면이 없습니다</content>
+  <content contentuid="BG3AccessThereIsNoWalkingToThatTarget" version="1">그 대상까지 걸어갈 수 없습니다</content>
+  <content contentuid="BG3AccessThisObjectiveHasNoPointOnTheMap" version="1">이 목표는 지도에 표시된 지점이 없음</content>
+  <content contentuid="BG3AccessThisObjectiveIsNotInTheGameSOwnQuestList" version="1">이 목표는 게임의 퀘스트 목록에 없음</content>
+  <content contentuid="BG3AccessThisObjectiveSTargetIsInAnotherPlace" version="1">이 목표의 대상이 다른 장소에 있음: </content>
+  <content contentuid="BG3AccessThisObjectiveSTargetIsNotInThisPlace" version="1">이 목표의 대상이 이곳에 없음</content>
+  <content contentuid="BG3AccessThisScreenCannotBeRead" version="1">이 화면은 읽을 수 없습니다</content>
+  <content contentuid="BG3AccessThisScreenCannotBeReadThroughTheTree" version="1">이 화면은 트리로 읽을 수 없습니다</content>
+  <content contentuid="BG3AccessThrow" version="1">투척</content>
+  <content contentuid="BG3AccessThrownItemDamage" version="1">투척 아이템 피해</content>
+  <content contentuid="BG3AccessToTheArea" version="1">, 지역까지 </content>
+  <content contentuid="BG3AccessTooltipDepthLimitReached" version="1">도움말을 더 이상 깊이 열 수 없습니다</content>
+  <content contentuid="BG3AccessTopOfTheList" version="1">목록 처음</content>
+  <content contentuid="BG3AccessTotal" version="1">, 합계 </content>
+  <content contentuid="BG3AccessTrade" version="1">거래</content>
+  <content contentuid="BG3AccessTrained" version="1">숙련</content>
+  <content contentuid="BG3AccessTraps" version="1">함정</content>
+  <content contentuid="BG3AccessTurn" version="1">현재 턴: </content>
+  <content contentuid="BG3AccessTurn9b473845" version="1">턴</content>
+  <content contentuid="BG3AccessTurnLeft45Degrees" version="1">왼쪽으로 45도 회전</content>
+  <content contentuid="BG3AccessTurnListenerLeft" version="1">듣는 방향을 왼쪽으로 회전</content>
+  <content contentuid="BG3AccessTurnListenerRight" version="1">듣는 방향을 오른쪽으로 회전</content>
+  <content contentuid="BG3AccessTurnRight45Degrees" version="1">오른쪽으로 45도 회전</content>
+  <content contentuid="BG3AccessTutorial" version="1">튜토리얼. </content>
+  <content contentuid="BG3AccessTwoOClock" version="1">2시 방향</content>
+  <content contentuid="BG3AccessTypeWithTheKeyboard" version="1">키보드로 입력하십시오</content>
+  <content contentuid="BG3AccessUnarmedAttack" version="1">맨손 공격</content>
+  <content contentuid="BG3AccessUnarmedDamage" version="1">맨손 피해</content>
+  <content contentuid="BG3AccessUnavailable" version="1">, 사용할 수 없음</content>
+  <content contentuid="BG3AccessUnavailableba691ba0" version="1">사용할 수 없음</content>
+  <content contentuid="BG3AccessUnbound" version="1">지정되지 않음</content>
+  <content contentuid="BG3AccessUnderwear" version="1">속옷</content>
+  <content contentuid="BG3AccessUnexplored" version="1">미탐험</content>
+  <content contentuid="BG3AccessUnexploredBoundary" version="1">미탐험 지역 경계</content>
+  <content contentuid="BG3AccessUnexploredOrBlocked" version="1">미탐험 지역이거나 막혀 있음</content>
+  <content contentuid="BG3AccessUnspentAbilityPoints" version="1">남은 능력치 점수: </content>
+  <content contentuid="BG3AccessUpdateAvailable" version="1">업데이트 있음</content>
+  <content contentuid="BG3AccessUpdated" version="1">업데이트됨 </content>
+  <content contentuid="BG3AccessUseLeftAndRightToChangeThisSettingEscapeClosesSettings" version="1">왼쪽과 오른쪽 화살표로 설정을 변경합니다. Esc를 누르면 설정을 닫습니다.</content>
+  <content contentuid="BG3AccessVanity" version="1">야영지 복장</content>
+  <content contentuid="BG3AccessVanityBoots" version="1">야영지 장화</content>
+  <content contentuid="BG3AccessVanityClothes" version="1">야영지 의상</content>
+  <content contentuid="BG3AccessVersatile" version="1">다용도</content>
+  <content contentuid="BG3AccessVersion" version="1">버전 </content>
+  <content contentuid="BG3AccessVersion10fb8127" version="1">버전 </content>
+  <content contentuid="BG3AccessWalkable" version="1">걸을 수 있음</content>
+  <content contentuid="BG3AccessWalking" version="1">이동 중, </content>
+  <content contentuid="BG3AccessWalking5774f7b3" version="1">이동 중: </content>
+  <content contentuid="BG3AccessWalkingThatWay" version="1">. 그쪽으로 이동 중: </content>
+  <content contentuid="BG3AccessWalkingTo" version="1">이동 중: </content>
+  <content contentuid="BG3AccessWalkingToTheCrossing" version="1">통로로 이동 중</content>
+  <content contentuid="BG3AccessWallToneRange" version="1">벽 소리 범위</content>
+  <content contentuid="BG3AccessWallTones" version="1">벽 소리</content>
+  <content contentuid="BG3AccessWarPriestAction" version="1">전쟁 사제 추가 공격</content>
+  <content contentuid="BG3AccessWaypoint" version="1">순간 이동진</content>
+  <content contentuid="BG3AccessWeaponDamage" version="1">무기 피해</content>
+  <content contentuid="BG3AccessWeight" version="1">무게 </content>
+  <content contentuid="BG3AccessWest" version="1">서쪽</content>
+  <content contentuid="BG3AccessWhereAmI" version="1">현재 위치</content>
+  <content contentuid="BG3AccessWisdomSavingThrow" version="1">지혜 내성 굴림</content>
+  <content contentuid="BG3AccessWithMods" version="1">모드 사용</content>
+  <content contentuid="BG3AccessWorldBindingallies" version="1">다음 아군</content>
+  <content contentuid="BG3AccessWorldBindingalliesPrevious" version="1">이전 아군</content>
+  <content contentuid="BG3AccessWorldBindingbackward" version="1">커서를 뒤로 이동</content>
+  <content contentuid="BG3AccessWorldBindingcategoryNext" version="1">다음 스캐너 범주</content>
+  <content contentuid="BG3AccessWorldBindingcategoryPrevious" version="1">이전 스캐너 범주</content>
+  <content contentuid="BG3AccessWorldBindingdescribe" version="1">선택한 대상 설명</content>
+  <content contentuid="BG3AccessWorldBindingdescribePlace" version="1">현재 장소 설명</content>
+  <content contentuid="BG3AccessWorldBindingdownFloor" version="1">아래쪽 지면으로 이동</content>
+  <content contentuid="BG3AccessWorldBindingenemies" version="1">다음 적</content>
+  <content contentuid="BG3AccessWorldBindingenemiesPrevious" version="1">이전 적</content>
+  <content contentuid="BG3AccessWorldBindingexits" version="1">다음 출구</content>
+  <content contentuid="BG3AccessWorldBindingexitsPrevious" version="1">이전 출구</content>
+  <content contentuid="BG3AccessWorldBindingforward" version="1">커서를 앞으로 이동</content>
+  <content contentuid="BG3AccessWorldBindingholdSonar" version="1">누르는 동안 소나 재생</content>
+  <content contentuid="BG3AccessWorldBindingholdWalls" version="1">누르는 동안 벽 소리 재생</content>
+  <content contentuid="BG3AccessWorldBindinginspectCursor" version="1">커서 위치의 대상 살펴보기</content>
+  <content contentuid="BG3AccessWorldBindinginspectReview" version="1">선택한 대상 살펴보기</content>
+  <content contentuid="BG3AccessWorldBindinginteractCursor" version="1">커서 위치에서 상호 작용</content>
+  <content contentuid="BG3AccessWorldBindingcastNow" version="1">선택한 대상에 바로 시전</content>
+  <content contentuid="BG3AccessWorldBindinginteractReview" version="1">선택한 대상과 상호 작용</content>
+  <content contentuid="BG3AccessWorldBindingmenuReview" version="1">선택한 대상의 게임 메뉴</content>
+  <content contentuid="BG3AccessWorldBindingleft" version="1">커서를 왼쪽으로 이동</content>
+  <content contentuid="BG3AccessWorldBindingmarkers" version="1">다음 관심 지점</content>
+  <content contentuid="BG3AccessWorldBindingmarkersPrevious" version="1">이전 관심 지점</content>
+  <content contentuid="BG3AccessWorldBindingmove" version="1">커서 위치로 이동</content>
+  <content contentuid="BG3AccessWorldBindingneutrals" version="1">다음 중립 캐릭터</content>
+  <content contentuid="BG3AccessWorldBindingneutralsPrevious" version="1">이전 중립 캐릭터</content>
+  <content contentuid="BG3AccessWorldBindingnext" version="1">다음 스캐너 대상</content>
+  <content contentuid="BG3AccessWorldBindingobjects" version="1">다음 상호 작용 대상</content>
+  <content contentuid="BG3AccessWorldBindingobjectsPrevious" version="1">이전 상호 작용 대상</content>
+  <content contentuid="BG3AccessWorldBindingoverlay" version="1">탐색 방식 전환</content>
+  <content contentuid="BG3AccessWorldBindingpartyPosition" version="1">캐릭터 위치 듣기</content>
+  <content contentuid="BG3AccessWorldBindingping" version="1">선택한 대상까지 경로 소리 재생</content>
+  <content contentuid="BG3AccessWorldBindingposition" version="1">커서 위치 듣기</content>
+  <content contentuid="BG3AccessWorldBindingprevious" version="1">이전 스캐너 대상</content>
+  <content contentuid="BG3AccessWorldBindingrecenter" version="1">캐릭터 위치로 되돌리기</content>
+  <content contentuid="BG3AccessWorldBindingreviewToCursor" version="1">커서를 선택한 대상으로 이동</content>
+  <content contentuid="BG3AccessWorldBindingright" version="1">커서를 오른쪽으로 이동</content>
+  <content contentuid="BG3AccessWorldBindingsettings" version="1">탐색 설정</content>
+  <content contentuid="BG3AccessWorldBindingsonarMode" version="1">소나 전환</content>
+  <content contentuid="BG3AccessWorldBindingstepBackward" version="1">커서를 뒤로 한 칸 이동</content>
+  <content contentuid="BG3AccessWorldBindingstepForward" version="1">커서를 앞으로 한 칸 이동</content>
+  <content contentuid="BG3AccessWorldBindingstepLeft" version="1">커서를 왼쪽으로 한 칸 이동</content>
+  <content contentuid="BG3AccessWorldBindingstepRight" version="1">커서를 오른쪽으로 한 칸 이동</content>
+  <content contentuid="BG3AccessWorldBindingsubcategoryNext" version="1">다음 스캐너 하위 범주</content>
+  <content contentuid="BG3AccessWorldBindingsubcategoryPrevious" version="1">이전 스캐너 하위 범주</content>
+  <content contentuid="BG3AccessWorldBindingtoggle" version="1">탐색 모드</content>
+  <content contentuid="BG3AccessWorldBindingturnLeft" version="1">듣는 방향을 왼쪽으로 회전</content>
+  <content contentuid="BG3AccessWorldBindingturnRight" version="1">듣는 방향을 오른쪽으로 회전</content>
+  <content contentuid="BG3AccessWorldBindingturnStepLeft" version="1">왼쪽으로 45도 회전</content>
+  <content contentuid="BG3AccessWorldBindingturnStepRight" version="1">오른쪽으로 45도 회전</content>
+  <content contentuid="BG3AccessWorldBindingupFloor" version="1">위쪽 지면으로 이동</content>
+  <content contentuid="BG3AccessWorldBindingwallMode" version="1">벽 소리 전환</content>
+  <content contentuid="BG3AccessWorldBindingwhere" version="1">현재 위치</content>
+  <content contentuid="BG3AccessWorldCategoryall" version="1">전체</content>
+  <content contentuid="BG3AccessWorldCategorycharacters" version="1">캐릭터</content>
+  <content contentuid="BG3AccessWorldCategoryhazards" version="1">위험 요소</content>
+  <content contentuid="BG3AccessWorldCategoryitems" version="1">아이템</content>
+  <content contentuid="BG3AccessWorldCategorymarkers" version="1">관심 지점</content>
+  <content contentuid="BG3AccessWorldCategoryunexplored" version="1">미탐험</content>
+  <content contentuid="BG3AccessWorldCategoryobjects" version="1">상호 작용 대상</content>
+  <content contentuid="BG3AccessWorldSettingnorthUp" version="1">카메라를 북쪽으로 고정</content>
+  <content contentuid="BG3AccessWorldSettingpadChords" version="1">패드 버튼 조합</content>
+  <content contentuid="BG3AccessWorldSettingpadLayout" version="1">패드 배치</content>
+  <content contentuid="BG3AccessWorldSettingkeyboardLayout" version="1">키보드 배열</content>
+  <content contentuid="BG3AccessWorldlayoutAuto" version="1">자동</content>
+  <content contentuid="BG3AccessWorldqwerty" version="1">QWERTY</content>
+  <content contentuid="BG3AccessWorldazerty" version="1">AZERTY</content>
+  <content contentuid="BG3AccessWorldqwertz" version="1">QWERTZ</content>
+  <content contentuid="BG3AccessWorldSettinghideLooted" version="1">수색을 마친 빈 보관함과 시체 숨기기</content>
+  <content contentuid="BG3AccessWorldSettinghideFurnishings" version="1">가구와 식기는 해당 하위 범주에만 표시</content>
+  <content contentuid="BG3AccessWorldSettingprimary" version="1">기본 커서 방식</content>
+  <content contentuid="BG3AccessWorldSettingrange" version="1">스캐너 범위</content>
+  <content contentuid="BG3AccessWorldSettingreset" version="1">탐색 설정 기본값 복원</content>
+  <content contentuid="BG3AccessWorldSettingslope" version="1">높낮이 소리</content>
+  <content contentuid="BG3AccessWorldSettingsonar" version="1">소나</content>
+  <content contentuid="BG3AccessWorldSettingsonarRange" version="1">소나 범위</content>
+  <content contentuid="BG3AccessWorldSettingspeed" version="1">커서 속도</content>
+  <content contentuid="BG3AccessWorldSettingstep" version="1">커서 한 칸 거리</content>
+  <content contentuid="BG3AccessWorldSettingunits" version="1">거리 단위</content>
+  <content contentuid="BG3AccessWorldSettingvolume" version="1">탐색 소리 음량</content>
+  <content contentuid="BG3AccessWorldSettingwallRange" version="1">벽 소리 범위</content>
+  <content contentuid="BG3AccessWorldSettingwallSlide" version="1">벽을 따라 미끄러지기</content>
+  <content contentuid="BG3AccessWorldSettingwalls" version="1">벽 소리</content>
+  <content contentuid="BG3AccessWorldSettinghazardCues" version="1">커서 위치의 위험 요소 소리</content>
+  <content contentuid="BG3AccessWorldSettingfootsteps" version="1">커서 위치의 발소리</content>
+  <content contentuid="BG3AccessWorldSettingfootstepVolume" version="1">발소리 음량</content>
+  <content contentuid="BG3AccessWorldveryQuiet" version="1">매우 작게</content>
+  <content contentuid="BG3AccessWorldquiet" version="1">작게</content>
+  <content contentuid="BG3AccessWorldmedium" version="1">보통</content>
+  <content contentuid="BG3AccessWorldVisibilityUnavailable" version="1">시야 정보를 사용할 수 없습니다</content>
+  <content contentuid="BG3AccessWorldchords" version="1">버튼 조합만</content>
+  <content contentuid="BG3AccessWorlddpad" version="1">방향 패드로 스캐너 조작</content>
+  <content contentuid="BG3AccessWorldabove" version="1">위쪽</content>
+  <content contentuid="BG3AccessWorldall" version="1">전체</content>
+  <content contentuid="BG3AccessWorldallies" version="1">아군</content>
+  <content contentuid="BG3AccessWorldbelow" version="1">아래쪽</content>
+  <content contentuid="BG3AccessWorldchanges" version="1">변화할 때</content>
+  <content contentuid="BG3AccessWorldcharacters" version="1">캐릭터</content>
+  <content contentuid="BG3AccessWorldcontainers" version="1">보관함</content>
+  <content contentuid="BG3AccessWorldcontinuous" version="1">항상</content>
+  <content contentuid="BG3AccessWorlddoors" version="1">문</content>
+  <content contentuid="BG3AccessWorldeast" version="1">동쪽</content>
+  <content contentuid="BG3AccessWorldenemies" version="1">적</content>
+  <content contentuid="BG3AccessWorldexits" version="1">출구</content>
+  <content contentuid="BG3AccessWorldfeet" version="1">피트</content>
+  <content contentuid="BG3AccessWorldhazards" version="1">위험 요소</content>
+  <content contentuid="BG3AccessWorlditems" version="1">아이템</content>
+  <content contentuid="BG3AccessWorldmarkers" version="1">마커</content>
+  <content contentuid="BG3AccessWorldmetres" version="1">미터</content>
+  <content contentuid="BG3AccessWorldmoving" version="1">이동할 때</content>
+  <content contentuid="BG3AccessWorldneutrals" version="1">중립</content>
+  <content contentuid="BG3AccessWorldcorpses" version="1">시체</content>
+  <content contentuid="BG3AccessWorldnorth" version="1">북쪽</content>
+  <content contentuid="BG3AccessWorldnortheast" version="1">북동쪽</content>
+  <content contentuid="BG3AccessWorldnorthwest" version="1">북서쪽</content>
+  <content contentuid="BG3AccessWorldobjects" version="1">물체</content>
+  <content contentuid="BG3AccessWorldfurniture" version="1">가구</content>
+  <content contentuid="BG3AccessWorldtableware" version="1">식기</content>
+  <content contentuid="BG3AccessWorldsearched" version="1">수색함</content>
+  <content contentuid="BG3AccessWorldoff" version="1">꺼짐</content>
+  <content contentuid="BG3AccessWorldon" version="1">켜짐</content>
+  <content contentuid="BG3AccessWorldsouth" version="1">남쪽</content>
+  <content contentuid="BG3AccessWorldsoutheast" version="1">남동쪽</content>
+  <content contentuid="BG3AccessWorldsouthwest" version="1">남서쪽</content>
+  <content contentuid="BG3AccessWorldsteps" version="1">한 칸씩</content>
+  <content contentuid="BG3AccessWorldtraps" version="1">함정</content>
+  <content contentuid="BG3AccessWorldunexplored" version="1">미탐험</content>
+  <content contentuid="BG3AccessWorldwest" version="1">서쪽</content>
+  <content contentuid="BG3AccessYou" version="1">나</content>
+  <content contentuid="BG3AccessMapAreaReached" version="1">이 지점에 도착했습니다. 지도상의 구역이라 여기서 누를 것은 없습니다</content>
+  <content contentuid="BG3AccessYouAreHere" version="1">현재 위치</content>
+  <content contentuid="BG3AccessYouAreThere" version="1">도착했습니다</content>
+  <content contentuid="BG3AccessYouAreThereActionButtonA" version="1">도착했습니다, 행동 - A 버튼</content>
+  <content contentuid="BG3AccessYouc76ec14b" version="1">내 생명력 </content>
+  <content contentuid="BG3AccessDialogue" version="1">대화</content>
+  <content contentuid="BG3AccessDialogueReplies" version="1">대답</content>
+  <content contentuid="BG3AccessDialogueActions" version="1">대화 행동</content>
+  <content contentuid="BG3AccessDialogueModifiers" version="1">보정치</content>
+  <content contentuid="BG3AccessDialogueBonusesAdded" version="1">추가한 보너스</content>
+  <content contentuid="BG3AccessDialogueBonusesAvailable" version="1">사용 가능한 보너스</content>
+  <content contentuid="BG3AccessDialogueBonusSwapped" version="1">[1] 대신 [2] 적용</content>
+  <content contentuid="BG3AccessDialogueBonusFrom" version="1">[1], 제공: [2]</content>
+  <content contentuid="BG3AccessDialogueSkillCheck" version="1">기술 판정</content>
+  <content contentuid="BG3AccessDialogueTarget" version="1">난이도 [1]</content>
+  <content contentuid="BG3AccessDialogueRollResult" version="1">[1]. 굴림 결과 [2]</content>
+  <content contentuid="BG3AccessLootItemCount" version="1">[1], [2]개</content>
+  <content contentuid="BG3AccessLootValue" version="1">금화 가치: [1]</content>
+  <content contentuid="BG3AccessLootWeight" version="1">무게: [1]kg</content>
+  <content contentuid="BG3AccessLootEmpty" version="1">비어 있음</content>
+  <content contentuid="BG3AccessLootActions" version="1">행동</content>
+  <content contentuid="BG3AccessLootContainerOf" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessTutorialTitle" version="1">튜토리얼</content>
+  <content contentuid="BG3AccessTutorialActions" version="1">튜토리얼 동작</content>
+  <content contentuid="BG3AccessTutorialPrevious" version="1">이전 페이지</content>
+  <content contentuid="BG3AccessTutorialNext" version="1">다음 페이지</content>
+  <content contentuid="BG3AccessRestPanel" version="1">휴식</content>
+  <content contentuid="BG3AccessLoadGame" version="1">게임 불러오기</content>
+  <content contentuid="BG3AccessSaveGame" version="1">게임 저장</content>
+  <content contentuid="BG3AccessSaveName" version="1">저장 이름</content>
+  <content contentuid="BG3AccessSaveEntry" version="1">[1], [2], [3]</content>
+  <content contentuid="BG3AccessSaveEntryShort" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessSaveDetail" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessSaveHonourMode" version="1">명예 모드</content>
+  <content contentuid="BG3AccessSavePlaythrough" version="1">플레이</content>
+  <content contentuid="BG3AccessSaveUnnamed" version="1">이름 없는 저장</content>
+  <content contentuid="BG3AccessSavesEmpty" version="1">저장된 게임 없음</content>
+  <content contentuid="BG3AccessPadHold" version="1">[1] 길게 누르기</content>
+  <content contentuid="BG3AccessTextField" version="1">입력란</content>
+  <content contentuid="BG3AccessPadCameraBack" version="1">. 왼쪽 스틱 버튼이나 왼쪽 트리거를 누르면 시점이 돌아옵니다</content>
+  <content contentuid="BG3AccessPadLeftStickPress" version="1">왼쪽 스틱 버튼</content>
+  <content contentuid="BG3AccessPadRightStickPress" version="1">오른쪽 스틱 버튼</content>
+  <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessPadView" version="1">보기 버튼</content>
+  <content contentuid="BG3AccessPadMenu" version="1">메뉴 버튼</content>
+  <content contentuid="BG3AccessPadLeftTrigger" version="1">왼쪽 트리거</content>
+  <content contentuid="BG3AccessPadRightTrigger" version="1">오른쪽 트리거</content>
+  <content contentuid="BG3AccessPadLeftBumper" version="1">왼쪽 범퍼</content>
+  <content contentuid="BG3AccessPadRightBumper" version="1">오른쪽 범퍼</content>
+  <content contentuid="BG3AccessSaveList" version="1">저장 목록</content>
+  <content contentuid="BG3AccessJournalUpdated" version="1">업데이트됨</content>
+  <content contentuid="BG3AccessJournalEmpty" version="1">퀘스트 없음</content>
+  <content contentuid="BG3AccessInventoryNew" version="1">새 아이템</content>
+  <content contentuid="BG3AccessInventoryGold" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessInventoryWeight" version="1">무게: [2] 중 [1]</content>
+  <content contentuid="BG3AccessInventorySlotItem" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessInventoryPageUnsupported" version="1">이 페이지는 아직 키보드로 사용할 수 없습니다</content>
+  <content contentuid="BG3AccessSheetProficient" version="1">숙련</content>
+  <content contentuid="BG3AccessSheetExpertise" version="1">통달</content>
+  <content contentuid="BG3AccessSheetSavingThrowProficient" version="1">내성 굴림 숙련</content>
+  <content contentuid="BG3AccessSheetPrimaryAbility" version="1">주 능력</content>
+  <content contentuid="BG3AccessSheetImmune" version="1">면역</content>
+  <content contentuid="BG3AccessSheetResistant" version="1">저항</content>
+  <content contentuid="BG3AccessSheetVulnerable" version="1">취약</content>
+  <content contentuid="BG3AccessInventoryMenuSubItem" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessInventoryPanelTitle" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessJournalCategory" version="1">범주</content>
+  <content contentuid="BG3AccessJournalObjectiveDone" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessCombatActingNow" version="1">현재 행동 중</content>
+  <content contentuid="BG3AccessCombatAction" version="1">행동</content>
+  <content contentuid="BG3AccessCombatActionCancelled" version="1">행동 취소됨</content>
+  <content contentuid="BG3AccessCombatActionRefused" version="1">게임에서 허용하지 않는 행동입니다</content>
+  <content contentuid="BG3AccessCombatNoAttackOn" version="1">[1]: 공격할 수 없는 대상입니다</content>
+  <content contentuid="BG3AccessCombatChoiceNotReadied" version="1">[1]: 게임에서 아직 준비되지 않았습니다</content>
+  <content contentuid="BG3AccessCombatPointerCovered" version="1">게임의 포인터가 인터페이스에 가려져 있으며, 포인터를 둘 빈 곳이 없습니다</content>
+  <content contentuid="BG3AccessCombatActions" version="1">행동 [1]회</content>
+  <content contentuid="BG3AccessCombatAdvantageFrom" version="1">유리 보정: [1]</content>
+  <content contentuid="BG3AccessCombatAiming" version="1">[1] 조준 중</content>
+  <content contentuid="BG3AccessCombatAimingTargets" version="1">[1] 조준 중, 대상 수: [2]</content>
+  <content contentuid="BG3AccessCombatAimingPool" version="1">[1] 조준 중, 대상 수: 최대 [2], 생명력: [3]</content>
+  <content contentuid="BG3AccessCombatTargetChosen" version="1">[1], 대상 [3] 중 [2]</content>
+  <content contentuid="BG3AccessCombatTargetChosenPool" version="1">[1], 대상 [3] 중 [2], 남은 생명력: [4]</content>
+  <content contentuid="BG3AccessCombatTargetsChosen" version="1">선택한 대상: [2] 중 [1]</content>
+  <content contentuid="BG3AccessCombatPoolLeft" version="1">남은 생명력: [1]</content>
+  <content contentuid="BG3AccessCombatCastNow" version="1">[1] 시전 중, 대상 수: [2]</content>
+  <content contentuid="BG3AccessCombatNoTargetsChosen" version="1">아직 선택한 대상이 없습니다</content>
+  <content contentuid="BG3AccessCombatOneTarget" version="1">[1]: 대상을 하나만 선택할 수 있습니다</content>
+  <content contentuid="BG3AccessCombatAtLevel" version="1">[1]레벨로 시전</content>
+  <content contentuid="BG3AccessCombatBegins" version="1">전투</content>
+  <content contentuid="BG3AccessCombatBonusAction" version="1">보조 행동</content>
+  <content contentuid="BG3AccessCombatCanKill" version="1">처치 가능</content>
+  <content contentuid="BG3AccessCombatCannotUseHere" version="1">여기서 사용할 수 없음</content>
+  <content contentuid="BG3AccessCombatCanUseHere" version="1">여기서 사용할 수 있음</content>
+  <content contentuid="BG3AccessCombatNoTarget" version="1">대상 없음</content>
+  <content contentuid="BG3AccessCombatConcentration" version="1">집중</content>
+  <content contentuid="BG3AccessCombatCostAction" version="1">행동</content>
+  <content contentuid="BG3AccessCombatCostBonus" version="1">보조 행동</content>
+  <content contentuid="BG3AccessCombatCostReaction" version="1">대응</content>
+  <content contentuid="BG3AccessCombatDisadvantageFrom" version="1">불리 보정: [1]</content>
+  <content contentuid="BG3AccessCombatDown" version="1">쓰러짐</content>
+  <content contentuid="BG3AccessCombatEnds" version="1">전투 종료</content>
+  <content contentuid="BG3AccessCombatEnemy" version="1">적</content>
+  <content contentuid="BG3AccessCombatHasLevels" version="1">상위 레벨 시전 가능</content>
+  <content contentuid="BG3AccessCombatHealth" version="1">생명력 [2] 중 [1]</content>
+  <content contentuid="BG3AccessCombatHitChance" version="1">명중률 [1]%</content>
+  <content contentuid="BG3AccessCombatHudActions" version="1">행동</content>
+  <content contentuid="BG3AccessCombatHudClosed" version="1">행동 표시줄 닫힘</content>
+  <content contentuid="BG3AccessCombatHudOrder" version="1">턴 순서</content>
+  <content contentuid="BG3AccessCombatHudCharacter" version="1">캐릭터</content>
+  <content contentuid="BG3AccessCombatHudWeapons" version="1">무기</content>
+  <content contentuid="BG3AccessCombatHudResources" version="1">자원</content>
+  <content contentuid="BG3AccessCombatHudReactions" version="1">대응</content>
+  <content contentuid="BG3AccessCombatHudSections" version="1">구역</content>
+  <content contentuid="BG3AccessCombatHudTurn" version="1">턴과 휴식</content>
+  <content contentuid="BG3AccessCombatHudTitle" version="1">행동 표시줄</content>
+  <content contentuid="BG3AccessCombatHudUnavailable" version="1">행동 표시줄을 사용할 수 없습니다</content>
+  <content contentuid="BG3AccessCombatKey" version="1">키 [1]</content>
+  <content contentuid="BG3AccessCombatLogEmpty" version="1">전투 기록이 비어 있습니다</content>
+  <content contentuid="BG3AccessCombatLogFirst" version="1">첫 줄. [1]</content>
+  <content contentuid="BG3AccessCombatLogLast" version="1">최신 줄. [1]</content>
+  <content contentuid="BG3AccessCombatMetres" version="1">[1]m</content>
+  <content contentuid="BG3AccessCombatMoveAfter" version="1">이동 후 [1] 남음</content>
+  <content contentuid="BG3AccessCombatMovementLeft" version="1">이동력 [1]</content>
+  <content contentuid="BG3AccessCombatMovePlan" version="1">이동 가능, [1] 소모</content>
+  <content contentuid="BG3AccessCombatMoveTooFar" version="1">너무 멉니다, [1], 이동력 [2] 남음</content>
+  <content contentuid="BG3AccessCombatWalkThereFirst" version="1">[1]. 거리 [2], I를 다시 누르면 그곳으로 이동</content>
+  <content contentuid="BG3AccessCombatWalkingTo" version="1">이동 중: [1]</content>
+  <content contentuid="BG3AccessCombatMovePartialPlan" version="1">너무 멉니다, [1]. 이번 턴에 [2] 이동, [3] 남음</content>
+  <content contentuid="BG3AccessCombatMovingToward" version="1">[1] 이동 중, 목적지: [2], [3] 남음</content>
+  <content contentuid="BG3AccessCombatGoal" version="1">목표</content>
+  <content contentuid="BG3AccessCombatGoalLeft" version="1">[1]까지: [2]</content>
+  <content contentuid="BG3AccessCombatGoalTurns" version="1">약 [1]턴</content>
+  <content contentuid="BG3AccessCombatNeeds" version="1">필요: [1]</content>
+  <content contentuid="BG3AccessCombatNoCharacter" version="1">캐릭터 없음</content>
+  <content contentuid="BG3AccessCombatNoPreview" version="1">이 대상의 예상 결과가 없습니다</content>
+  <content contentuid="BG3AccessCombatNotAiming" version="1">준비한 행동 없음</content>
+  <content contentuid="BG3AccessCombatNothingLeft" version="1">남은 것 없음</content>
+  <content contentuid="BG3AccessCombatNotInCombat" version="1">전투 중이 아닙니다</content>
+  <content contentuid="BG3AccessCombatOrderSelected" version="1">[1], 선택됨, [2]</content>
+  <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], 선택됨</content>
+  <content contentuid="BG3AccessCombatOrderUnknown" version="1">턴 순서를 알 수 없습니다</content>
+  <content contentuid="BG3AccessCombatProvokes" version="1">허점 공격 유발</content>
+  <content contentuid="BG3AccessCombatAreaYou" version="1">나</content>
+  <content contentuid="BG3AccessCombatAreaAllies" version="1">아군 적중: [1]</content>
+  <content contentuid="BG3AccessCombatAreaCatches" version="1">적중 대상: [1]</content>
+  <content contentuid="BG3AccessCombatAreaCount" version="1">그 외 적중 대상 [1]명</content>
+  <content contentuid="BG3AccessCombatAreaNobody" version="1">적중 대상 없음</content>
+  <content contentuid="BG3AccessCombatAreaBurst" version="1">폭발, [1]m</content>
+  <content contentuid="BG3AccessCombatEmptySlot" version="1">비어 있음</content>
+  <content contentuid="BG3AccessCombatVariants" version="1">변형</content>
+  <content contentuid="BG3AccessCombatEndTurn" version="1">턴 종료</content>
+  <content contentuid="BG3AccessCombatCancelEndTurn" version="1">턴 종료 취소</content>
+  <content contentuid="BG3AccessCombatFlee" version="1">도주</content>
+  <content contentuid="BG3AccessCombatEnterTurnBased" version="1">턴 기반 모드 진입</content>
+  <content contentuid="BG3AccessCombatLeaveTurnBased" version="1">턴 기반 모드 나가기</content>
+  <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">턴 종료가 취소되었습니다</content>
+  <content contentuid="BG3AccessCombatXpEach" version="1">경험치: 일행 [2]명에게 각각 [1]</content>
+  <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1]: 레벨 상승 가능</content>
+  <content contentuid="BG3AccessHealthFromTo" version="1">[1]에서 [2]</content>
+  <content contentuid="BG3AccessCombatEndTurnRequested" version="1">턴 종료 요청됨</content>
+  <content contentuid="BG3AccessCombatTurnEnded" version="1">턴 종료됨</content>
+  <content contentuid="BG3AccessCombatTurnEndedUndo" version="1">턴 종료됨, 취소 가능</content>
+  <content contentuid="BG3AccessCombatPadUsesA" version="1">패드에서는 A 버튼으로 준비한 행동을 사용합니다</content>
+  <content contentuid="BG3AccessCombatRadialPage" version="1">[2]페이지 중 [1]페이지</content>
+  <content contentuid="BG3AccessCombatQuantity" version="1">[1]개 남음</content>
+  <content contentuid="BG3AccessCombatResourceLeft" version="1">[2] 중 [1] 남음</content>
+  <content contentuid="BG3AccessCombatSlotLevel" version="1">[1]레벨, [3] 중 [2] 남음</content>
+  <content contentuid="BG3AccessCombatFilterOn" version="1">필터 켜짐</content>
+  <content contentuid="BG3AccessCombatReaction" version="1">대응</content>
+  <content contentuid="BG3AccessCombatReady" version="1">준비 완료</content>
+  <content contentuid="BG3AccessCombatSomeone" version="1">누군가</content>
+  <content contentuid="BG3AccessCombatSpellLevel" version="1">[1]레벨 주문</content>
+  <content contentuid="BG3AccessCombatTargetsArea" version="1">영역</content>
+  <content contentuid="BG3AccessCombatTargetsCreature" version="1">크리처 대상</content>
+  <content contentuid="BG3AccessCombatTargetsPoint" version="1">지점 대상</content>
+  <content contentuid="BG3AccessCombatTargetsSelf" version="1">자신</content>
+  <content contentuid="BG3AccessCombatTurnOf" version="1">[1]의 턴</content>
+  <content contentuid="BG3AccessCombatUnavailable" version="1">사용할 수 없음</content>
+  <content contentuid="BG3AccessCombatUsed" version="1">사용함</content>
+  <content contentuid="BG3AccessCombatUsingAtCursor" version="1">커서 위치에 [1]</content>
+  <content contentuid="BG3AccessCombatUsingOn" version="1">[1], 대상: [2]</content>
+  <content contentuid="BG3AccessCombatYourTurnShared" version="1">내 턴: [1]. [2]: [3]</content>
+  <content contentuid="BG3AccessCombatPartyTurn" version="1">내 턴: [1]</content>
+  <content contentuid="BG3AccessCombatNotYourTurn" version="1">아직 내 턴이 아닙니다</content>
+  <content contentuid="BG3AccessCombatAttacking" version="1">[1] 공격 중</content>
+  <content contentuid="BG3AccessCombatYourTurn" version="1">내 턴, [1]</content>
+  <content contentuid="BG3AccessWorldBindingcombatHud" version="1">행동 표시줄 열기</content>
+  <content contentuid="BG3AccessWorldBindingcombatStatus" version="1">캐릭터 상태</content>
+  <content contentuid="BG3AccessWorldBindingcombatOrder" version="1">턴 순서</content>
+  <content contentuid="BG3AccessWorldBindingcombatSummary" version="1">주변 인물 요약</content>
+  <content contentuid="BG3AccessWorldBindingcombatLog" version="1">전투 기록, 이전 줄</content>
+  <content contentuid="BG3AccessWorldBindingcombatLogNewer" version="1">전투 기록, 다음 줄</content>
+  <content contentuid="BG3AccessWorldBindingaimDetails" version="1">조준 세부 정보</content>
+  <content contentuid="BG3AccessUnexploredSpace" version="1">미탐험 공간</content>
+  <content contentuid="BG3AccessRoomNumber" version="1">방 [1]</content>
+  <content contentuid="BG3AccessRoomClassroom" version="1">방</content>
+  <content contentuid="BG3AccessRoomClasspassage" version="1">좁은 통로</content>
+  <content contentuid="BG3AccessRoomClasscorridor" version="1">복도</content>
+  <content contentuid="BG3AccessRoomClasssmall" version="1">작은 방</content>
+  <content contentuid="BG3AccessRoomClasshall" version="1">넓은 홀</content>
+  <content contentuid="BG3AccessRoomClassstairs" version="1">계단</content>
+  <content contentuid="BG3AccessRoomUnexplored" version="1">미탐험</content>
+  <content contentuid="BG3AccessRoomUnexploredPercent" version="1">[1]% 미탐험</content>
+  <content contentuid="BG3AccessLeadsToRoom" version="1">이어지는 곳: [1]</content>
+  <content contentuid="BG3AccessLeadsToUnexploredRoom" version="1">미탐험 방으로 이어짐</content>
+  <content contentuid="BG3AccessExitToRoom" version="1">출구, 이어지는 곳: [1]</content>
+  <content contentuid="BG3AccessExitToUnexploredRoom" version="1">미탐험 방으로 이어지는 출구</content>
+  <content contentuid="BG3AccessNoExitsFromThisRoom" version="1">이 방에는 출구가 없습니다</content>
+  <content contentuid="BG3AccessNoRoomMapYet" version="1">아직 방 지도가 없습니다</content>
+  <content contentuid="BG3AccessEdgeDrop" version="1">가장자리, 낙차 [1]</content>
+  <content contentuid="BG3AccessFallDrop" version="1">낙하 피해, 낙차 [1]</content>
+  <content contentuid="BG3AccessTooHighUp" version="1">너무 높아 오를 수 없음, [1] 위</content>
+  <content contentuid="BG3AccessWalkableUp" version="1">걸을 수 있음, [1] 위</content>
+  <content contentuid="BG3AccessWalkableDown" version="1">걸을 수 있음, [1] 아래</content>
+  <content contentuid="BG3AccessFogOfWar" version="1">전장의 안개</content>
+  <content contentuid="BG3AccessWorldCategoryexits" version="1">출구</content>
+  <content contentuid="BG3AccessSkillGranted" version="1">부여됨</content>
+  <content contentuid="BG3AccessCampSuppliesCount" version="1">물자 [2] 중 [1]</content>
+  <content contentuid="BG3AccessRewardPanel" version="1">보상</content>
+  <content contentuid="BG3AccessTradeGold" version="1">내 금화 [1], 상인의 금화 [2]</content>
+  <content contentuid="BG3AccessTradeOffers" version="1">내 제안 금화 [1], 상인의 제안 금화 [2]</content>
+  <content contentuid="BG3AccessTradePrice" version="1">금화 [1]</content>
+  <content contentuid="BG3AccessTradeTraderOffer" version="1">상인의 제안</content>
+  <content contentuid="BG3AccessContextMenuOpen" version="1">행동, [1]</content>
+  <content contentuid="BG3AccessWorldCategoryquests" version="1">퀘스트 목표</content>
+  <content contentuid="BG3AccessWorldquests" version="1">퀘스트 목표</content>
+  <content contentuid="BG3AccessRouteLength" version="1">경로 [1]</content>
+  <content contentuid="BG3AccessNoRoute" version="1">길 없음</content>
+  <content contentuid="BG3AccessRouteDoor" version="1">닫힌 문을 지나는 경로, 문까지 [1]</content>
+  <content contentuid="BG3AccessRouteDoorNamed" version="1">닫힌 문을 지나는 경로, [1], 문까지 [2]</content>
+  <content contentuid="BG3AccessRouteDoorLocked" version="1">잠긴 문을 지나는 경로, [1], 문까지 [2]</content>
+  <content contentuid="BG3AccessMovingToDoor" version="1">길목의 닫힌 문으로 이동 중, [1]</content>
+  <content contentuid="BG3AccessAtShutDoor" version="1">닫힌 문 앞입니다. M을 누르면 문을 선택하고, I를 누르면 상호 작용합니다</content>
+  <content contentuid="BG3AccessWorldSettingusePassages" version="1">경로상의 통로 지나가기</content>
+  <content contentuid="BG3AccessRouteThroughPassageNamed" version="1">통과: [1]</content>
+  <content contentuid="BG3AccessRouteThroughPassage" version="1">통로 통과</content>
+  <content contentuid="BG3AccessMovingToPassageNamed" version="1">길목의 통로로 이동 중: [1], [2]</content>
+  <content contentuid="BG3AccessMovingToPassage" version="1">길목의 통로로 이동 중, [1]</content>
+  <content contentuid="BG3AccessAtPassageNamed" version="1">길목의 통로 앞: [1]. V를 누르면 목록에서 선택하고, I를 누르면 지나갑니다</content>
+  <content contentuid="BG3AccessAtPassage" version="1">길목의 통로 앞입니다. V를 누르면 목록에서 선택하고, I를 누르면 지나갑니다</content>
+  <content contentuid="BG3AccessGoingThroughPassageNamed" version="1">통과 중: [1]</content>
+  <content contentuid="BG3AccessGoingThroughPassage" version="1">통로를 지나는 중</content>
+  <content contentuid="BG3AccessPassageNotTaken" version="1">일행이 통로를 지나지 못했습니다</content>
+  <content contentuid="BG3AccessPassageLockedNamed" version="1">길목의 통로 앞: [1]. 잠겨 있습니다. 열쇠를 쓰거나 자물쇠를 따면 열립니다. I를 누르면 상호 작용합니다</content>
+  <content contentuid="BG3AccessPassageLocked" version="1">길목의 통로 앞입니다. 잠겨 있습니다. 열쇠를 쓰거나 자물쇠를 따면 열립니다. I를 누르면 상호 작용합니다</content>
+  <content contentuid="BG3AccessPassageClosedNamed" version="1">길이 없습니다. 계속 가려면 지나야 하는 통로: [1]. 일반적인 방법으로는 사용할 수 없습니다</content>
+  <content contentuid="BG3AccessPassageClosed" version="1">길이 없습니다. 계속 가려면 통로를 지나야 하지만, 일반적인 방법으로는 사용할 수 없습니다</content>
+  <content contentuid="BG3AccessPassageFitsSmall" version="1">, 소형 캐릭터만 지나갈 수 있음</content>
+  <content contentuid="BG3AccessPassageFitsTiny" version="1">, 초소형 크리처만 지나갈 수 있음</content>
+  <content contentuid="BG3AccessJumpOnWay" version="1">가는 길에 [1] 도약이 필요합니다. 가장자리로 이동 중, [2]</content>
+  <content contentuid="BG3AccessJumpAtEdge" version="1">가장자리입니다. 착지 지점은 커서 위치, [1] 앞입니다. Ctrl+Z를 누르면 도약을 준비하고, Enter를 누르면 도약합니다</content>
+  <content contentuid="BG3AccessWorldSettingautoJump" version="1">경로상의 틈 자동 도약</content>
+  <content contentuid="BG3AccessJumpingAcross" version="1">건너편으로 도약 중, [1]</content>
+  <content contentuid="BG3AccessJumpRefused" version="1">도약하지 못했습니다: [1]. [2]</content>
+  <content contentuid="BG3AccessJumpNotMade" version="1">도약하지 못했습니다. 착지 지점은 커서 위치입니다. Ctrl+Z를 누르면 도약을 준비하고, Enter를 누르면 도약합니다</content>
+  <content contentuid="BG3AccessCountLadderOne" version="1">사다리 [1]개</content>
+  <content contentuid="BG3AccessCountLadderFew" version="1">사다리 [1]개</content>
+  <content contentuid="BG3AccessCountLadderMany" version="1">사다리 [1]개</content>
+  <content contentuid="BG3AccessWorldSettingquestHelp" version="1">퀘스트 도우미</content>
+  <content contentuid="BG3AccessWorldhints" version="1">힌트</content>
+  <content contentuid="BG3AccessWorldguide" version="1">도움</content>
+  <content contentuid="BG3AccessWorldlead" version="1">안내</content>
+  <content contentuid="BG3AccessOtherStoryItems" version="1">기타 이야기 아이템</content>
+  <content contentuid="BG3AccessNearestReachable" version="1">갈 수 있는 가장 가까운 지점, 대상까지 [1]</content>
+  <content contentuid="BG3AccessQuestActtake" version="1">줍기</content>
+  <content contentuid="BG3AccessQuestActopen" version="1">열기</content>
+  <content contentuid="BG3AccessQuestActread" version="1">읽기</content>
+  <content contentuid="BG3AccessQuestActuse" version="1">사용</content>
+  <content contentuid="BG3AccessQuestActgo" version="1">이동</content>
+  <content contentuid="BG3AccessQuestActdefeat" version="1">처치</content>
+  <content contentuid="BG3AccessTargetOf" version="1">목표 [2]개 중 [1]번째</content>
+  <content contentuid="BG3AccessNoQuestTarget" version="1">이 지역에는 목표 없음</content>
+  <content contentuid="BG3AccessQuestFollowedMark" version="1">추적 중</content>
+  <content contentuid="BG3AccessQuestFollowed" version="1">추적 중: [1]</content>
+  <content contentuid="BG3AccessQuestUnfollowed" version="1">추적 해제: [1]</content>
+  <content contentuid="BG3AccessSelectQuestToFollow" version="1">퀘스트 목표 범주에서 퀘스트를 선택하십시오</content>
+  <content contentuid="BG3AccessWorldBindingfollowQuest" version="1">퀘스트 추적 또는 해제</content>
+  <content contentuid="BG3AccessWorldCategorymarks" version="1">내 표식</content>
+  <content contentuid="BG3AccessWorldmarks" version="1">내 표식</content>
+  <content contentuid="BG3AccessSeenEarlier" version="1">이전에 봄</content>
+  <content contentuid="BG3AccessMarksOff" version="1">탐색 설정에서 내 표식이 꺼져 있습니다</content>
+  <content contentuid="BG3AccessMarkRemoved" version="1">표식 제거됨: [1]</content>
+  <content contentuid="BG3AccessMarkPlaced" version="1">표식 생성됨: [1]</content>
+  <content contentuid="BG3AccessMarkNumber" version="1">표식 [1]</content>
+  <content contentuid="BG3AccessMarkNamed" version="1">표식 [1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">이전에 본 대상 기억</content>
+  <content contentuid="BG3AccessWorldSettingsayLit" version="1">불이 켜진 광원 알림</content>
+  <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="1">이름과 함께 종족 알림</content>
+  <content contentuid="BG3AccessScannerNameWithRace" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessWorldSettingmarks" version="1">내 표식</content>
+  <content contentuid="BG3AccessWorldBindingmark" version="1">표식 생성 또는 제거</content>
+  <content contentuid="BG3AccessReactionOption" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessTradeTrader" version="1">상인의 물건</content>
+  <content contentuid="BG3AccessTradeYourOffer" version="1">내 제안</content>
+  <content contentuid="BG3AccessTradeTheirOffer" version="1">상인의 제안</content>
+  <content contentuid="BG3AccessTradeModeBarter" version="1">교환 모드</content>
+  <content contentuid="BG3AccessTradeModeTrade" version="1">거래 모드</content>
+  <content contentuid="BG3AccessTradePartyGold" version="1">일행 소지금: [1]</content>
+  <content contentuid="BG3AccessTradeTraderGold" version="1">상인 소지금: [1]</content>
+  <content contentuid="BG3AccessTradePriceModifier" version="1">가격: [1]%</content>
+  <content contentuid="BG3AccessTradeItemPrice" version="1">[1], 금화 [2]</content>
+  <content contentuid="BG3AccessTradeOfferGold" version="1">내가 제안한 금화: [1]</content>
+  <content contentuid="BG3AccessTradeTraderOfferGold" version="1">상인이 제안한 금화: [1]</content>
+  <content contentuid="BG3AccessTradeSwitchToTrade" version="1">거래로 전환</content>
+  <content contentuid="BG3AccessTradeSwitchToBarter" version="1">교환으로 전환</content>
+  <content contentuid="BG3AccessParty" version="1">일행</content>
+  <content contentuid="BG3AccessSpellbookLevel" version="1">[1]레벨</content>
+  <content contentuid="BG3AccessSpellbookRemove" version="1">준비 해제</content>
+  <content contentuid="BG3AccessSpellbookPrepared" version="1">준비 완료</content>
+  <content contentuid="BG3AccessSpellbookPreparedList" version="1">준비된 주문</content>
+  <content contentuid="BG3AccessSpellbookSpells" version="1">주문</content>
+  <content contentuid="BG3AccessLongRest" version="1">긴 휴식</content>
+  <content contentuid="BG3AccessCampSupplies" version="1">물자</content>
+  <content contentuid="BG3AccessCampSupplyItems" version="1">사용할 물자</content>
+  <content contentuid="BG3AccessCampSuppliesChosen" version="1">선택한 물자: [2] 중 [1]</content>
+  <content contentuid="BG3AccessCampSuppliesChosenOnly" version="1">선택한 물자: [1]</content>
+  <content contentuid="BG3AccessCampSupplyUsing" version="1">[1], [2]개 사용</content>
+  <content contentuid="BG3AccessCampCancel" version="1">취소</content>
+  <content contentuid="BG3AccessQuestActtalk" version="1">대화</content>
+  <content contentuid="BG3AccessQuestActsearch" version="1">수색</content>
+  <content contentuid="BG3AccessQuestUnseenCharacter" version="1">누군가</content>
+  <content contentuid="BG3AccessQuestUnseenItem" version="1">아이템</content>
+  <content contentuid="BG3AccessQuestUnseenBody" version="1">시체</content>
+  <content contentuid="BG3AccessSpellbookTabs" version="1">주문서</content>
+  <content contentuid="BG3AccessReactionAsk" version="1">먼저 묻기</content>
+  <content contentuid="BG3AccessReactionAutomatic" version="1">자동</content>
+  <content contentuid="BG3AccessReactionCostLevel" version="1">[1], [2]레벨</content>
+  <content contentuid="BG3AccessReactionCostCount" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessReactionCostLine" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessQuestFastTravel" version="1">빠른 이동: [1]</content>
+  <content contentuid="BG3AccessQuestTowardTarget" version="1">목표로 이어지는 통로</content>
+  <content contentuid="BG3AccessQuestOtherArea" version="1">목표가 다른 지역에 있음</content>
+  <content contentuid="BG3AccessQuestOtherAreaNamed" version="1">목표가 있는 지역: [1]</content>
+  <content contentuid="BG3AccessQuestFastTravelHow" version="1">Ctrl+M으로 지도를 열고 이 순간 이동진으로 이동하십시오</content>
+  <content contentuid="BG3AccessQuestFightFirst" version="1">전투를 치르십시오. 상황이 끝나면 목표가 나타납니다</content>
+  <content contentuid="BG3AccessQuestNoMapTarget" version="1">지도에 목표 없음</content>
+  <content contentuid="BG3AccessQuestExploreHere" version="1">미탐험 장소</content>
+  <content contentuid="BG3AccessUnexploredPlace" version="1">미탐험 장소</content>
+  <content contentuid="BG3AccessUnexploredPlacesBehind" version="1">미탐험 장소 [1]곳</content>
+  <content contentuid="BG3AccessUnexploredPlaceNamed" version="1">[1], 미탐험 장소</content>
+  <content contentuid="BG3AccessWorldplaces" version="1">미탐험 장소</content>
+  <content contentuid="BG3AccessPlaceEntrance" version="1">입구</content>
+  <content contentuid="BG3AccessPlaceEntranceThing" version="1">입구: [1]</content>
+  <content contentuid="BG3AccessPlaceNoWayIn" version="1">알려진 진입로 없음</content>
+  <content contentuid="BG3AccessWorldSettingplaceNames" version="1">미탐험 장소의 이름 표시</content>
+  <content contentuid="BG3AccessQuestAllExplored" version="1">지도에 목표가 없고 이 지역은 모두 탐험했습니다. 일지를 확인하십시오</content>
+  <content contentuid="BG3AccessMovingToward" version="1">목표를 향해 이동 중, 이동 후 [1] 남음</content>
+  <content contentuid="BG3AccessMap" version="1">지도</content>
+  <content contentuid="BG3AccessMapZone" version="1">지역</content>
+  <content contentuid="BG3AccessMapNoWaypoints" version="1">발견한 순간 이동진 없음</content>
+  <content contentuid="BG3AccessMapTravelBlocked" version="1">지금은 빠른 이동을 할 수 없습니다</content>
+  <content contentuid="BG3AccessReward" version="1">보상</content>
+  <content contentuid="BG3AccessRewardGiven" version="1">받는 보상</content>
+  <content contentuid="BG3AccessRewardChoose" version="1">하나를 선택하십시오</content>
+  <content contentuid="BG3AccessRewardReceiver" version="1">받는 캐릭터: [1]</content>
+  <content contentuid="BG3AccessRewardAccept" version="1">보상 받기</content>
+  <content contentuid="BG3AccessSplitStack" version="1">나누기</content>
+  <content contentuid="BG3AccessLearnSpells" version="1">두루마리에서 주문 습득</content>
+  <content contentuid="BG3AccessPickpocket" version="1">소매치기</content>
+  <content contentuid="BG3AccessExamine" version="1">살펴보기</content>
+  <content contentuid="BG3AccessCombine" version="1">아이템 조합</content>
+  <content contentuid="BG3AccessTadpolePowers" version="1">일리시드 능력</content>
+  <content contentuid="BG3AccessAmount" version="1">수량</content>
+  <content contentuid="BG3AccessModsInstalled" version="1">설치된 모드</content>
+  <content contentuid="BG3AccessModsBrowse" version="1">모드 탐색</content>
+  <content contentuid="BG3AccessModManager" version="1">모드 관리자</content>
+  <content contentuid="BG3AccessModVerification" version="1">이 저장에 필요한 모드</content>
+  <content contentuid="BG3AccessModioSignIn" version="1">mod.io 로그인</content>
+  <content contentuid="BG3AccessAccountManagement" version="1">계정 관리</content>
+  <content contentuid="BG3AccessWorldBindingguide" version="1">퀘스트 목표를 향해 이동</content>
+  <content contentuid="BG3AccessWorldBindinghowFar" version="1">목적지까지 남은 거리</content>
+  <content contentuid="BG3AccessMovingNearTarget" version="1">갈 수 있는 가장 가까운 지점으로 이동 중, 목표까지 [1]</content>
+  <content contentuid="BG3AccessGuideNoRoute" version="1">목표로 가는 길이 없습니다</content>
+  <content contentuid="BG3AccessWorldBindingstopWalk" version="1">이동 중지</content>
+  <content contentuid="BG3AccessGuideArrived" version="1">도착했습니다. 목표가 근처에 있습니다</content>
+  <content contentuid="BG3AccessWalkStopped" version="1">멈췄습니다</content>
+  <content contentuid="BG3AccessBreakable" version="1">부술 수 있음</content>
+  <content contentuid="BG3AccessHarmMember" version="1">[1]: [2] 감소, [3]</content>
+  <content contentuid="BG3AccessHarmSource" version="1">원인: [1]</content>
+  <content contentuid="BG3AccessHarmWalkStopped" version="1">이동이 중단되었습니다</content>
+  <content contentuid="BG3AccessTrapFound" version="1">함정: [1], [2]</content>
+  <content contentuid="BG3AccessHazardOnRoute" version="1">경로상의 위험: [1], [2] 앞</content>
+  <content contentuid="BG3AccessHazardAtRouteEnd" version="1">도착 지점의 위험: [1]</content>
+  <content contentuid="BG3AccessStandingInHazard" version="1">현재 위치의 위험: [1]</content>
+  <content contentuid="BG3AccessWayOut" version="1">나가는 길</content>
+  <content contentuid="BG3AccessWayYouCameIn" version="1">들어온 길</content>
+  <content contentuid="BG3AccessLeadsOutOfThisArea" version="1">이 지역 밖으로 이어짐</content>
+  <content contentuid="BG3AccessPanelRowState" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessTadpolePowerHidden" version="1">잠김</content>
+  <content contentuid="BG3AccessTadpolePowerUnreachable" version="1">아직 선택할 수 없음</content>
+  <content contentuid="BG3AccessTadpolePowerAvailable" version="1">잠금 해제 가능</content>
+  <content contentuid="BG3AccessTadpolePowerActive" version="1">잠금 해제됨</content>
+  <content contentuid="BG3AccessInsertItem" version="1">아이템 삽입</content>
+  <content contentuid="BG3AccessExamineSurfaces" version="1">표면</content>
+  <content contentuid="BG3AccessPinnedTooltip" version="1">고정된 도움말</content>
+  <content contentuid="BG3AccessAbilityScorePointsLeft" version="1">[1], 사용 가능한 능력치 점수, [2]</content>
+  <content contentuid="BG3AccessAbilityBonusEmpty" version="1">비어 있음. 왼쪽과 오른쪽 화살표로 배치합니다.</content>
+  <content contentuid="BG3AccessPercentValue" version="1">[1]퍼센트</content>
+  <content contentuid="BG3AccessBookTitle" version="1">책: [1]</content>
+  <content contentuid="BG3AccessPickpocketDifficulty" version="1">난이도: [1]</content>
+  <content contentuid="BG3AccessDonateGiven" version="1">건넨 아이템: [1]</content>
+  <content contentuid="BG3AccessDonateRefused" version="1">건네지 못한 아이템: [1]</content>
+  <content contentuid="BG3AccessPickpocketSelected" version="1">선택한 아이템: [1]</content>
+  <content contentuid="BG3AccessPickpocketStack" version="1">[2] [1]개</content>
+  <content contentuid="BG3AccessPickpocketStealDifficulty" version="1">[1] [2]. 난이도 [3].</content>
+  <content contentuid="BG3AccessPickpocketStealSelected" version="1">[1] [2]</content>
+  <content contentuid="BG3AccessPartyDead" version="1">사망</content>
+  <content contentuid="BG3AccessPartySummon" version="1">소환수</content>
+  <content contentuid="BG3AccessPartyFollower" version="1">동행</content>
+  <content contentuid="BG3AccessPartyChosenForGrouping" version="1">그룹 지정됨</content>
+  <content contentuid="BG3AccessPartyGroup" version="1">연결된 그룹 [1]</content>
+  <content contentuid="BG3AccessPartyStatusTurns" version="1">남은 턴: [1]</content>
+  <content contentuid="BG3AccessWorldSettinghideTargetless" version="1">목표 지점이 없는 퀘스트 숨기기</content>
+  <content contentuid="BG3AccessSwitchMoving" version="1">움직이는 중</content>
+  <content contentuid="BG3AccessLiftHere" version="1">발판이 이곳에 있음</content>
+  <content contentuid="BG3AccessLiftAbove" version="1">발판이 위에 있음</content>
+  <content contentuid="BG3AccessLiftBelow" version="1">발판이 아래에 있음</content>
+  <content contentuid="BG3AccessLiftAcross" version="1">발판이 건너편에 있음</content>
+  <content contentuid="BG3AccessLiftMoving" version="1">발판이 움직이는 중</content>
+  <content contentuid="BG3AccessLiftLowerEnd" version="1">아래쪽 끝</content>
+  <content contentuid="BG3AccessLiftUpperEnd" version="1">위쪽 끝</content>
+  <content contentuid="BG3AccessLiftOnPlatform" version="1">발판 위</content>
+  <content contentuid="BG3AccessLitState" version="1">불이 켜짐</content>
+  <content contentuid="BG3AccessGlowing" version="1">빛남</content>
+  <content contentuid="BG3AccessVisibleEffect" version="1">눈에 보이는 효과 있음</content>
+  <content contentuid="BG3AccessFacingTo" version="1">바라보는 방향: [1]</content>
+  <content contentuid="BG3AccessCombatFromThere" version="1">그곳에서</content>
+  <content contentuid="BG3AccessCombatFiringSpot" version="1">사격 위치 [1]</content>
+  <content contentuid="BG3AccessCombatHigher" version="1">[1] 높음</content>
+  <content contentuid="BG3AccessCombatLower" version="1">[1] 낮음</content>
+  <content contentuid="BG3AccessCombatBlockedAt" version="1">막힘, [1]</content>
+  <content contentuid="BG3AccessCombatBlockedBy" version="1">가로막는 대상: [1]</content>
+  <content contentuid="BG3AccessCombatThreatUnknown" version="1">공격 범위를 알 수 없습니다</content>
+  <content contentuid="BG3AccessCombatThreatNone" version="1">공격할 수 있는 적이 없습니다</content>
+  <content contentuid="BG3AccessCombatThreatMelee" version="1">근거리: [1]</content>
+  <content contentuid="BG3AccessCombatThreatRanged" version="1">원거리: [1]</content>
+  <content contentuid="BG3AccessWorldBindingcombatThreat" version="1">이 위치를 공격할 수 있는 적</content>
+  <content contentuid="BG3AccessWorldBindingkeyHelp" version="1">키 안내</content>
+  <content contentuid="BG3AccessPadChord" version="1">[1] + [2]</content>
+  <content contentuid="BG3AccessPadBothTriggers" version="1">양쪽 트리거</content>
+  <content contentuid="BG3AccessKeysCursor" version="1">[1], 커서 이동</content>
+  <content contentuid="BG3AccessKeysWhileAiming" version="1">[1] 조준 중</content>
+  <content contentuid="BG3AccessKeysPadStick" version="1">왼쪽 스틱, 이동</content>
+  <content contentuid="BG3AccessKeysPadStickFight" version="1">왼쪽 스틱, 게임 커서 이동. A로 그곳에 이동하거나 행동</content>
+  <content contentuid="BG3AccessKeysPadA" version="1">A, 게임에서 선택된 대상과 상호 작용</content>
+  <content contentuid="BG3AccessKeysPadX" version="1">X, 선택된 대상의 게임 메뉴</content>
+  <content contentuid="BG3AccessKeysPadHolds" version="1">[1] 길게 누르기, 탐색. [2] 길게 누르기, 정보. [3] + 양쪽 트리거, 전체 버튼 안내</content>
+  <content contentuid="BG3AccessKeysPadFlick" version="1">[1] + 왼쪽 스틱, 커서 한 칸 이동</content>
+  <content contentuid="BG3AccessKeysPadTapJump" version="1">도약</content>
+  <content contentuid="BG3AccessKeysPadTapSneak" version="1">은신</content>
+  <content contentuid="BG3AccessKeysEnter" version="1">Enter, 실행</content>
+  <content contentuid="BG3AccessKeysBackspace" version="1">Backspace, 오른쪽 클릭</content>
+  <content contentuid="BG3AccessKeysNumberKey" version="1">[1], 숫자 키에 지정</content>
+  <content contentuid="BG3AccessKeyBackslash" version="1">백슬래시</content>
+  <content contentuid="BG3AccessNumberKeyChoose" version="1">숫자 키를 누르십시오. Backspace를 누르면 숫자 키 지정을 해제하고, Esc를 누르면 취소합니다</content>
+  <content contentuid="BG3AccessNumberKeyCancelled" version="1">취소됨</content>
+  <content contentuid="BG3AccessNumberKeyRefused" version="1">게임에 적용되지 않았습니다</content>
+  <content contentuid="BG3AccessNumberKeyNotFound" version="1">[1]: 행동 표시줄에서 찾을 수 없어 키를 변경하지 않았습니다</content>
+  <content contentuid="BG3AccessNumberKeyPastBar" version="1">[1]: [2] 키에 해당하는 슬롯이 없습니다</content>
+  <content contentuid="BG3AccessNumberKeyCleared" version="1">[1]: 지정된 숫자 키 없음</content>
+  <content contentuid="BG3AccessNumberKeySet" version="1">[1]: [2] 키에 지정됨</content>
+  <content contentuid="BG3AccessNumberKeyMinus" version="1">빼기</content>
+  <content contentuid="BG3AccessNumberKeyEquals" version="1">등호</content>
+  <content contentuid="BG3AccessKeysAdjust" version="1">왼쪽과 오른쪽 화살표, 값 변경</content>
+  <content contentuid="BG3AccessKeysSpace" version="1">스페이스바, 도움말</content>
+  <content contentuid="BG3AccessKeysZones" version="1">Ctrl+위쪽 화살표와 Ctrl+아래쪽 화살표, 구역 간 이동</content>
+  <content contentuid="BG3AccessKeysTab" version="1">Tab과 Shift+Tab, 화면의 다음 부분과 이전 부분</content>
+  <content contentuid="BG3AccessKeysEscape" version="1">Esc, 뒤로</content>
+  <content contentuid="BG3AccessKeysEdit" version="1">입력한 내용은 입력란에 들어가고, Tab을 누르면 입력란에서 나갑니다</content>
+  <content contentuid="BG3AccessKeysReader" version="1">스페이스바, 줄의 참조 항목 열기. Esc, 뒤로</content>
+  <content contentuid="BG3AccessKeysPadReader" version="1">[1], 도움말 읽기</content>
+  <content contentuid="BG3AccessKeysPadGameBack" version="1">[1] + Y, 게임의 [2] 기능</content>
+  <content contentuid="BG3AccessKeysPadReaderOpen" version="1">[1], 줄의 참조 항목 열기. B, 뒤로</content>
+  <content contentuid="BG3AccessStealthSeenBy" version="1">[1]에게 보임</content>
+  <content contentuid="BG3AccessStealthCheckBy" version="1">은신 판정, [1]</content>
+  <content contentuid="BG3AccessFieldAround" version="1">주변 전체</content>
+  <content contentuid="BG3AccessFieldSpan" version="1">[1]에서 [2]까지</content>
+  <content contentuid="BG3AccessFieldClose" version="1">가까운</content>
+  <content contentuid="BG3AccessFieldFar" version="1">먼</content>
+  <content contentuid="BG3AccessFieldAcross" version="1">폭 [1]</content>
+  <content contentuid="BG3AccessFieldNobody" version="1">주변에 아무도 없음</content>
+  <content contentuid="BG3AccessFieldPartyTogether" version="1">일행이 모여 있음</content>
+  <content contentuid="BG3AccessFieldPartyExcept" version="1">일행이 모여 있음, 떨어진 일행: [1]</content>
+  <content contentuid="BG3AccessFieldPartyApart" version="1">일행이 흩어져 있음: [1]</content>
+  <content contentuid="BG3AccessFieldAndMore" version="1">외 [1]</content>
+  <content contentuid="BG3AccessFieldFromSpot" version="1">예정 위치 기준</content>
+  <content contentuid="BG3AccessFieldFromCursor" version="1">커서 위치 기준</content>
+  <content contentuid="BG3AccessFieldListClosed" version="1">목록 닫힘</content>
+  <content contentuid="BG3AccessCountFieldEnemyOne" version="1">적 [1]명</content>
+  <content contentuid="BG3AccessCountFieldEnemyFew" version="1">적 [1]명</content>
+  <content contentuid="BG3AccessCountFieldEnemyMany" version="1">적 [1]명</content>
+  <content contentuid="BG3AccessCountFieldAllyOne" version="1">아군 [1]명</content>
+  <content contentuid="BG3AccessCountFieldAllyFew" version="1">아군 [1]명</content>
+  <content contentuid="BG3AccessCountFieldAllyMany" version="1">아군 [1]명</content>
+  <content contentuid="BG3AccessCountFieldNeutralOne" version="1">중립 [1]명</content>
+  <content contentuid="BG3AccessCountFieldNeutralFew" version="1">중립 [1]명</content>
+  <content contentuid="BG3AccessCountFieldNeutralMany" version="1">중립 [1]명</content>
+  <content contentuid="BG3AccessCountFieldGroupOne" version="1">[1]개 무리</content>
+  <content contentuid="BG3AccessCountFieldGroupFew" version="1">[1]개 무리</content>
+  <content contentuid="BG3AccessCountFieldGroupMany" version="1">[1]개 무리</content>
+  <content contentuid="BG3AccessWorldBindingfieldList" version="1">주변 인물 목록</content>
+  <content contentuid="BG3AccessGraphRoleRadioButton" version="1">라디오 버튼</content>
+  <content contentuid="BG3AccessGraphRoleTab" version="1">탭</content>
+  <content contentuid="BG3AccessModWindow" version="1">모드 창</content>
+  <content contentuid="BG3AccessModWindowTabs" version="1">탭</content>
+  <content contentuid="BG3AccessModWindowPrevious" version="1">이전</content>
+  <content contentuid="BG3AccessModWindowNext" version="1">다음</content>
+  <content contentuid="BG3AccessModWindowPage" version="1">[2]페이지 중 [1]페이지</content>
+  <content contentuid="BG3AccessModWindowButton" version="1">버튼</content>
+  <content contentuid="BG3AccessModWindowProgress" version="1">진행률</content>
+  <content contentuid="BG3AccessKeysSwitchWindow" version="1">Ctrl+Tab, 다음 모드 창</content>
+  <content contentuid="BG3AccessKeysLetters" version="1">문자 키, 화면의 현재 부분 검색. Esc를 누르면 검색 종료</content>
+  <content contentuid="BG3AccessTypeAheadNoMatch" version="1">일치하는 항목 없음: [1]</content>
+  <content contentuid="BG3AccessTypeAheadCleared" version="1">검색 종료됨</content>
+  <content contentuid="BG3AccessAlchemyRecipes" version="1">제조법</content>
+  <content contentuid="BG3AccessAlchemyCrafting" version="1">제작</content>
+  <content contentuid="BG3AccessAlchemySort" version="1">정렬</content>
+  <content contentuid="BG3AccessAlchemyNew" version="1">새 제조법</content>
+  <content contentuid="BG3AccessAlchemyMissing" version="1">재료 부족</content>
+  <content contentuid="BG3AccessModSettingsTab" version="1">BG3Access</content>
+  <content contentuid="BG3AccessModSettingsClosed" version="1">모드 설정 닫힘</content>
+  <content contentuid="BG3AccessModSettingsPagenavigation" version="1">탐색</content>
+  <content contentuid="BG3AccessModSettingsPagekeys" version="1">키 설정</content>
+  <content contentuid="BG3AccessModSettingsPageglossary" version="1">소리 안내</content>
+  <content contentuid="BG3AccessWorldSettingresetKeys" version="1">키 기본값 복원</content>
+  <content contentuid="BG3AccessPressEnterToOpen" version="1">Enter를 누르면 엽니다. Esc를 누르면 뒤로 갑니다.</content>
+  <content contentuid="BG3AccessPressEnterToHearTheSound" version="1">Enter를 누르면 소리를 재생합니다. Esc를 누르면 뒤로 갑니다.</content>
+  <content contentuid="BG3AccessDefaultsRestored" version="1">기본값이 복원되었습니다</content>
+  <content contentuid="BG3AccessGlossaryEnemy" version="1">적</content>
+  <content contentuid="BG3AccessGlossaryAlly" version="1">아군</content>
+  <content contentuid="BG3AccessGlossaryNeutral" version="1">중립 캐릭터</content>
+  <content contentuid="BG3AccessGlossaryCorpse" version="1">시체</content>
+  <content contentuid="BG3AccessGlossaryContainer" version="1">보관함</content>
+  <content contentuid="BG3AccessGlossaryItem" version="1">아이템</content>
+  <content contentuid="BG3AccessGlossaryObject" version="1">손잡이처럼 사용할 수 있는 물체</content>
+  <content contentuid="BG3AccessGlossaryDoor" version="1">문</content>
+  <content contentuid="BG3AccessGlossaryExit" version="1">다른 지역으로 가는 출구</content>
+  <content contentuid="BG3AccessGlossaryTrap" version="1">함정</content>
+  <content contentuid="BG3AccessGlossaryHazard" version="1">불이나 산성액, 피해를 입을 만한 낭떠러지 같은 위험 요소</content>
+  <content contentuid="BG3AccessGlossaryHazardLeft" version="1">커서가 위험 요소에서 벗어남</content>
+  <content contentuid="BG3AccessGlossaryQuest" version="1">퀘스트 목표</content>
+  <content contentuid="BG3AccessGlossaryMark" version="1">내 표식</content>
+  <content contentuid="BG3AccessGlossaryUnexplored" version="1">미탐험 장소 또는 지도 마커</content>
+  <content contentuid="BG3AccessGlossaryObjectEnter" version="1">커서가 물체 위로 이동함</content>
+  <content contentuid="BG3AccessGlossaryObjectExit" version="1">커서가 물체에서 벗어남</content>
+  <content contentuid="BG3AccessGlossaryFogEnter" version="1">커서가 미탐험 지역에 들어감</content>
+  <content contentuid="BG3AccessGlossaryFogExit" version="1">커서가 미탐험 지역에서 나감</content>
+  <content contentuid="BG3AccessGlossaryCompass" version="1">회전하면서 나침반 방향을 지나감</content>
+  <content contentuid="BG3AccessGlossaryUp" version="1">높낮이 소리: 커서가 더 높은 지면에 도달함</content>
+  <content contentuid="BG3AccessGlossaryDown" version="1">높낮이 소리: 커서가 더 낮은 지면에 도달함</content>
+  <content contentuid="BG3AccessGlossaryStraight" version="1">직선으로 갈 수 있는 대상</content>
+  <content contentuid="BG3AccessGlossaryPath" version="1">경로를 따라 갈 수 있는 대상</content>
+  <content contentuid="BG3AccessGlossaryUnreachable" version="1">갈 수 없는 대상</content>
+  <content contentuid="BG3AccessGlossaryOutOfSight" version="1">시야 밖의 대상</content>
+  <content contentuid="BG3AccessGlossaryWallAhead" version="1">벽 소리: 앞쪽 벽</content>
+  <content contentuid="BG3AccessGlossaryWallBehind" version="1">벽 소리: 뒤쪽 벽</content>
+  <content contentuid="BG3AccessGlossaryWallRight" version="1">벽 소리: 오른쪽 벽</content>
+  <content contentuid="BG3AccessGlossaryWallLeft" version="1">벽 소리: 왼쪽 벽</content>
+  <content contentuid="BG3AccessGlossaryOpenAhead" version="1">레이더: 앞쪽 길이 열림</content>
+  <content contentuid="BG3AccessGlossaryOpenSide" version="1">레이더: 옆쪽 길이 열림</content>
+  <content contentuid="BG3AccessGlossaryOpenBehind" version="1">레이더: 뒤쪽 길이 열림</content>
+  <content contentuid="BG3AccessGlossaryEdge" version="1">레이더: 가장자리, 걸어서 떨어질 수 있는 곳</content>
+  <content contentuid="BG3AccessGlossaryEdgeJump" version="1">레이더: 도약으로 건널 수 있는 가장자리</content>
+  <content contentuid="BG3AccessGlossaryHazardJump" version="1">레이더: 도약으로 건널 수 있는 위험 요소나 낭떠러지</content>
+  <content contentuid="BG3AccessGlossaryMelee" version="1">예정 위치: 근거리 공격이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryRanged" version="1">예정 위치: 원거리 공격이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossarySafe" version="1">예정 위치: 공격할 수 있는 적이 없음</content>
+  <content contentuid="BG3AccessGlossaryAbjuration" version="1">예정 위치: 준비한 방호술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryConjuration" version="1">예정 위치: 준비한 창조술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryDivination" version="1">예정 위치: 준비한 예지술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryEnchantment" version="1">예정 위치: 준비한 환혹술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryEvocation" version="1">예정 위치: 준비한 방출술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryIllusion" version="1">예정 위치: 준비한 환영술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryNecromancy" version="1">예정 위치: 준비한 사령술 주문이 적에게 닿음</content>
+  <content contentuid="BG3AccessGlossaryTransmutation" version="1">예정 위치: 준비한 변환술 주문이 적에게 닿음</content>
+</contentList>

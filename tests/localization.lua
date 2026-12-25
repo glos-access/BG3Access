@@ -106,6 +106,25 @@ for _, name in ipairs({ "Portefeuille", "Tournesol", "Campagnol", "Caissette", "
     "Porte de Baldur", "Carte de la Porte de Baldur", "Garde de la Porte de Baldur" }) do
     check(not nav.isLandmark(name), "French look-alike " .. name)
 end
+-- Korean has one form for every count, and a landmark word must end its word.
+language = Fixture.install(root, "Korean")
+for _, example in ipairs({ { 0, "0줄" }, { 1, "1줄" }, { 2, "2줄" }, { 21, "21줄" } }) do
+    check(language.plural(example[1], "Line", "line") == example[2], "Korean count grammar " .. example[1])
+end
+check(language.months() == nil and language.decimal() == "." and language.dice() == "d", "Korean formatting vocabulary")
+check(language.keyboardLayout() == "qwerty", "Korean keyboards keep the QWERTY names")
+check(language.f("PositionOf", "%d of %d", 3, 12) == "12 중 3", "Korean says the total first")
+A11y = assert(loadfile(root .. "/lua/a11y-menu.lua"))()
+nav = assert(loadfile(root .. "/lua/a11y-nav.lua"))()
+for _, name in ipairs({ "문", "녹슨 철문", "나무 덧문", "차원 관문", "화려한 궤짝", "나선형 계단", "손잡이", "통", "비전의 탑",
+    "샤의 제단", "지하 도시 폐허", "주문 연구실 문" }) do
+    check(nav.isLandmark(name), "Korean landmark " .. name)
+end
+for _, name in ipairs({ "주문", "관문지기", "발더의 목소리 신문", "비전 포탑", "드래곤 혈통", "기스양키 양성소", "금고실 궤짝 열쇠",
+    "우물거리는 위저드의 지팡이" }) do
+    check(not nav.isLandmark(name), "Korean look-alike " .. name)
+end
+language = Fixture.install(root, "French")
 -- Keys are said as printed on the keyboard: French takes AZERTY by default, and the setting wins.
 check(language.keyboardLayout() == "azerty", "French keys default to AZERTY")
 check(language.keyLabel("CTRL + Z") == "CTRL + W" and language.keyLabel("Shift+;") == "Shift+M"
