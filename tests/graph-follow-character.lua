@@ -587,6 +587,52 @@ check(entry(snapshot, "replace/outSpell").label == "Replace" and entry(snapshot,
 check(entry(snapshot, "replace/inSpell").value == "empty" and snapshot.focusKey == "replace/outSpell", "nothing chosen to come in yet")
 tick()
 check(last():find("Spell replacement, 3 of 4", 1, true) and last():find("Replace, Fire Bolt", 1, true), "the replacement step and its spell")
+-- The feat step (CCLib_c featsPanel): how many to choose, which one is chosen, which are locked.
+local function feat(name, props)
+    props.Name = name
+    local dc = node("ls.VMSelectableFeat", props)
+    local base = node("ContentControl", { Name = "base", DataContext = dc }, { text(name, "text") })
+    return dc, base, node("ListBoxItem", { IsSelected = false }, { base })
+end
+local improve, improveBase, improveItem = feat("Ability Improvement", { IsRequirementsMet = true, IsAlreadyTaken = false })
+local armoured, armouredBase, armouredItem = feat("Heavily Armoured", { IsRequirementsMet = false, IsAlreadyTaken = false })
+local taken = feat("Tough", { IsRequirementsMet = true, IsAlreadyTaken = true }) -- scrolled away: no row of its own
+lvModel.props.SelectableFeats = { improve, armoured, taken }
+lvTabs.replace.props.IsSelected, lvTabs.feat.props.IsSelected = false, true
+lvGameplayPanel.children = { node("DockPanel", {}, { text("Select a Feat (0/1)", "featsTitle"),
+    node("ListBox", { Name = "featsList" }, { improveItem, armouredItem }) }) }
+levelUpWidget.props.FocusedElement = improveBase
+snapshot = assert(Host.snapshot())
+check(snapshot.title:find("2 of 4, 0/1, a choice is needed", 1, true), "the feat step says one feat is still to choose: " .. snapshot.title)
+local improveEntry, armouredEntry = entry(snapshot, "row/Ability Improvement"), entry(snapshot, "row/Heavily Armoured")
+check(improveEntry.enabled and not improveEntry.selected and improveEntry.position.index == 1 and improveEntry.position.count == 3,
+    "a feat's place is counted over all of them, not the rows on screen")
+check(armouredEntry.enabled == false, "a feat whose requirements are not met is unavailable")
+improveItem.props.IsSelected, lvModel.props.SelectedFeat = true, improve
+snapshot = assert(Host.snapshot())
+check(entry(snapshot, "row/Ability Improvement").selected and snapshot.title:find("2 of 4, 1/1", 1, true)
+    and not snapshot.title:find("a choice is needed", 1, true), "the chosen feat is said chosen: " .. snapshot.title)
+-- What it gives, on the next step: its own points, not the level-up model's (or none at all).
+local featPoints = node("ls.VMFeatDetails", { SelectedAbilityCount = 1, MaxSelectedAbilityCount = 2 })
+lvModel.props.SelectedFeatDetails = node("ls.VMSelectedFeatDetails", { FeatDetails = featPoints })
+local featDetails = dot("featDetailsTab", "featdetails", { IsSelected = true })
+lvTabs.feat.props.IsSelected = false
+table.insert(lvTabList.children, 4, featDetails)
+local featStrength = node("ContentControl", { Name = "base", DataContext = node("ls.VMAbility", { Ability = "Strength", Value = 9 }) },
+    { node("Control", {}, { text("Strength") }), text("9", "value") })
+lvGameplayPanel.children = { node("StackPanel", { Name = "abilitySelection" }, { text("Ability Points Assigned:", "AbilitySelectionTitle"),
+    text("1/2", "AbilitySelectionValue"), node("ItemsControl", {}, { featStrength }) }) }
+levelUpWidget.props.FocusedElement = featStrength
+snapshot = assert(Host.snapshot())
+check(entry(snapshot, "ability/Strength").value == "9, ability points available, 1",
+    "a feat's ability says the feat's points left: " .. tostring(entry(snapshot, "ability/Strength").value))
+check(snapshot.title:find("a choice is needed", 1, true), "a point left is a choice needed: " .. snapshot.title)
+featPoints.props.SelectedAbilityCount = 2
+check(not assert(Host.snapshot()).title:find("a choice is needed", 1, true), "all points given")
+table.remove(lvTabList.children, 4)
+lvTabs.replace.props.IsSelected = true
+lvGameplayPanel.children = { replacePanel }
+levelUpWidget.props.FocusedElement = outSpell
 -- The last step: Accept appears, held Y, and the model says every choice is made.
 show(ventureForth, true)
 lvModel.props.IsLevelUpComplete = true

@@ -1406,6 +1406,68 @@ local function checkLevelUp()
     check(entry(s, "choice/featsList/tough") and entry(s, "choice/featsList/tough").enabled, "feats are choices")
     check(not entry(s, "choice/featsList/alert").enabled, "a taken feat stays readable but cannot be chosen")
     check(Host.perform(s.context, "choice/featsList/tough", "activate") and toughItem.props.IsSelected, "a feat is chosen by Enter")
+    -- The chosen feat's own page beside the list (featsPanel): every ability row has a leftBtn and
+    -- a rightBtn, the names of the class arrows, and six of the same name stopped the whole screen
+    -- (heard 2026-12-26: Ability Improvement chosen, then nothing).
+    local function label(name, words) return node("TextBlock", { Name = name, Text = words }) end
+    local used, scores, pluses = 0, { Strength = 8, Charisma = 17 }, {}
+    local counter = label("AbilitySelectionValue", "0/2")
+    local function abilityRow(name)
+        local dc = node("ls.VMAbility", { Ability = name })
+        local score = label("value", tostring(scores[name]))
+        local minus = button("leftBtn", nil, nil, { DataContext = dc, IsEnabled = false })
+        local plus = button("rightBtn", nil, nil, { DataContext = dc })
+        pluses[#pluses + 1] = plus
+        local gained = 0
+        local function spend(by)
+            used, gained, scores[name] = used + by, gained + by, scores[name] + by
+            score.props.Text, counter.props.Text = tostring(scores[name]), used .. "/2"
+            minus.props.IsEnabled = gained > 0 -- the page's triggers: minus by the row, every plus by the total
+            for _, other in ipairs(pluses) do other.props.IsEnabled = used < 2 end
+        end
+        minus.click, plus.click = function() spend(-1) end, function() spend(1) end
+        return node("Grid", {}, { node("Control", { ToolTip = name .. " explanation" }, { label("ShortText", name) }),
+            node("Grid", {}, { minus, node("Grid", {}, { score }), plus }) })
+    end
+    local points = node("StackPanel", { Name = "abilitySelection" }, { label("AbilitySelectionTitle", "Points assigned:"), counter,
+        node("ItemsControl", {}, { abilityRow("Strength"), abilityRow("Charisma") }) })
+    local stealthModel = node("ls.VMCharacterCreationSkill", { Skill = "Stealth", Enabled = true, Selected = false })
+    local stealthRow = node("Grid", { DataContext = stealthModel }, {
+        node("Control", { Name = "skillName", DataContext = stealthModel }, { label("ShortText", "Stealth") }), label("skillRollBonus", "+1") })
+    stealthRow.mouseClick = function() stealthModel.props.Selected = true end
+    local skills = node("StackPanel", { Name = "skillSelection", IsVisible = false }, { label("SkillSelectionTitle", "Select feat skills"),
+        label("SkillSelectionValue", "0/3"), node("ItemsControl", {}, { stealthRow }) })
+    local toggles, selectors = {}, {}
+    for i, name in ipairs({ "Cantrips (0/2)", "Spells (0/1)" }) do
+        local toggle = node("ls.LSToggleButton", { Name = "editSpellSelectorBtn", IsChecked = false }, { label(nil, "Change Spell") })
+        toggle.click = function() toggle.props.IsChecked = not toggle.props.IsChecked end
+        toggles[i], selectors[i] = toggle, node("ls.LSNineSliceImage", { Name = "spellSelector" }, { label(nil, name), toggle })
+    end
+    local spellChoices = node("ItemsControl", { Name = "Spells", IsVisible = false }, selectors)
+    featPanel.children[1].props.Name = "featsTitle"; featPanel.children[1].props.Text = "Select a Feat (1/1)"
+    panel.children = { node("Grid", {}, { featPanel, node("StackPanel", {}, { points, skills, spellChoices }) }) }
+    s = assert(Host.snapshot())
+    check(s.stopTitles.choices == "Select a Feat (1/1)", "the feats are headed by the game's own count of how many to choose")
+    check(s.stopTitles.feat == "Tough" and entry(s, "feat/ability/Strength").stop == "feat", "what the feat gives is a stop after the feats")
+    check(entry(s, "feat/ability/Strength").value == "8, ability points available, 2", "a feat's ability says its score and the points left")
+    check(entry(s, "button/leftBtn").label == "Previous class", "the class arrows keep their own row")
+    check(not Host.perform(s.context, "feat/ability/Strength", "adjust", -1), "nothing to take back yet")
+    check(Host.perform(s.context, "feat/ability/Strength", "adjust", 1) and Host.perform(s.context, "feat/ability/Charisma", "adjust", 1),
+        "Right spends a feat's point on each of two abilities")
+    s = assert(Host.snapshot())
+    check(entry(s, "feat/ability/Charisma").value == "18, ability points available, 0", "the last point spent is said")
+    check(not Host.perform(s.context, "feat/ability/Strength", "adjust", 1) and scores.Strength == 9, "no third point")
+    points.props.IsVisible, skills.props.IsVisible = false, true
+    s = assert(Host.snapshot())
+    check(entry(s, "feat/skills/count").value == "0/3" and entry(s, "feat/skill/Stealth").value == "+1", "a feat's skills and their count")
+    check(Host.perform(s.context, "feat/skill/Stealth", "activate") and entry(Host.snapshot(), "feat/skill/Stealth").selected,
+        "Enter picks a feat's skill")
+    skills.props.IsVisible, spellChoices.props.IsVisible = false, true
+    s = assert(Host.snapshot())
+    check(entry(s, "feat/spells/1").label == "Cantrips (0/2)" and entry(s, "feat/spells/2").value == "Change Spell",
+        "each of a feat's spell choices has its caption and count")
+    check(s.back == "button/CloseLevelUpButton" and Host.perform(s.context, "feat/spells/2", "activate")
+        and Host.snapshot().back == "feat/spells/2", "Escape closes an open spell choice before the level-up")
     Ext.Loca.GetTranslatedString = loca
     canvas.children = { cc }
 end

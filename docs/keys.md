@@ -144,6 +144,8 @@ the final confirmation. Level-up, respec and the spellbook use the same keys.
 - Enter: choose.
 - Space: tooltip of the current choice. On a race, class, background, deity or origin it reads
   that one's own description, chosen or not; a background also names the skills it gives.
+- At a level that gives a feat, the list's heading says how many to choose. Tab from the feats
+  goes to what the chosen feat gives: ability points (Left and Right), skills or spells (Enter).
 - In the name field: type the name, then Tab to leave the field.
 
 The mod says what is still unchosen when a page cannot be confirmed yet.

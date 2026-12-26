@@ -151,6 +151,9 @@ klawiszy.
 - Spacja: podpowiedź bieżącego wyboru. Na rasie, klasie, pochodzeniu, bóstwie lub postaci
   imiennej czyta opis właśnie tego wyboru, wybranego lub nie; przy pochodzeniu także
   umiejętności, które ono daje.
+- Na poziomie, który daje atut, nagłówek listy mówi, ile atutów wybrać. Tab z listy atutów
+  prowadzi do tego, co daje wybrany atut: punkty cech (strzałki w lewo i w prawo),
+  umiejętności lub czary (Enter).
 - W polu imienia: wpisz imię, a potem wyjdź z pola Tabem.
 
 Gdy strony nie da się jeszcze zatwierdzić, mod mówi, czego jeszcze nie wybrano.

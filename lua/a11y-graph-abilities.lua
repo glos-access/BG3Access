@@ -215,6 +215,59 @@ function M.new(host)
                 result.covered[tostring(refs.AssignAbilityPointsValue)] = true
                 result.covered[tostring(refs.AssignAbilityPointsTitle)] = true
             end
+            -- The points and skills a feat gives (CCLib_k featsPanel: Ability Improvement, Athlete,
+            -- Skilled). Its rows have no name of their own and stand in the order they are drawn:
+            -- the ability, minus, the score, plus. A row still being built is left out until the
+            -- next read, so the feats beside it stay readable.
+            if refs.abilitySelection then
+                result.covered[tostring(refs.abilitySelection)] = true
+                local counter = refs.AbilitySelectionValue and words(refs.AbilitySelectionValue)[1]
+                local used, total = (counter or ""):match("(%d+)%s*/%s*(%d+)")
+                local row = {}
+                walk(refs.abilitySelection, function(o, _, parent)
+                    local id = read(o, "Name")
+                    if id == "ShortText" then row = { label = words(o)[1], tip = parent }
+                    elseif id == "leftBtn" then row.decrease, row.box = o, parent; return true
+                    elseif id == "value" then row.score = words(o)[1]
+                    elseif id == "rightBtn" then
+                        local ability = identity(read(o, "DataContext"), "Ability")
+                        if ability and row.label and row.score and row.decrease then
+                            local score = row.score
+                            if used then
+                                score = host.format("AbilityScorePointsLeft", "%s, ability points available, %s",
+                                    score, tonumber(total) - tonumber(used))
+                            end
+                            add("choices", "feat/ability/" .. ability, row.label,
+                                { control = row.box, adjustButtons = { row.decrease, o }, tooltipControl = row.tip },
+                                { adjust = true, value = score })
+                        end
+                        row = {}
+                        return true
+                    end
+                end, 3000, 40)
+            end
+            if refs.skillSelection then
+                result.covered[tostring(refs.skillSelection)] = true
+                local title = refs.SkillSelectionTitle and words(refs.SkillSelectionTitle)[1]
+                if title then
+                    add("choices", "feat/skills/count", title, { passive = true, control = refs.SkillSelectionTitle },
+                        { value = refs.SkillSelectionValue and words(refs.SkillSelectionValue)[1] })
+                end
+                walk(refs.skillSelection, function(o, _, parent)
+                    if read(o, "Name") ~= "skillName" then return end
+                    local dc, label = contextWith(o, "Skill"), words(o)[1]
+                    local skill = identity(dc, "Skill")
+                    if skill and label then
+                        local bonus = named(parent).skillRollBonus
+                        local enabled = read(dc, "Enabled") == true
+                        add("choices", "feat/skill/" .. skill, label,
+                            { control = parent, mouseClick = true, enabled = enabled, tooltipControl = parent },
+                            { value = bonus and words(bonus)[1], selected = read(dc, "Selected") == true,
+                                enabled = enabled, activate = true })
+                    end
+                    return true
+                end, 3000, 40)
+            end
             if refs.abilityBonusSelector then
                 result.covered[tostring(refs.abilityBonusSelector)] = true
                 local section = refs.AbilityBonusSectionTitle and words(refs.AbilityBonusSectionTitle)[1]
@@ -332,6 +385,12 @@ function M.new(host)
             local score = named.value or identity(dc, "Value")
             -- The total is not on the row; a change says the score and what is left to spend.
             local used, total = tonumber(read(ctx.model, "UsedAbilityPoints")), tonumber(read(ctx.model, "TotalAbilityPoints"))
+            -- A feat's points (CCLib_c featDetailsPanel) are its own, counted over its rows.
+            local feat = ctx.ancestor(base, function(o) return read(o, "Name") == "abilitySelection" end)
+            if feat then
+                used, total = (ctx.texts(feat).AbilitySelectionValue or ""):match("(%d+)%s*/%s*(%d+)")
+                used, total = tonumber(used), tonumber(total)
+            end
             if score and used and total then
                 score = host.format("AbilityScorePointsLeft", "%s, ability points available, %s", score, total - used)
             end
