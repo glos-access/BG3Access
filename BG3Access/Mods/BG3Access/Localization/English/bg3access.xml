@@ -1418,4 +1418,5 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">right parenthesis</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">asterisk</content>
+  <content contentuid="BG3AccessWorldSettingshowSubquests" version="1">Show subquests in Quest targets</content>
 </contentList>

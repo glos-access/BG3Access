@@ -1418,4 +1418,5 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dolar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">nawias zamykający</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">gwiazdka</content>
+  <content contentuid="BG3AccessWorldSettingshowSubquests" version="1">Pokazuj zadania podrzędne na liście celów zadań</content>
 </contentList>

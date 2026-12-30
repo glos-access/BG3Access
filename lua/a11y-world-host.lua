@@ -3418,6 +3418,7 @@ function M.new()
     end
     -- The journal's open quests as the HUD holds them, journal open or not (read live
     -- 2026-11-28): CurrentPlayer.JournalItemContainers -> QuestViews (and ContainerChildren)
+    -- -> SubQuestViews, even when the parent is collapsed in the journal
     -- -> Quest { Title, IsMainQuest, Objectives { Description, IsCompleted, ObjectivePriority } }.
     -- Title and Description are the game's handles. The game has no tracked quest of its own:
     -- only the journal's selection and "Show on map", so following is the mod's (h.followed).
@@ -3425,37 +3426,41 @@ function M.new()
         local containers=uiProps(uiProps(soft(function() return node:GetProperty("DataContext") end)).CurrentPlayer).JournalItemContainers
         if not containers then return nil end
         local out,seen={},{}
-        local function count(c) return soft(function() return #c end) or 0 end
+        local function readViews(views,depth)
+            for j=1,count(views) do
+                local view=uiProps(soft(function() return views[j] end))
+                local q=uiProps(view.Quest)
+                local title=type(q.Title)=="string" and q.Title or nil
+                if title and view.QuestIsInProgress~=false and not seen[title] then
+                    local objectives={}
+                    local list2=q.Objectives
+                    for k=1,count(list2) do
+                        local o=uiProps(soft(function() return list2[k] end))
+                        if type(o.Description)=="string" then
+                            -- The journal entries written under it: the steps already reached.
+                            local steps={}
+                            local list3=o.Steps
+                            for s=1,count(list3) do
+                                local step=uiProps(soft(function() return list3[s] end))
+                                if type(step.Description)=="string" then steps[#steps+1]=step.Description end
+                            end
+                            objectives[#objectives+1]={handle=o.Description,done=o.IsCompleted==true,
+                                priority=tonumber(o.ObjectivePriority) or 0,steps=steps}
+                        end
+                    end
+                    table.sort(objectives,function(a,b) return a.priority<b.priority end)
+                    out[#out+1]={title=title,main=q.IsMainQuest==true,objectives=objectives,subquest=depth>0}
+                    seen[title]=out[#out]
+                elseif title and depth==0 and seen[title] and view.QuestIsInProgress~=false then
+                    seen[title].subquest=false
+                end
+                if depth<3 then readViews(view.SubQuestViews,depth+1) end
+            end
+        end
         local function walk(list,depth)
             for i=1,count(list) do
                 local c=uiProps(soft(function() return list[i] end))
-                local views=c.QuestViews
-                for j=1,count(views) do
-                    local view=uiProps(soft(function() return views[j] end))
-                    local q=uiProps(view.Quest)
-                    local title=type(q.Title)=="string" and q.Title or nil
-                    if title and view.QuestIsInProgress~=false and not seen[title] then
-                        seen[title]=true
-                        local objectives={}
-                        local list2=q.Objectives
-                        for k=1,count(list2) do
-                            local o=uiProps(soft(function() return list2[k] end))
-                            if type(o.Description)=="string" then
-                                -- The journal entries written under it: the steps already reached.
-                                local steps={}
-                                local list3=o.Steps
-                                for s=1,count(list3) do
-                                    local step=uiProps(soft(function() return list3[s] end))
-                                    if type(step.Description)=="string" then steps[#steps+1]=step.Description end
-                                end
-                                objectives[#objectives+1]={handle=o.Description,done=o.IsCompleted==true,
-                                    priority=tonumber(o.ObjectivePriority) or 0,steps=steps}
-                            end
-                        end
-                        table.sort(objectives,function(a,b) return a.priority<b.priority end)
-                        out[#out+1]={title=title,main=q.IsMainQuest==true,objectives=objectives}
-                    end
-                end
+                readViews(c.QuestViews,0)
                 if depth<3 then walk(c.ContainerChildren,depth+1) end
             end
         end
@@ -3674,7 +3679,7 @@ function M.new()
             return r
         end
         local ask={}
-        for _,q in ipairs(journal or {}) do
+        local function addQuest(q)
             local r=row(q.title)
             r.main=q.main; r.questId=questOf(q)
             r.rank=r.questId and catRank(r.questId) or 0
@@ -3729,6 +3734,12 @@ function M.new()
                 if oid then r.current[oid]=true end
             end
         end
+        -- Filter the cached journal on each scan, including any markers for hidden subquests.
+        local hidden={}
+        for _,q in ipairs(journal or {}) do
+            if q.subquest and options and options.showSubquests==false then hidden[q.title]=true
+            else addQuest(q) end
+        end
         h.questAsk=ask
         local function target(r,t)
             -- The map's own marker already covers what stands within 3 m of it.
@@ -3739,10 +3750,12 @@ function M.new()
             r.targets[#r.targets+1]=t; h.markers[t.id]=t
         end
         for _,m in ipairs(markers) do
-            local r=row(m.title or m.quest or "?")
-            if not r.objectives and m.quest then r.name=m.quest end
-            target(r,{id=string.format("quest/%s/%.0f/%.0f/%.0f",m.handle,m.position[1],m.position[2],m.position[3]),
-                position=copy(m.position),name=m.name})
+            if not hidden[m.title] then
+                local r=row(m.title or m.quest or "?")
+                if not r.objectives and m.quest then r.name=m.quest end
+                target(r,{id=string.format("quest/%s/%.0f/%.0f/%.0f",m.handle,m.position[1],m.position[2],m.position[3]),
+                    position=copy(m.position),name=m.name})
+            end
         end
         local claimed={}
         h.regionAsk={}

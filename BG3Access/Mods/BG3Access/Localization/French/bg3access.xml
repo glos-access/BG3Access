@@ -1418,4 +1418,5 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">parenthèse fermante</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">astérisque</content>
+  <content contentuid="BG3AccessWorldSettingshowSubquests" version="1">Afficher les sous-quêtes dans la liste des objectifs de quête</content>
 </contentList>

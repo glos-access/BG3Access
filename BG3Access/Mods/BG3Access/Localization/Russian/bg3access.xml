@@ -1418,4 +1418,5 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">доллар</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">закрывающая скобка</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">звёздочка</content>
+  <content contentuid="BG3AccessWorldSettingshowSubquests" version="1">Показывать подзадания в списке «Цели задания»</content>
 </contentList>

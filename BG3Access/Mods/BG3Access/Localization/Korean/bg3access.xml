@@ -1361,4 +1361,5 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">달러 기호</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">닫는 소괄호</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">별표</content>
+  <content contentuid="BG3AccessWorldSettingshowSubquests" version="1">퀘스트 목표 목록에 하위 퀘스트 표시</content>
 </contentList>

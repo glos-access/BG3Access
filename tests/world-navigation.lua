@@ -456,6 +456,17 @@ do
     check(#m.marks==0 and (m.spoken[#m.spoken] or ""):find("off",1,true),"with marks off no mark is placed")
 end
 local marker=fixture(); marker.items[1].poi=true; marker.key("B")
+do
+    local f=fixture()
+    local settings=f.nav.settings
+    local subquests
+    for _,row in ipairs(settings.rows("navigation")) do
+        if row.key=="showSubquests" then subquests=row end
+    end
+    check(settings.value(subquests)=="on","subquests are on by default in navigation settings")
+    settings.change(subquests,1)
+    check(fixture(nil,f.saved()).nav.config.showSubquests==false,"the saved choice to hide subquests survives a reload")
+end
 check(marker.nav.selected=="door","visible map marker remains a point of interest and an interactable")
 f.key("PAGEDOWN"); check(f.nav.selected=="door" and f.nav.cursor[3]==0,"review cursor does not move exploration cursor")
 f.key("HOME"); check(f.nav.cursor[3]==2,"explicit transfer moves exploration cursor")
@@ -1182,7 +1193,9 @@ end
 -- (live 2026-12-13: nine of eleven near Tav): the walk goes to the passage, uses it ("Go through
 -- passages on the way", on by default), and walks on to the target from the far side. Off, it
 -- stops at the passage and says how to go through.
-for _,use in ipairs({true,false}) do
+local function testPassage(case)
+    local use=case~="manual" and case~="noRouteManual"
+    local direct=case~="noRoute" and case~="noRouteManual"
     local g=fixture()
     g.nav.config.usePassages=use
     local far={id="trigger/below",name="someone",kind="quests",questMarker=true,marker=true,near=3,act="talk",
@@ -1193,14 +1206,46 @@ for _,use in ipairs({true,false}) do
     local resolve=g.host.resolve
     g.host.resolve=function(id) if id==far.id then return far elseif id=="hatch" then return hatch end return resolve(id) end
     local asked
-    g.host.passageOnWay=function(from,goal) asked=goal; if from[1]<100 then return {id="hatch",name="wooden hatch",position={0,0,10}} end end
+    g.host.passageOnWay=function(from,goal)
+        asked=goal
+        if case~="missing" and from[1]<100 then return {id="hatch",name="wooden hatch",position={0,0,10}} end
+    end
     g.host.passageName=function() return "wooden hatch" end
     g.host.path=function(from,to,entity,target)
         if target=="hatch entity" then return {reached=true,cost=9,nodes={{0,0,5},{0,0,9}},destination={0,0,9}} end
         if from[1]>=100 then return {reached=true,cost=20,nodes={{500,0,510},{500,0,518}},destination={500,0,518}} end
+        if direct then return {reached=true,cost=29,destination={500,0,518}} end
         return {reached=false}
     end
-    g.tick(1); g.key("PAGEDOWN",2); g.key("RETURN")
+    g.host.walkEnded=function() return true end
+    g.tick(1); g.key("PAGEDOWN",2)
+    if not direct then g.key("RETURN")
+    else
+        g.key("DELETE")
+        check(#g.acted==1 and g.acted[1].position[3]==518 and not asked,"the first order goes to the quest target")
+        if case=="removed" then g.host.resolve=resolve end
+        if case=="moved" then
+            g.actor({context="A/player",position={0,0,3},entity="player",name="Player",combat=false})
+            g.tick(0.1)
+        end
+        g.tick(1.1)
+    end
+    if case=="removed" then
+        check(not asked and #g.acted==1 and not g.nav.walkWatch
+            and g.spoken[#g.spoken]=="The walk did not start","a removed quest marker cannot redirect the retry to the cursor")
+        return
+    end
+    if case=="moved" then
+        check(not asked and #g.acted==1 and not g.nav.walkWatch and g.spoken[#g.spoken]:find("The walk stopped",1,true),
+            "a walk that started and then stopped does not trigger a retry")
+        return
+    end
+    if case=="stalled" or case=="missing" then
+        g.tick(1.1); g.tick(1.1)
+        check(asked and #g.acted==(case=="stalled" and 2 or 1) and not g.nav.walkWatch
+            and g.spoken[#g.spoken]=="The walk did not start","a failed passage retry ends once: "..case)
+        return
+    end
     local walked=g.acted[#g.acted]; local said=g.spoken[#g.spoken] or ""
     check(asked and asked[3]==520 and walked and walked.move and walked.position[3]==9
         and said:find("Moving to wooden hatch on the way, 9",1,true),
@@ -1217,10 +1262,18 @@ for _,use in ipairs({true,false}) do
         local on=g.acted[#g.acted]; said=g.spoken[#g.spoken] or ""
         check(on and on.move and on.position[3]==518 and said:find("Moving",1,true),
             "out on the far side the walk goes on to the target: "..said)
+        if case=="retry" then
+            asked=nil; g.tick(1.1)
+            check(not asked and not g.nav.walkWatch and g.spoken[#g.spoken]=="The walk did not start",
+                "after crossing, a second stall does not restart the passage search")
+        end
     else
         check(#g.acted==orders and said:find("At wooden hatch on the way; V lists it, Enter goes through",1,true),
             "with the setting off the walk stops at the passage and says how to go through: "..said)
     end
+end
+for _,case in ipairs({"noRoute","noRouteManual","retry","manual","stalled","missing","removed","moved"}) do
+    testPassage(case)
 end
 -- The game's own no to a passage (host.actChecked's heard: locked, or the character too big for it,
 -- the narrow crevice of 2026-12-08) ends the wait for the far side at once, not after 15 s.

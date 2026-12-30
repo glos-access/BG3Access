@@ -1484,6 +1484,30 @@ check(#escape.targets==1 and escape.targets[1].questMarker and escape.targets[1]
     "the map's own marker is the quest's target and the row stands where it is")
 check(h.resolve(escape.targets[1].id,actor)==escape.targets[1],"a quest target resolves without sight of the point")
 check(rescue and #rescue.targets==0 and rescue.position[1]==0,"a quest with no marker still has its row, at the party")
+do
+    local function sub(title,active)
+        return uiObject({QuestIsInProgress=active,Quest=uiObject({Title=title,
+            Objectives={uiObject({Description="hsearch",IsCompleted=false})}})})
+    end
+    local active=sub("hsub",true)
+    local parent=mapNode:GetProperty("DataContext"):GetProperty("CurrentPlayer"):GetProperty("JournalItemContainers")[1]
+        :GetProperty("QuestViews")[1]
+    parent:GetAllProperties().SubQuestViews={active,sub("hclosed",false),active}
+    local cache=h.questCache
+    local entries=h.readJournal(mapNode)
+    check(#entries==3,"the collapsed parent gives one active subquest, without the finished or duplicate entries")
+    h.questCache={at=h.time(),scene=h.scene,journal=entries,list=quests}
+    local shown=questRows()
+    check(shown["questrow/hsub"].objective=="Localized hsearch" and shown["questrow/hquest"],
+        "the scanner reads the subquest's own objective beside its parent")
+    h.questCache.list={quests[1],{title="hsub",handle="hcamp",name="Camp",position={5,0,1}}}
+    local hidden=questRows({showSubquests=false})
+    check(not hidden["questrow/hsub"] and hidden["questrow/hquest"].targets[1],
+        "turning subquests off hides their markers too, without hiding the parent")
+    check(questRows({showSubquests=true})["questrow/hsub"].targets[1].name=="Camp",
+        "turning subquests on restores the marker from the same cached journal")
+    h.questCache=cache
+end
 -- The quest helper: journal objective targets and the objects the story scripts name.
 do
     local nav=_G.Nav

@@ -4,7 +4,7 @@
 local M={}
 local defaults={speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
     volume=0.6,walls="continuous",sonar="continuous",slope=true,wallSlide=false,
-    primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
+    primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",showSubquests=true,placeNames=false,
     rememberSeen=true,marks=true,usePassages=true,autoJump=true,confirmBattle=true,bindings={},radarSounds={},northUp=true,cameraFollows=true,sayLit=false,sayCreatureRace=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
 -- The quest helper, from what a sighted player sees to being led: see h.questHelp in
 -- a11y-world-host. "hints" is where the old "Story item hints" (on) stood. The ids are kept
@@ -875,7 +875,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     local useOnArrival
     -- A walk nobody takes: said, and the use that waited for its end goes with it.
     local function refused(reason) n.useOnArrival=nil; speak(reason or walkRefused()) end
-    local function walkNow(target,guide)
+    local function walkNow(target,guide,passageOnly)
         -- How many passages, jumps and hops the walk has behind it, set by the watchers for this
         -- walk alone: taken now, as its searches may go on in later frames (walk, below).
         local passageChain=n.passageChain; n.passageChain=nil
@@ -894,12 +894,17 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- A walk going on by itself (a hop's end, the far side of a passage, a jump's landing)
         -- keeps its goal, also toward someone out of sight by then: the cursor is no goal, it
         -- has come along with the character (review of #19, 2026-12-22).
-        local continued=chain~=nil or passageChain~=nil or jumpChain~=nil
+        local continued=passageOnly or chain~=nil or passageChain~=nil or jumpChain~=nil
         local place=item and item.nearbyPlace
         if (guide or continued) and not place and not fresh and item and not item.marker and item.position then fresh={position=copy(item.position)} end
         -- An unexplored opening or a room exit is walked to on the game's own path; the
         -- host checks it is still walkable navigation ground.
         local opening=not fresh and item and item.marker and host.resolve(item.id,n.actor)
+        -- A quest can lose its marker before the retry. Never use the cursor in its place.
+        if passageOnly and not opening then
+            speak(T("WalkNotStarted", "The walk did not start"))
+            return
+        end
         local ground,route
         if place then
             ground,route=host.placeApproach(place,n.actor)
@@ -929,7 +934,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         local aim=copy(fresh and fresh.position or ground)
         local near
         if not exact then near=opening and opening.near or guide and fresh and not fresh.entity and (item.near or 3) or nil end
-        if not place then
+        if not place and not passageOnly then
             route=reach(n.actor.position,fresh and fresh.position or ground,n.actor.entity,fresh and fresh.entity,near)
         end
         local hopLeft
@@ -944,8 +949,8 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- navigation portals). The walk goes to its near end; there, with "Go through passages
         -- on the way" on, it uses the passage and goes on toward the same target from the far
         -- side (usePassage, watchPassage), at most MAX_PASSAGES in one walk; off, it stops and
-        -- says how to go through. A passage the game does route through needs none of this: the
-        -- move order walks through it (host.path).
+        -- says how to go through. If the game accepted a quest walk but never started it,
+        -- try only the entrance, without asking for the same route to the far side again.
         if (not route or not route.reached) and not place and host.passageOnWay and not n.actor.combat
             and (passageChain or 0)<MAX_PASSAGES then
             local goal=fresh and fresh.position or ground
@@ -989,6 +994,10 @@ function M.new(host,keys,audio,combat,field,minigames)
                     release(); return
                 end
             end
+        end
+        if passageOnly then
+            speak(T("WalkNotStarted", "The walk did not start"))
+            return
         end
         -- No way but through a door the character cannot open: go to that door, as a sighted
         -- player walks up to the gate in the way; the arrival prompt uses the current bindings.
@@ -1106,6 +1115,10 @@ function M.new(host,keys,audio,combat,field,minigames)
                     -- A place, a way or a quest's target is used by getting there: said for Enter too.
                     marker=item and item.marker or nil,
                     underFire=n.lastDanger~=nil and host.time()-n.lastDanger<DANGER_CALM or nil}
+                if item and item.questMarker and not hopLeft and not continued and not leg and not n.actor.combat then
+                    n.walkWatch.retryQuest=item
+                    n.walkWatch.retryActor=n.actor.id
+                end
                 -- Part of the way: at its end the walk is asked again from there, toward the same
                 -- target (live 2026-12-12: one hop of 30 m, then silence with 267 m to go).
                 -- Getting to a place's point counts it as stood in (host.placeVisited).
@@ -1139,13 +1152,13 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- a key pressed before the end is answered after it (finishSearch), an earlier walk is not
     -- followed further (tick), and another character, another level, a fight beginning or a page
     -- opening ends the search with no walk.
-    local function walk(target,guide,use)
+    local function walk(target,guide,use,passageOnly)
         -- Keep the interaction with this search until it finishes. If the search is
         -- cancelled or finds no route, an older walk must never inherit the use.
         if n.hopChain or n.passageChain or n.jumpChain then use=n.useOnArrival end
         n.useOnArrival=nil
         local function run()
-            if not use then return walkNow(target,guide) end
+            if not use then return walkNow(target,guide,passageOnly) end
             local previousWalk,jump,passage,retry=n.walkWatch,n.jumpWatch,n.passageWatch,n.passageRetry
             n.asking=nil
             walkNow(target,guide)
@@ -1353,6 +1366,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         if ended and ended.position then here=copy(ended.position) end
         -- Where the character stood when the walk was given (w.last, on the first look).
         w.origin=w.origin or copy(w.last)
+        if w.retryQuest and distance(here,w.origin)>=0.5 then w.retryQuest=nil end
         local left=distance(here,w.position)
         local result
         -- How far the character has gone since the walk began, against the route's length.
@@ -1429,8 +1443,12 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- 2026-12-13: 3.9 m from the crevice's portal end, and the walk ended silently), so
             -- anywhere within PASSAGE_NEAR is there: its use walks the rest itself.
             n.walkWatch=nil
-            journal("arrive",{target=w.target,quest=w.quest,result="passage",legs=w.legs,left=math.floor(distance(here,w.passage.position)+0.5)})
-            if distance(here,w.passage.position)<=PASSAGE_NEAR then usePassage(w.passage)
+            local gap=distance(here,w.passage.position)
+            local stalled=gap>PASSAGE_NEAR and result=="stopped" and distance(here,w.origin)<0.5
+            journal("arrive",{target=w.target,quest=w.quest,result=stalled and "notStarted" or "passage",legs=w.legs,left=math.floor(gap+0.5)})
+            if gap<=PASSAGE_NEAR then usePassage(w.passage)
+            elseif stalled then
+                speak(T("WalkNotStarted", "The walk did not start"))
             else speak(T("GuideNoRoute", "No route toward the target")) end
             return
         elseif result=="arrived" and w.jump then w.jump()
@@ -1444,6 +1462,12 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- a walk never ends in silence (the use waiting for its end goes with it).
         if result=="stopped" and distance(here,w.origin)<0.5 then
             result="notStarted"; n.useOnArrival=nil
+            if w.retryQuest and w.retryActor==n.actor.id and not n.actor.combat and not w.final and host.passageOnWay then
+                n.walkWatch=nil
+                journal("arrive",{target=w.target,quest=w.quest,result=result,left=math.floor(left+0.5)})
+                walk(w.retryQuest,w.guide,nil,true)
+                return
+            end
             speak(T("WalkNotStarted", "The walk did not start"))
         end
         -- Stopped on the way, it says so and how far is left; the use at its end, if one waits,
@@ -1997,6 +2021,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         {key="hideLooted",label="Hide searched empty containers and bodies",boolean=true},
         {key="hideFurnishings",label="Furniture and tableware only in their own subcategory",boolean=true},
         {key="questHelp",label="Quest helper",values=QUEST_HELP},
+        {key="showSubquests",label="Show subquests in Quest targets",boolean=true},
         {key="hideTargetless",label="Hide quests without a target",boolean=true},
         -- Off by default: a place's name can tell what waits there (the no-spoilers rule).
         {key="placeNames",label="Names of unexplored places",boolean=true},
