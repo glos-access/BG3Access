@@ -24,6 +24,12 @@ check(#T.page("Orphans", { { text = "One.\nTwo.", refs = { refA } } }).refs == 1
 local sentences = T.page("Unbroken", { { text = "First sentence. Armour Class is next! Last sentence?", refs = { refA } } })
 check(#sentences.lines == 3 and #sentences.lines[2].refs == 1,
     "one unbroken paragraph splits into sentences while its link stays on the correct sentence")
+-- The feat's text of the log of 2026-12-26 (385659 to 385670), cut after "des 1.".
+local ordinal = T.page("Magienovize: Barde", { { text = "Erlerne zwei Zaubertricks und einen Zauber des 1. Grades. "
+    .. "Du kannst den Zauber des 1. Grades einmal pro langer Rast wirken." } })
+check(#ordinal.lines == 2 and ordinal.lines[1].text == "Erlerne zwei Zaubertricks und einen Zauber des 1. Grades."
+    and ordinal.lines[2].text == "Du kannst den Zauber des 1. Grades einmal pro langer Rast wirken.",
+    "an ordinal does not end a sentence: " .. ordinal.lines[1].text)
 check(#T.page("Structured", { { text = "You. Serve me.\nAnother paragraph." } }).lines == 2,
     "authored paragraph boundaries take precedence over sentence punctuation")
 

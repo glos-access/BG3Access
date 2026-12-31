@@ -130,6 +130,20 @@ check(worldStops == 2 and not worldWalking, "the next fresh push does")
 inMap = false; worldWalking = true; push(0.9)
 check(worldStops == 3, "in the world a held stick stops a walk as before")
 WorldUI = nil
+-- A quicksave: the panel of AlwaysOnTopOverlay.xaml (SavingPanel) comes and goes. "Saving" is ours;
+-- how it ended is the game's own banner ("Schnellspeichern erfolgreich!", or that it failed).
+local savingPanel = node("StackPanel", { Name = "SavingPanel", IsVisible = true })
+local overlay = node("ls.UIWidget", { Name = "AlwaysOnTopOverlay", IsVisible = true }, { node("Grid", {}, { savingPanel }) })
+canvas.children = { hud, overlay }
+heard = #spoken
+tick(30)
+check(#spoken == heard + 1 and spoken[#spoken] == "Saving", "a save under way is said once: " .. tostring(spoken[#spoken]))
+savingPanel.props.IsVisible = false
+tick(30)
+check(#spoken == heard + 1, "its end is left to the game's banner: " .. tostring(spoken[#spoken]))
+savingPanel.props.IsVisible = true
+tick(30)
+check(#spoken == heard + 2 and spoken[#spoken] == "Saving", "the next save is said again")
 Pad.stop()
 check(next(subscriptions.Tick) == nil and next(subscriptions.KeyInput) == nil, "stopping removes gameplay subscriptions")
 print(string.format("%d gameplay reader checks passed", checks))

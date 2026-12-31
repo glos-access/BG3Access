@@ -52,10 +52,11 @@ function M.page(title, blocks, extras)
     end
     -- RTAccess's fallback for a single unbroken paragraph. Authored multiline
     -- text keeps its boundaries; an otherwise unwalkable paragraph splits at
-    -- sentence punctuation, with each reference kept on its first matching line.
+    -- sentence punctuation, with each reference kept on its first matching line. A full stop after
+    -- a digit is an ordinal's ("einen Zauber des 1. Grades"), not a sentence's.
     if #page.lines == 1 then
         local only, split = page.lines[1], {}
-        for line in only.text:gsub("([.!?]) +", "%1\n"):gmatch("[^\n]+") do
+        for line in only.text:gsub("([^%d]%.) +", "%1\n"):gsub("([!?]) +", "%1\n"):gmatch("[^\n]+") do
             split[#split + 1] = { text = line, refs = {} }
         end
         if #split > 1 then

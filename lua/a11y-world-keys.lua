@@ -18,6 +18,20 @@ function M.label(chord)
     return (mods&2~=0 and "Ctrl+" or "")..(mods&1~=0 and "Shift+" or "")
         ..(mods&4~=0 and "Alt+" or "")..name
 end
+-- The same chord as the extender writes a binding of the game's (Ext.Input.GetBindings:
+-- "ctrl+key:c"), or nil for a key it has no name for. The names are its InputRawType labels, here
+-- in the order of the scancodes from A on; "space2" is the semicolon.
+local GAME_KEYS={}
+for name in ("a b c d e f g h i j k l m n o p q r s t u v w x y z num_1 num_2 num_3 num_4 num_5 num_6 num_7 num_8 num_9 num_0 "
+    .."enter escape backspace tab space hyphen equals leftbracket rightbracket backslash ? space2 apostrophe backtick comma dot slash "
+    .."capslock f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 printscreen scrolllock pause insert home pageup del end pagedown "
+    .."right left down up numlock kp_divide kp_multiply kp_minus kp_plus kp_enter kp_1 kp_2 kp_3 kp_4 kp_5 kp_6 kp_7 kp_8 kp_9 "
+    .."kp_0 kp_period"):gmatch("%S+") do GAME_KEYS[#GAME_KEYS+1]=name end
+function M.gameChord(chord)
+    local name,mods=GAME_KEYS[chord%512-3],math.floor(chord/512)
+    if not name or name=="?" then return nil end
+    return (mods&4~=0 and "alt+" or "")..(mods&2~=0 and "ctrl+" or "")..(mods&1~=0 and "shift+" or "").."key:"..name
+end
 local function bind(id,label,keys,mods,repeatable,held)
     local chords={}; for _,key in ipairs(keys) do chords[#chords+1]=M.chord(key,mods) end
     return {id=id,label=label,chords=chords,repeatable=repeatable==true,held=held==true}

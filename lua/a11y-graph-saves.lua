@@ -296,7 +296,7 @@ function M.new(host)
                 local key = "save/" .. ident .. "/" .. saveTitle
                 if bindings[key] then key = key .. "/" .. s end
                 local row = { key = key, label = label, stop = "saves", region = region, parent = headerKey,
-                    activate = actionButton ~= nil, reason = invalid }
+                    activate = actionButton ~= nil, reason = invalid, loads = loading }
                 add(row, { save = save, owner = model, container = containers[id(save)],
                       playthrough = playthrough, list = holder,
                       button = actionButton, description = describe(save, invalid) })
@@ -322,6 +322,7 @@ function M.new(host)
                     local key = "button/" .. button.name
                     if not bindings[key] then
                         local row = { key = key, label = label, stop = "actions", activate = not controller,
+                            loads = button.name == "LoadSaveBtn",
                             enabled = read(button.object, "IsEnabled") ~= false }
                         if controller then
                             -- A prompt is pressed on the pad, never by the graph: name the button.

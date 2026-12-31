@@ -457,7 +457,8 @@ function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
 
 -- The game and the mod take keys by their place on the keyboard (SDL scancodes) and name them
 -- by the QWERTY letter at that place, so on an AZERTY keyboard the game's "CTRL + Z" is the key
--- printed W (heard 2026-12-16: jump is Ctrl+W there). Key names are said as printed on the
+-- printed W (heard 2026-12-16: jump is Ctrl+W there), and on QWERTZ the one printed Y (a German
+-- player, 2026-12-29: "STRG + Z" on the bar, and Ctrl+Y jumps). Key names are said as printed on the
 -- player's keyboard: `names` maps the mod's own key names, `printed` a key as the game writes it.
 M.LAYOUTS = {
     azerty = {
@@ -473,20 +474,39 @@ M.LAYOUTS = {
         printed = { Y = "Z", Z = "Y", [";"] = "Ö", ["'"] = "Ä", ["["] = "Ü" },
     },
 }
--- The layout setting (Ctrl+Shift+M, navigation); "auto" goes by the game's language: AZERTY in
--- French, QWERTZ in German. Kept across a hot reload of this module, which runs while the old
--- one is still the global Lang.
+-- The layout setting (Ctrl+Shift+M, navigation); "auto" asks Windows what each key prints, and
+-- goes by the game's language where the extender cannot tell: AZERTY in French, QWERTZ in German.
+-- Kept across a hot reload of this module, which runs while the old one is still the global Lang.
 M.layout = _G.Lang and _G.Lang.layout or "auto"
 function M.keyboardLayout()
     if M.LAYOUTS[M.layout] or M.layout == "qwerty" then return M.layout end
     if M.lang == "fr" then return "azerty" elseif M.lang == "de" then return "qwertz" end
     return "qwerty"
 end
--- Whether a key label the game writes is said as printed. The game names keys by their QWERTY
--- place (heard in French, 2026-12-16: jump is Ctrl+W on AZERTY); in German that is not yet
--- confirmed, so on "auto" there only the mod's own keys are said as printed.
-local function gameLabelsPrinted()
-    return not (M.layout == "auto" and M.lang == "de")
+
+-- The keys of the typing block that carry a sign: the mod's name, what QWERTY prints there, and
+-- the SDL scancode (a letter's is 4 for A and so on).
+local SIGN_KEYS = { MINUS = { "-", 45 }, EQUALS = { "=", 46 }, LEFTBRACKET = { "[", 47 }, RIGHTBRACKET = { "]", 48 },
+    BACKSLASH = { "\\", 49 }, SEMICOLON = { ";", 51 }, APOSTROPHE = { "'", 52 }, COMMA = { ",", 54 }, PERIOD = { ".", 55 },
+    SLASH = { "/", 56 } }
+-- Signs a screen reader may pass over, printed on another key than QWERTY's: said by the mod's
+-- name for them.
+local SAID = { ["-"] = "MINUS", ["="] = "EQUALS", ["'"] = "APOSTROPHE", ["."] = "PERIOD" }
+
+-- What Windows' layout prints on a key, by the mod's name for it: another sign than QWERTY's, or
+-- the name itself where it is the same one or has no sayable sign (an accent such as "´", which
+-- its word stands for). Nil when nobody can tell: a layout chosen in the settings, an extender
+-- without GetKeySign, or a layout without Latin letters, whose keys keep their Latin names.
+local function windowsKey(name)
+    local ask = M.layout == "auto" and Ext and Ext.Navigation and Ext.Navigation.GetKeySign
+    local own = SIGN_KEYS[name]
+    local letter = #name == 1 and name:find("^%u$") ~= nil
+    if not ask or not (own or letter) then return nil end
+    local ok, sign, isLetter = pcall(ask, own and own[2] or name:byte() - 61)
+    if not ok or type(sign) ~= "string" then return nil end
+    if sign == name or own and sign == own[1] then return name end
+    if isLetter or #sign == 1 and sign:find("^[^`~]$") then return sign end
+    return name
 end
 
 -- One of the mod's key names (a11y-world-keys: "Z", "SEMICOLON") as printed on the keyboard.
@@ -504,6 +524,8 @@ local function signWord(sign)
 end
 
 function M.keyName(name)
+    local printed = windowsKey(name)
+    if printed then return SAID[printed] or signWord(printed) end
     local layout = M.LAYOUTS[M.keyboardLayout()]
     return layout and layout.names[name] and signWord(layout.names[name]) or name
 end
@@ -512,22 +534,32 @@ end
 -- language's word for it (handle `key`): "#" on QWERTZ, "Backslash" on QWERTY.
 function M.keyWord(name, key, fallback)
     local printed = M.keyName(name)
+    if printed == "MINUS" then return M.t("NumberKeyMinus", "Minus") end
     if printed ~= name then return printed end
     return M.t(key, fallback)
 end
 
--- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it.
+-- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it. The
+-- keypad's keys ("Num /") print what they say on every layout, and a lone "-" or "=" is left as the
+-- game wrote it.
+local LABEL_KEYS = {}
+for name, key in pairs(SIGN_KEYS) do
+    if key[1] ~= "-" and key[1] ~= "=" then LABEL_KEYS[key[1]] = name end
+end
 function M.keyLabel(label)
     local layout = M.LAYOUTS[M.keyboardLayout()]
-    if type(label) ~= "string" or not layout or not gameLabelsPrinted() then return label end
+    if type(label) ~= "string" then return label end
     -- A keypad key ("Num -") is the same on every layout.
     local previous
     return (label:gsub("[^%s%+]+", function(part)
-        local out = part
-        local printed = #part == 1 and layout.printed[part:upper()]
-        if printed and not (previous and previous:lower():find("^num")) then out = signWord(printed) end
+        local keypad = previous and previous:lower():find("^num")
         previous = part
-        return out
+        if #part ~= 1 or keypad then return part end
+        local name = LABEL_KEYS[part] or part:upper()
+        local printed = windowsKey(name)
+        if printed == name then return part end
+        if printed == "-" then return M.t("NumberKeyMinus", "Minus") end
+        return signWord(printed or layout and layout.printed[part:upper()] or part)
     end))
 end
 

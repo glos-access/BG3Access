@@ -225,8 +225,10 @@ Glossary terms (`<LSTag Tooltip="Advantage">`) are read without the popup.
 `Public/Game/GUI/Library/Tooltips.xaml` into `a11y-glossarydata.lua`: 63 terms, each a
 title and body handle. `a11y-glossary.lua` resolves those through the game's
 localization, and typed `Spell`, `Status` and `Passive` links through the stats entry's
-DisplayName and Description; a typed description with unfilled `[1]` arguments is not
-offered. Live stat terms (ArmourClass, abilities, skills) and `ActionResource` stay on
+DisplayName and Description. The `[1]` arguments of a typed description are filled from the
+entry's `DescriptionParams` through the words the spell facts use (`Pad.paramWord`); one that
+needs a value of the character's (Rage's `LevelMapValue(RageDamage)`) is still not spoken, and
+its link answers "No tooltip". Live stat terms (ArmourClass, abilities, skills) and `ActionResource` stay on
 the game's own card. The host sets `Tooltips.links`, so raw descriptions (combat
 actions, inventory and loot items) gain links from their markup, and the Noesis source
 marks a rendered `TagTooltip` inline as a glossary link. Glossary pages link onward
@@ -361,6 +363,8 @@ binding, and filters unresolved `ResStr_`/`ls::` identifiers. Slider speech pref
 the visible `PART_ValueLabel.Text`, preserving the game's rounding, units, and
 named scales. The numeric model value remains a fallback when no displayed label
 is available; adjustment still uses the actual numeric control properties.
+At the first or last value of a slider or list the arrow says the value again;
+"unavailable" is only for a control the game switched off or a change it refused.
 
 The shared `A11y.say` adapter now writes `[speech]` records into the enabled SE
 runtime log: monotonic time, request number, interrupt flag, queue acceptance,
@@ -383,8 +387,15 @@ both translate to that caption. Several other camera captions also repeat.
 
 Rows without `OptionType` now use the original `Text` identifier in their graph
 key, retaining the translated string only as the spoken label. Pointer addresses
-and realized positions are not persisted as identities. The duplicate identity
-guard remains in place for actual conflicting authored IDs.
+and realized positions are not persisted as identities.
+
+Two controls that still meet under one key no longer stop the page (2026-12-28; until
+then the adapter raised an error or the graph came out empty, and the screen was silent:
+books, the feat page, these key bindings). One of them is read and the other left out,
+with a line "control met twice: page/key" in `graph-gaps.json`, so an adapter that needs
+better keys still shows. The guard's purpose stays: the one that is read is the one Enter
+presses. An adapter that checks its keys keeps the first with its control; for the others
+the navigator keeps the last, whose control their single binding holds.
 
 The regression fixture failed with the reported detachment before the fix. All
 five suites now pass, including 92 UI checks: both equal-caption commands activate
@@ -462,8 +473,13 @@ while the main buttons appeared. The adapter now requires a primary menu action,
 and the navigator waits for the entry set to stay unchanged for 250 ms before
 initial attachment. It chooses the first enabled main action on a fresh visit
 and preserves remembered focus on returns. This does not delay already active
-menu updates or settings navigation.
+menu updates or settings navigation. The keyboard's game menu does not wait: GameMenu.xaml
+shows all its buttons at once, in one panel, 100 ms after loading.
 
+A save chosen in the list closes the list before the loading screen is up, and the menu
+under it stands still for longer than those 250 ms: "Main menu, Load game" was said in
+every load from the main menu (logs to 2026-12-28). After such a press the menu waits up
+to 2 s for the loading screen, and is read when none comes; any other screen is read at once.
 A return is a screen uncovered again. The navigator keeps the list of screens each opened
 from the one before (`n.open`): a menu, a split or a page of options closed gives the screen
 below it back where the cursor stood. A screen the game closed is forgotten and opens on its
@@ -887,6 +903,8 @@ guardian page share one recipe in the guardian adapter: rows keyed by their list
 the sub-headers spoken as the focus crosses them, and the icon grid behind A said by
 item name. Captioned buttons anywhere on the page are its prompts, each with the pad
 button that raises it, "hold" for Venture Forth.
+On the keyboard a tab says "a choice is needed" where the game draws its red mark (the image `cross` of
+CCLib_k's `gameplayTabTemplate`); a sub-tab with a count ("0/1") says only the count.
 
 Staying on a row, the navigator says only what changed, which is what a carousel needs:
 each committed value is heard as it commits. A held repeat button speaks every value,
@@ -1288,7 +1306,8 @@ graph"). A controller screen no adapter declares is not followed and is left to 
 
 What the graph does not know yet on the pad is kept in
 `Script Extender/A11y/graph-gaps.json`, counted, with the first and last time and one
-example, beside `graph-issues.json` (the screens it had to give back): a focus target no
+example, beside `graph-issues.json` (the screens it had to give back; one that stays unreadable for 1.5 s,
+not one still opening or under an overlay, is also said to be unsupported): a focus target no
 adapter lists, by screen, class, `x:Name` and Tag; a stop an adapter split; a character whose model name did not read. The screen is
 still read; the record names the adapter to teach.
 
@@ -1695,7 +1714,8 @@ none of the three.
   after the difficulty class and "Continue, A" after the result. The game shows Roll Dice a
   moment after the difficulty class (heard 2026-12-03: it was then never said), so the phase's
   speech is told in parts (`passiveSpeech.parts`) and a prompt that comes later is said alone.
-  The result is still said only at `ResultReady`.
+  The result is still said only at `ResultReady`, on both devices: the die (`FinalResult`) and,
+  where bonuses changed it, the total the die shows (`ResultNumber`), "Success. Rolled 6, total 9".
   The bonus area holds three kinds of row, and they are three groups on both devices:
   "Modifiers" (`modlist` and the advantage list, the roll's own, only to read), "Added
   bonuses" (`selectedboostmodlist`) and "Available bonuses" (each party member's

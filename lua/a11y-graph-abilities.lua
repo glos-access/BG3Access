@@ -71,14 +71,14 @@ function M.new(host)
         local unsupported
         local function add(group, key, label, binding, fields)
             if not label then unsupported = "ability or skill label not ready: " .. key; return end
-            if result.bindings[key] then error("Duplicate ability identity: " .. key) end
+            if binding.control then result.covered[tostring(binding.control)] = true end
+            if result.bindings[key] then host.doubled("abilities", key); return end
             local entry = fields or {}
             entry.key, entry.label = key, label
             entry.stop = group == "info" and "description" or group
             entry.speechPosition = false
             if entry.enabled == nil then entry.enabled = read(binding.control, "IsEnabled") ~= false end
             result[group][#result[group] + 1], result.bindings[key] = entry, binding
-            if binding.control then result.covered[tostring(binding.control)] = true end
         end
         local popup = refs.skillsOverPanel
         if popup then

@@ -83,7 +83,9 @@ Audio glossary; Ctrl+Shift+M opens them, and so does the BG3Access tab the graph
 to the game's Options (`modTab` in a11y-graph-host, over the world's `n.settings`).
 Settings use Up/Down to select, Left/Right to change, Space for help and Escape
 to go back. On a binding row, Enter starts capture; press the new chord or Escape
-to cancel. Conflicting chords are rejected. Settings are saved in
+to cancel. A chord that another action of the mod has is refused, and that
+action is named. When the game uses the chord itself, its actions are named after the binding
+(`gameActions`, from the game's live bindings): the mod takes the key in the world. Settings are saved in
 `Script Extender/A11y/world-navigation.json`. Outside these settings, Space keeps
 BG3's existing action. Dialogue, context menus, text editing, UI graphs, controller
 input and background windows release world input. Focus loss, reload, scene or

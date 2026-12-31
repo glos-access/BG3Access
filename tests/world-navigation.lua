@@ -526,6 +526,20 @@ check(#f.cues==heard,"its sound waits after Enter")
 f.tick(0.3); check(#f.cues==heard+1 and f.cues[#f.cues].name=="units-enemy","then plays")
 f.key("ESCAPE"); f.key("UP"); f.key("RETURN")
 check(f.spoken[#f.spoken]:find("^Navigation focus, Ctrl%+Shift%+A, 1 of "),"Key bindings lists the world keys: "..f.spoken[#f.spoken])
+f.key("RETURN"); f.key("K")
+check(f.nav.menu.capture=="toggle" and f.spoken[#f.spoken]=="This key is already taken by \"Announce cursor position\". Press another key. Escape cancels.",
+    "a key another action has is refused with that action's name: "..f.spoken[#f.spoken])
+f.host.gameActions=function(binding) return binding=="ctrl+key:f9" and {"Photo Mode"} or {} end
+f.key("F9",2)
+check(f.spoken[#f.spoken-1]:find("^Navigation focus, Ctrl%+F9, 1 of ") and f.spoken[#f.spoken]
+    =="The game uses this key for: Photo Mode. In the world it now belongs to BG3Access.",
+    "a key the game uses is bound, and what the game did with it is named: "..f.spoken[#f.spoken])
+f.key("RETURN"); f.key("F9",3)
+check(f.spoken[#f.spoken]:find("^Navigation focus, Ctrl%+Shift%+F9, 1 of "),"a key the game does not use is bound without more: "..f.spoken[#f.spoken])
+f.host.gameActions=nil
+check(Keys.gameChord(Keys.chord("SEMICOLON"))=="key:space2" and Keys.gameChord(Keys.chord("PAGEDOWN",7))=="alt+ctrl+shift+key:pagedown"
+    and Keys.gameChord(Keys.chord("KP_5"))=="key:kp_5" and Keys.gameChord(30)=="key:num_1" and Keys.gameChord(103)==nil,
+    "chords are written as the extender writes the game's bindings")
 f.key("END"); f.key("RETURN"); check(f.nav.config.primary=="steps","the keys' reset leaves the settings alone")
 f.key("ESCAPE"); f.key("ESCAPE"); check(not f.nav.menu and f.spoken[#f.spoken]=="Mod settings closed","escape closes settings")
 f.key("A",3); f.hold("W"); check(not f.nav.enabled and f.nav.cursor[3]==before,"navigation focus off yields movement")

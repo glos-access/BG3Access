@@ -201,8 +201,10 @@ check(not nav.active and not published, "controller mode keeps native dialogue i
 keyboard = true; window = false; tick(nav)
 check(not nav.active and not published, "unfocused game releases input")
 window = true
+-- The model as DiceAnimation.xaml and ActiveRoll.xaml bind it: FinalResult the bare die, ResultNumber
+-- the number drawn on it, the die raised by the bonuses (by none after a 1 or a 20).
 local rollModel = node("ls.DCActiveRoll", { RollState = "WaitForStart", TargetNumber = 15,
-    FinalResult = 20, Success = true, CanRespondToCommands = true })
+    FinalResult = 20, ResultNumber = 20, Success = true, CanRespondToCommands = true })
 local die = node("Grid", { Name = "DieHolder" })
 die.action = function() rollModel.props.RollState = "StartRoll" end
 local addBonus = button("AddBonusButton", "Add Bonus")
@@ -219,7 +221,7 @@ snapshot = assert(Host.snapshot())
 check(snapshot.key == "ActiveRoll" and entry(snapshot, "roll") and not entry(snapshot, "result"), "dice screen takes priority and exposes roll without hidden result")
 check(contains(spoken[#spoken].text, "Difficulty class 15") and not contains(spoken[#spoken].text, "20"), "setup announces difficulty without precomputed outcome: " .. spoken[#spoken].text .. " errors=" .. table.concat(errors, "; ") .. " screen=" .. tostring(nav.status().screen) .. " reason=" .. tostring(nav.status().reason) .. " speech=" .. tostring(snapshot.passiveSpeech and snapshot.passiveSpeech.text))
 local precomputed = snapshot.context
-rollModel.props.FinalResult, rollModel.props.Success = 1, false
+rollModel.props.FinalResult, rollModel.props.ResultNumber, rollModel.props.Success = 1, 1, false
 check(Host.snapshot().context == precomputed, "hidden outcome cannot change input context before presentation")
 snapshot = assert(Host.snapshot())
 check(Host.perform(snapshot.context, "bonus/1", "activate") and presses[#presses] == boost, "bonus invokes its authored MouseDown control")
@@ -240,7 +242,7 @@ snapshot = assert(Host.snapshot())
 check(snapshot.landKey == "result" and nav.status().focus == "result",
     "with the result in, the cursor lands on the result: " .. tostring(nav.status().focus))
 check(contains(entry(snapshot, "result").label, "Failure") and contains(spoken[#spoken].text, "Rolled 1")
-    and #spoken == beforeResult + 1, "the result is said once as it arrives, and the landing on it says nothing more")
+    and not contains(spoken[#spoken].text, "total") and #spoken == beforeResult + 1, "the result is said once as it arrives, and the landing on it says nothing more")
 -- The game shows the Inspiration reroll about 0.2 s after the result, a row above Continue
 -- (ActiveRoll.xaml FailButtons). The cursor stays on the result; Down reaches the reroll and says it.
 table.insert(roll.children, #roll.children, button("RollAgainButton", "Roll again"))
@@ -260,8 +262,8 @@ check(#spoken == beforeFinished, "Finished does not repeat an already announced 
 -- A success: the fail panel's Continue is there and greyed out (FailButtons IsEnabled False) as
 -- the result comes in. Nothing says "Continue, unavailable" over the result (review of #3).
 do
-    local wonModel = node("ls.DCActiveRoll", { RollState = "WaitForStart", TargetNumber = 10,
-        FinalResult = 17, Success = true, CanRespondToCommands = true })
+    local wonModel = node("ls.DCActiveRoll", { RollState = "WaitForStart", TargetNumber = 8,
+        FinalResult = 6, ResultNumber = 9, Success = true, CanRespondToCommands = true })
     local wonDie = node("Grid", { Name = "DieHolder" })
     wonDie.action = function() wonModel.props.RollState = "StartRoll" end
     local won = node("ls.UIWidget", { Name = "ActiveRoll", DataContext = wonModel }, {
@@ -280,12 +282,14 @@ do
     heard = table.concat(heard, " | ")
     check(nav.status().focus == "result" and contains(heard, "Success") and not contains(heard, "unavailable")
         and not contains(heard, "Continue"), "a success says its result and nothing over it: " .. heard)
+    -- Difficulty 8 won with a 6 (heard 2026-12-26 as "Erfolg. Gewürfelt: 6").
+    check(contains(heard, "Success. Rolled 6, total 9"), "the die and the total with its bonuses are said: " .. heard)
 end
 -- Roll again: the game waits for the roll once more (WaitForReRoll) on the same check, and the
 -- cursor lands on Roll Dice again; it stayed on the difficulty class (review of #3).
 do
     local reModel = node("ls.DCActiveRoll", { RollState = "WaitForStart", TargetNumber = 14,
-        FinalResult = 3, Success = false, CanRespondToCommands = true })
+        FinalResult = 3, ResultNumber = 5, Success = false, CanRespondToCommands = true })
     local reDie = node("Grid", { Name = "DieHolder" })
     reDie.action = function() reModel.props.RollState = "StartRoll" end
     local again = button("RollAgainButton", "Roll again")

@@ -360,6 +360,8 @@
   <content contentuid="BG3AccessNoTargetFoundNearby" version="1">цель не найдена поблизости</content>
   <content contentuid="BG3AccessNoTargetSelected" version="1">Цель не выбрана</content>
   <content contentuid="BG3AccessNoTooltip" version="1">Подсказки нет</content>
+  <content contentuid="BG3AccessScreenNotSupported" version="1">Этот экран не поддерживается. Возможно, его закроет Escape.</content>
+  <content contentuid="BG3AccessScreenNotSupportedPad" version="1">Этот экран не поддерживается. Возможно, его закроет B.</content>
   <content contentuid="BG3AccessNoWalkableSurfaceAbove" version="1">Выше нет проходимой поверхности</content>
   <content contentuid="BG3AccessNoWalkableSurfaceBelow" version="1">Ниже нет проходимой поверхности</content>
   <content contentuid="BG3AccessNorth" version="1">север</content>
@@ -465,6 +467,8 @@
   <content contentuid="BG3AccessPressAgainToWalk" version="1">ещё раз — идти</content>
   <content contentuid="BG3AccessPressEnterThenTheNewKeyOrChordEscapeCancels" version="1">Нажмите Enter, затем новую клавишу или сочетание. Escape отменяет.</content>
   <content contentuid="BG3AccessPressTheNewKeyOrChordEscapeCancels" version="1">Нажмите новую клавишу или сочетание. Escape отменяет.</content>
+  <content contentuid="BG3AccessKeyBindingTaken" version="1">Эта клавиша уже занята: «[1]». Нажмите другую клавишу. Escape отменяет.</content>
+  <content contentuid="BG3AccessKeyTakenFromGame" version="1">Действие игры на этой клавише: [1]. Теперь в мире она принадлежит BG3Access.</content>
   <content contentuid="BG3AccessPreviousScannerCategory" version="1">Предыдущая категория сканера</content>
   <content contentuid="BG3AccessPreviousScannerItem" version="1">Предыдущий объект сканера</content>
   <content contentuid="BG3AccessPreviousScannerSubcategory" version="1">Предыдущая подкатегория сканера</content>
@@ -526,7 +530,6 @@
   <content contentuid="BG3AccessSave" version="1">Сохранение</content>
   <content contentuid="BG3AccessSave157dca92" version="1">сохранение</content>
   <content contentuid="BG3AccessSaveGroup" version="1">, группа сохранений, </content>
-  <content contentuid="BG3AccessSaved" version="1">Сохранено</content>
   <content contentuid="BG3AccessSaving" version="1">Сохранение</content>
   <content contentuid="BG3AccessScannerRange" version="1">Радиус сканера</content>
   <content contentuid="BG3AccessScanningUnavailable" version="1">Сканирование недоступно</content>
@@ -792,6 +795,7 @@
   <content contentuid="BG3AccessDialogueSkillCheck" version="1">Проверка навыка</content>
   <content contentuid="BG3AccessDialogueTarget" version="1">Класс сложности [1]</content>
   <content contentuid="BG3AccessDialogueRollResult" version="1">[1]. Результат броска: [2]</content>
+  <content contentuid="BG3AccessDialogueRollTotal" version="1">[1]. Результат броска: [2], итого: [3]</content>
   <content contentuid="BG3AccessLootItemCount" version="1">[1], количество [2]</content>
   <content contentuid="BG3AccessLootValue" version="1">Стоимость в золоте: [1]</content>
   <content contentuid="BG3AccessLootWeight" version="1">Вес: [1] кг</content>

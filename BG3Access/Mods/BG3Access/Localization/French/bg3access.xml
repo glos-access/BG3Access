@@ -360,6 +360,8 @@
   <content contentuid="BG3AccessNoTargetFoundNearby" version="1">aucune cible trouvée à proximité</content>
   <content contentuid="BG3AccessNoTargetSelected" version="1">Aucune cible sélectionnée</content>
   <content contentuid="BG3AccessNoTooltip" version="1">Aucune infobulle</content>
+  <content contentuid="BG3AccessScreenNotSupported" version="1">Cet écran n'est pas pris en charge. Échap permet peut-être de le fermer.</content>
+  <content contentuid="BG3AccessScreenNotSupportedPad" version="1">Cet écran n'est pas pris en charge. B permet peut-être de le fermer.</content>
   <content contentuid="BG3AccessNoWalkableSurfaceAbove" version="1">Aucune surface praticable au-dessus</content>
   <content contentuid="BG3AccessNoWalkableSurfaceBelow" version="1">Aucune surface praticable en dessous</content>
   <content contentuid="BG3AccessNorth" version="1">nord</content>
@@ -465,6 +467,8 @@
   <content contentuid="BG3AccessPressAgainToWalk" version="1">appuyez à nouveau pour marcher</content>
   <content contentuid="BG3AccessPressEnterThenTheNewKeyOrChordEscapeCancels" version="1">Appuyez sur Entrée, puis sur la nouvelle touche ou combinaison. Échap annule.</content>
   <content contentuid="BG3AccessPressTheNewKeyOrChordEscapeCancels" version="1">Appuyez sur la nouvelle touche ou combinaison. Échap annule.</content>
+  <content contentuid="BG3AccessKeyBindingTaken" version="1">Cette touche est déjà prise par « [1] ». Appuyez sur une autre touche. Échap annule.</content>
+  <content contentuid="BG3AccessKeyTakenFromGame" version="1">Le jeu utilise cette touche pour : [1]. Dans le monde, elle appartient maintenant à BG3Access.</content>
   <content contentuid="BG3AccessPreviousScannerCategory" version="1">Catégorie précédente du scanner</content>
   <content contentuid="BG3AccessPreviousScannerItem" version="1">Élément précédent du scanner</content>
   <content contentuid="BG3AccessPreviousScannerSubcategory" version="1">Sous-catégorie précédente du scanner</content>
@@ -526,7 +530,6 @@
   <content contentuid="BG3AccessSave" version="1">Sauvegarde</content>
   <content contentuid="BG3AccessSave157dca92" version="1">sauvegarde</content>
   <content contentuid="BG3AccessSaveGroup" version="1">, groupe de sauvegarde, </content>
-  <content contentuid="BG3AccessSaved" version="1">Sauvegardé</content>
   <content contentuid="BG3AccessSaving" version="1">Sauvegarde en cours</content>
   <content contentuid="BG3AccessScannerRange" version="1">Portée du scanner</content>
   <content contentuid="BG3AccessScanningUnavailable" version="1">Scanner indisponible</content>
@@ -792,6 +795,7 @@
   <content contentuid="BG3AccessDialogueSkillCheck" version="1">Test de compétence</content>
   <content contentuid="BG3AccessDialogueTarget" version="1">Degré de difficulté [1]</content>
   <content contentuid="BG3AccessDialogueRollResult" version="1">[1]. Résultat du jet : [2]</content>
+  <content contentuid="BG3AccessDialogueRollTotal" version="1">[1]. Résultat du jet : [2], total : [3]</content>
   <content contentuid="BG3AccessLootItemCount" version="1">[1], quantité [2]</content>
   <content contentuid="BG3AccessLootValue" version="1">Valeur en or : [1]</content>
   <content contentuid="BG3AccessLootWeight" version="1">Poids : [1] kg</content>

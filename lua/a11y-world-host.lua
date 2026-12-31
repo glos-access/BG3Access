@@ -270,6 +270,36 @@ function M.new()
     function h.speak(text,interrupt) _G.Nav.say(text,interrupt) end
     -- The live test's journal (a11y-playtest); nothing when the module is not loaded.
     function h.playtest(kind,detail) if _G.Playtest then _G.Playtest.record(kind,detail) end end
+    -- The game's actions a key fires in the world, by their names on the Controls page. Those the
+    -- page does not list are the game's own ("UI Tab Next - internal") and have no category; of
+    -- the listed ones these belong to a screen, a film or the photo mode, where the mod's world
+    -- keys are off and take nothing (read in the game's program, 2026-12-28).
+    local ELSEWHERE={UICancel=true,UITakeAll=true,UISkipDialog=true,SkipVideo=true,UITogglePhotoPreview=true}
+    function h.gameActions(binding)
+        local found,names,seen={},{},{}
+        local input=Ext.Input
+        if not binding or not (input and input.GetBindings and input.GetInputManager) then return names end
+        local ok,err=pcall(function()
+            for _,event in pairs(input.GetInputManager().InputDefinitions) do
+                local name=event.EventName
+                if event.CategoryName~="" and not ELSEWHERE[name] and not name:find("^PhotoModeCamera") then
+                    for _,text in ipairs(input.GetBindings(name) or {}) do
+                        if text==binding then
+                            found[#found+1]={id=event.EventID,name=Ext.Loca.GetTranslatedString(event.EventDesc.Handle.Handle)}
+                        end
+                    end
+                end
+            end
+        end)
+        if not ok then Ext.Utils.PrintError("[world-nav] the game's bindings could not be read: "..tostring(err)) end
+        table.sort(found,function(a,b) return a.id<b.id end)
+        for _,action in ipairs(found) do
+            if action.name and action.name~="" and not seen[action.name] then
+                seen[action.name]=true; names[#names+1]=action.name
+            end
+        end
+        return names
+    end
     function h.loadConfig() return soft(function() return Ext.Json.Parse(Ext.IO.LoadFile("A11y/world-navigation.json")) end) end
     function h.saveConfig(config) Ext.IO.SaveFile("A11y/world-navigation.json",Ext.Json.Stringify(config)) end
     function h.publish(context,chords) return api.SetInputContext(context,chords) end

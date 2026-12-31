@@ -380,9 +380,15 @@ function M.new(ui)
             if ready then
                 local final, success = tonumber(read(model, "FinalResult")), read(model, "Success")
                 if final and type(success) == "boolean" then
-                    result = ui.format("DialogueRollResult", "%s. Rolled %s",
-                        success and ui.translate("hc8aa88d2g41f9g49d5ga0fbgfd343e4c5353", "Success")
-                            or ui.translate("hd26939aeg1617g490ag8118g82040da0d566", "Failure"), final)
+                    local outcome = success and ui.translate("hc8aa88d2g41f9g49d5ga0fbgfd343e4c5353", "Success")
+                        or ui.translate("hd26939aeg1617g490ag8118g82040da0d566", "Failure")
+                    -- FinalResult is the bare die. The number drawn on it is ResultNumber
+                    -- (DiceAnimation.xaml), raised by each bonus before the result is ready: with
+                    -- the die alone, "difficulty 8, success, rolled 6" contradicts itself.
+                    local total = tonumber(read(model, "ResultNumber"))
+                    result = total and total ~= final
+                        and ui.format("DialogueRollTotal", "%s. Rolled %s, total %s", outcome, final, total)
+                        or ui.format("DialogueRollResult", "%s. Rolled %s", outcome, final)
                     passive("result", result, "line")
                 end
             end

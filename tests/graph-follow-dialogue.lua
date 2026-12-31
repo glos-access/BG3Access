@@ -253,7 +253,7 @@ canvas.children = { hotbar, dialogue }
 -- (the roll's own modifiers), selectedboostmodlist (bonuses added) and BoostList, hidden until
 -- the list opens, one ListBoxItem per nearby party member holding that member's boostmodlist.
 local rollModel = node("ls.DCActiveRoll", { RollState = "WaitForStart", TargetNumber = 15,
-    FinalResult = 20, Success = true, CanRespondToCommands = true })
+    FinalResult = 20, ResultNumber = 20, Success = true, CanRespondToCommands = true })
 local function bonus(name, value, model)
     return node("ListBoxItem", { DataContext = model or node("ls.BoostModifier") }, {
         node("Grid", {}, { text(value, "BonusTxt"), text(name, "label") }) })
@@ -381,7 +381,7 @@ tick()
 check(#spoken == count, "Finished does not repeat the result")
 check(quiet(), "the roll took no key and drove nothing")
 -- After a failure Continue is the unnamed button inside the ContinueBtn grid.
-rollModel.props.Success, rollModel.props.FinalResult = false, 3
+rollModel.props.Success, rollModel.props.FinalResult, rollModel.props.ResultNumber = false, 3, 6
 successButtons.props.Visibility = "Collapsed"
 local buttonGroup = roll.children[1].children[1].children[3]
 buttonGroup.children[#buttonGroup.children + 1] = node("StackPanel", { Name = "FailButtons" }, {
@@ -389,7 +389,7 @@ buttonGroup.children[#buttonGroup.children + 1] = node("StackPanel", { Name = "F
 snapshot = assert(Host.snapshot())
 check(entry(snapshot, "action/ContinueBtn") and entry(snapshot, "action/ContinueBtn").value == "A"
     and entry(snapshot, "action/ContinueBtn").label == "Continue", "Continue after a failure is the game's A")
-check(has(snapshot.passiveSpeech.text, "Failure. Rolled 3. Continue, A"), "and is said with the result")
+check(has(snapshot.passiveSpeech.text, "Failure. Rolled 3, total 6. Continue, A"), "and is said with the result")
 -- A keyboard roll (no MainRollPanel) is still the keyboard's.
 canvas.children = { hotbar, node("ls.UIWidget", { Name = "ActiveRoll", ContextName = "ActiveRoll", DataContext = rollModel },
     { node("StackPanel", { Name = "headerSection" }, { text("Persuasion") }) }) }

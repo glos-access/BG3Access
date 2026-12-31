@@ -51,7 +51,7 @@ function M.new(host)
         local unsupported, list, presetList, field, countdown
         local modRows = {}
         local function add(entry, binding)
-            if bindings[entry.key] then error("Duplicate new game control: " .. entry.key) end
+            if bindings[entry.key] then host.doubled(name, entry.key); return end
             snapshot.entries[#snapshot.entries + 1] = entry
             bindings[entry.key] = binding
         end
@@ -65,12 +65,14 @@ function M.new(host)
                 local title = display(raw)
                 if title and (role == "ComboBox" or role == "TickBox" or role == "Slider") then
                     local key = "option/" .. role .. "/" .. (type(raw) == "string" and raw or title)
-                    if rows[key] then error("Duplicate custom setting: " .. key) end
-                    rows[key] = { key = key, label = title, role = role, stop = "options",
-                        ready = false, enabled = read(dc, "Enabled") ~= false,
-                        activate = role == "TickBox" and not controller, adjust = role ~= "TickBox" and not controller }
-                    bindings[key] = { model = dc, choiceItems = role == "ComboBox" and read(dc, "Options") or nil }
-                    order[#order + 1], byModel[tostring(dc)] = key, key
+                    if rows[key] then host.doubled(name, key)
+                    else
+                        rows[key] = { key = key, label = title, role = role, stop = "options",
+                            ready = false, enabled = read(dc, "Enabled") ~= false,
+                            activate = role == "TickBox" and not controller, adjust = role ~= "TickBox" and not controller }
+                        bindings[key] = { model = dc, choiceItems = role == "ComboBox" and read(dc, "Options") or nil }
+                        order[#order + 1], byModel[tostring(dc)] = key, key
+                    end
                 elseif role ~= "None" then
                     return nil, "unsupported custom setting: " .. role
                 end

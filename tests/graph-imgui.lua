@@ -178,6 +178,36 @@ first.Open = false; two.window(0)
 check(not two.isOpen(left), "until it is closed")
 first.Open = true
 
+-- What the mod greyed out. ItemFlags is a bit field of the extender (GuiItemFlags in
+-- Enumerations/IMGUI.inl): a flag asked by its label is true or false, any other name raises
+-- (LuaBitfieldValue.inl). A disabled group greys out all it holds (IMGUI.cpp, Render).
+local function itemFlags(disabled)
+    local known = { NoTabStop = false, AllowDuplicateId = true, Disabled = disabled }
+    return setmetatable({}, { __index = function(_, name)
+        if known[name] == nil then error("Bitfield of type 'GuiItemFlags' has no enum label or special property named '" .. name .. "'") end
+        return known[name]
+    end })
+end
+do
+    local apply = element("Button", { Label = "Apply", OnClick = handler("apply"), ItemFlags = itemFlags(true) })
+    local reset = element("Button", { Label = "Reset", OnClick = handler("reset"), ItemFlags = itemFlags(false) })
+    local volume = element("SliderInt", { Label = "Volume", Value = { 5, 0, 0, 0 }, Min = { 0, 0, 0, 0 }, Max = { 9, 0, 0, 0 },
+        OnChange = handler("volume"), ItemFlags = itemFlags(false) })
+    local locked = element("Group", { ItemFlags = itemFlags(true) }, { element("Text", { Label = "Host only" }), volume })
+    local more = element("CollapsingHeader", { Label = "More", Open = false, ItemFlags = itemFlags(true),
+        SetOpen = function(self, open) self.Open = open end })
+    local s5, b5 = A.inspect(element("Window", { Label = "Greyed", Open = true }, { apply, reset, locked, more }))
+    check(entry(s5, "Apply").enabled == false and entry(s5, "Volume").enabled == false and entry(s5, "More").enabled == false,
+        "a greyed-out button, slider and header are unavailable, the slider by its group")
+    check(entry(s5, "Reset").enabled ~= false and entry(s5, "Host only").enabled ~= false,
+        "a control beside them is not, nor is a line of text")
+    local before = #calls
+    check(not A.perform(b5[entry(s5, "Apply").key], "activate") and not A.perform(b5[entry(s5, "Volume").key], "adjust", 1)
+        and not A.perform(b5[entry(s5, "More").key], "expand") and #calls == before and not more.Open and volume.Value[1] == 5,
+        "and none of them can be pressed, moved or opened")
+    check(A.perform(b5[entry(s5, "Reset").key], "activate") and calls[#calls].name == "reset", "the usable one still can")
+end
+
 -- The extender's own list, when it has one.
 window.Open = true
 local listed = Imgui.new({ typeOf = ui.typeOf, isImgui = ui.isImgui, windows = function() return { window } end,

@@ -123,7 +123,7 @@ function M.new(host)
         end
         local function add(destination, key, label, binding, fields)
             if not label then unsupported = "guardian label not ready: " .. key; return end
-            if bindings[key] then error("Duplicate guardian identity: " .. key) end
+            if bindings[key] then host.doubled("guardian", key); return end
             local entry = fields or {}; entry.key, entry.label = key, label
             if destination == controls and region then
                 entry.region = region

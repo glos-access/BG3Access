@@ -821,11 +821,24 @@ do
     step()
     check(#spoken == said and n.status().focus == focusKey,
         "the screen Escape closes says nothing as its controls turn off: " .. tostring(spoken[#spoken]))
+    -- A second Escape meets the Close switched off (2026-12-13, 126072.50 and .64).
+    close.props.IsEnabled = false
+    step("ESCAPE")
+    check(#spoken == said, "a second Escape while the screen goes is quiet: " .. tostring(spoken[#spoken]))
+    close.props.IsEnabled = true
     -- The close did not happen: past a second the entry still unavailable is said, once, and the
     -- screen's changes are said again.
     for _ = 1, 10 do step() end
     check(#spoken == said + 1 and spoken[#spoken] == localized.t("Unavailableba691ba0", "unavailable"),
         "a screen that stays up says its entry is unavailable after the wait: " .. (#spoken - said) .. ", " .. tostring(spoken[#spoken]))
+    close.props.IsEnabled = false
+    said = #spoken
+    step("ESCAPE")
+    check(#spoken == said + 1 and spoken[#spoken] == localized.t("Unavailableba691ba0", "unavailable"),
+        "Escape refused by a screen that is not closing is still answered: " .. (#spoken - said))
+    check(table.remove(errors) == "Action unavailable: button/CloseButtonBottom", "and logged")
+    close.props.IsEnabled = true
+    step()
     setting.props.Enabled, toggle.props.IsEnabled = true, true
     step()
     check(spoken[#spoken] == localized.t("h76bfc212gcdd9g4c2ag899eg6bbeaf84f1e5", "available"),
@@ -1074,6 +1087,10 @@ do
     check(s.title == "Navigation" and primary and primary.adjust and primary.value == "continuous", "Navigation holds the settings")
     check(Host.perform(s.context, primary.key, "adjust", 1) and saved and saved.primary == "steps"
         and find(Host.snapshot(), primary.key).value == "steps", "Right changes a setting and saves it")
+    for _ = 1, 10 do Host.perform(s.context, "mod/BG3Access/navigation/volume", "adjust", 1) end
+    local done, atEnd = Host.perform(s.context, "mod/BG3Access/navigation/volume", "adjust", 1)
+    check(done == false and atEnd == "end" and saved.volume == 1, "a number of the mod's own at its limit says that it is the end")
+    check(Host.perform(s.context, "mod/BG3Access/navigation/volume", "adjust", -1) and saved.volume < 1, "and goes back down from it")
     Host.perform(s.context, "mod/back", "activate")
     s = Host.snapshot()
     check(s.title == "BG3Access" and find(s, "mod/BG3Access/pages/keys"), "Escape goes back to the pages")
@@ -1090,6 +1107,8 @@ do
     keyQueue[#keyQueue + 1] = { "settings/capture/forward", Keys.chord("D"), false }
     clock = clock + 0.02; world.tick()
     check(saved.bindings.forward == nil and Host.snapshot() == nil, "a key already in use is refused and the capture waits")
+    check(spoken[#spoken] == "This key is already taken by \"Move cursor right\". Press another key. Escape cancels.",
+        "and the refusal names the action that has it: " .. tostring(spoken[#spoken]))
     keyQueue[#keyQueue + 1] = { "settings/capture/forward", Keys.chord("F9"), false }
     clock = clock + 0.02; world.tick()
     s = Host.snapshot()
@@ -1119,6 +1138,21 @@ do
     check(reader.status().focus == "mod/BG3Access/glossary/Enemy", "a page opens on its first row: " .. tostring(reader.status().focus))
     s = Host.snapshot(); Host.perform(s.context, "mod/back", "activate"); s = Host.snapshot()
     Host.perform(s.context, "mod/BG3Access/pages/keys", "activate"); s = Host.snapshot()
+    worldHost.gameActions = function(binding) return binding == "key:f9" and { "Photo Mode" } or {} end
+    settle()
+    local function press(key) queue[#queue + 1] = { context = published.context, key = key }; settle() end
+    press("DOWN"); press("DOWN"); press("RETURN")
+    check(world.settings.listening(), "Enter on a key asks for the new one: " .. tostring(spoken[#spoken]))
+    local before = #spoken
+    keyQueue[#keyQueue + 1] = { "settings/capture/forward", Keys.chord("F9"), false }
+    clock = clock + 0.02; world.tick(); settle()
+    local lost = "The game uses this key for: Photo Mode. In the world it now belongs to BG3Access."
+    check(#spoken == before + 1 and spoken[#spoken]:find("F9", 1, true) and spoken[#spoken]:find(lost, 1, true),
+        "the new key is said with what the game loses by it, in one: " .. tostring(spoken[#spoken]))
+    press("DOWN"); press("UP")
+    check(#spoken == before + 3 and spoken[#spoken]:find("F9", 1, true) and not spoken[#spoken]:find("Photo Mode", 1, true),
+        "said once, not each time the row is met: " .. tostring(spoken[#spoken]))
+    s = Host.snapshot()
     Host.perform(s.context, "mod/BG3Access/keys/forward", "activate")
     check(world.settings.listening(), "a binding waits for its key")
     mode = "menu"; settle()

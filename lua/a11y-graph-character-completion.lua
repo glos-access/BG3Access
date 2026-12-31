@@ -24,6 +24,7 @@ function M.new(host)
             local e = fields or {}
             e.key, e.label, e.speechPosition = key, label, false
             e.enabled = read(binding.control, "IsEnabled") ~= false
+            if bindings[key] then host.doubled("character completion", key); return end
             bindings[key] = binding
             local destination = e.stop == "actions" and actions or entries
             destination[#destination + 1] = e

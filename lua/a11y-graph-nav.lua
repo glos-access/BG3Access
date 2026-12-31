@@ -28,6 +28,11 @@ local EMPTY_GRACE = 300
 -- landing on another entry is said (Escape from a spell's variants stays on the action bar,
 -- review of #16, 2026-12-22), and an entry still unavailable afterwards is said then.
 local LEAVE_QUIET = 1000
+-- The save list closes over a chosen save before the loading screen is up, and the menu it was
+-- opened from shows through: "Main menu, Load game" was said for 0.2 to 0.4 s, in every load from
+-- the main menu (logs to 2026-12-28; the loading screen came 0.55 to 0.70 s after the press). That
+-- menu waits for the loading screen this long, and is read after all when none comes.
+local LOAD_WAIT = 2000
 local SKILLS_OPEN_WAIT = 500
 local SKILLS_OPEN_KEYS = { "ESCAPE" }
 
@@ -388,9 +393,21 @@ function M.new(host, K, T, P)
             or reason == "controller input" or reason == "native UI mappings unavailable" or reason == "map cursor"
             or reason:find("startup screen", 1, true) ~= nil
     end
+    -- Reasons that are a screen the layer cannot read, as against one that is still opening, text
+    -- being typed, or an overlay that comes and goes.
+    local function unreadable(reason)
+        if reason == "adapter error" then return true end
+        for _, start in ipairs({ "empty graph", "unmapped ", "unsupported ", "unknown ", "unexpected " }) do
+            if reason:sub(1, #start) == start then return true end
+        end
+        return false
+    end
     -- A screen the layer gives back to the game because it could not read it is silent for
     -- the player. Record each such reason that lasts more than 1.5 s, so a play session
     -- leaves a list of broken screens to fix (host.recordIssue writes A11y/graph-issues.json).
+    -- One the layer cannot read says so then, once: silence sounded like a frozen game (9 s on
+    -- the feat page, 2026-12-26). The game has all its keys back; whether its close key closes
+    -- that screen is not known, so the sentence does not promise it.
     local function noteIssue(reason)
         if not host.recordIssue or benign(reason) then n.issueReason = nil; return end
         local now = host.time()
@@ -398,6 +415,11 @@ function M.new(host, K, T, P)
         if not n.issueSaved and now - n.issueSince >= 1500 then
             n.issueSaved = true
             pcall(host.recordIssue, reason)
+            if unreadable(reason) then
+                host.speak(host.isKeyboard and not host.isKeyboard()
+                    and host.translate("ScreenNotSupportedPad", "This screen is not supported. B may close it.")
+                    or host.translate("ScreenNotSupported", "This screen is not supported. Escape may close it."), false)
+            end
         end
     end
 
@@ -461,6 +483,7 @@ function M.new(host, K, T, P)
         n.pendingAttach = nil
         n.pendingBrowse = nil
         n.focusUnheard = nil
+        if reason:find("startup screen", 1, true) then n.loading = nil end
         if reason == "no supported screen" or reason:find("startup screen", 1, true) or reason == "stopped" then
             n.passiveSpeech = {}
         end
@@ -468,6 +491,29 @@ function M.new(host, K, T, P)
         n.reason = reason
     end
 
+    local function noteGap(gap)
+        if host.recordGap and not n.gapsNoted[gap] then
+            n.gapsNoted[gap] = true
+            pcall(host.recordGap, gap)
+        end
+    end
+    -- The graph takes each key once: one met twice left the whole screen unbuilt, and the player
+    -- heard nothing. An adapter hands over one binding per key, the one it met last, so the last
+    -- entry is the one kept: what is read is what Enter presses. The other is named in the gaps.
+    local function dropDoubles(snapshot)
+        local last, double = {}, nil
+        for i, entry in ipairs(snapshot.entries) do
+            if last[entry.key] then double = double or entry.key end
+            last[entry.key] = i
+        end
+        if not double then return end
+        local entries = {}
+        for i, entry in ipairs(snapshot.entries) do
+            if last[entry.key] == i then entries[#entries + 1] = entry end
+        end
+        snapshot.entries = entries
+        noteGap("control met twice: " .. tostring(snapshot.key) .. "/" .. tostring(double))
+    end
     -- The graph takes each stop as one run: a stop met again after another one left the whole
     -- screen unbuilt ("empty graph", the character sheet's tabs on 2026-12-03). Entries keep
     -- their order inside a stop and stops the order they first appear in; the adapter that
@@ -487,14 +533,11 @@ function M.new(host, K, T, P)
             for _, entry in ipairs(byStop[stop]) do entries[#entries + 1] = entry end
         end
         snapshot.entries = entries
-        local gap = "stop met twice: " .. tostring(snapshot.key) .. "/" .. tostring(again)
-        if host.recordGap and not n.gapsNoted[gap] then
-            n.gapsNoted[gap] = true
-            pcall(host.recordGap, gap)
-        end
+        noteGap("stop met twice: " .. tostring(snapshot.key) .. "/" .. tostring(again))
     end
 
     local function attach(snapshot)
+        dropDoubles(snapshot)
         groupStops(snapshot)
         local changed = not n.snapshot or n.snapshot.context ~= snapshot.context
         if changed then n.leaving = nil end
@@ -1186,7 +1229,7 @@ function M.new(host, K, T, P)
                 else host.release() end
             else host.release() end
             if action == "activate" and entry.stop == "tabs" and before == entry.key then n.pendingFocus = before end
-            local dispatched = host.perform(n.snapshot.context, before, action, direction, shift)
+            local dispatched, why = host.perform(n.snapshot.context, before, action, direction, shift)
             n.pressOwed = dispatched and true or n.pressOwed
             if n.skillsOpening and not dispatched then
                 n.skillsOpening = nil
@@ -1197,6 +1240,9 @@ function M.new(host, K, T, P)
             if dispatched and action == "activate" and before == n.snapshot.back then
                 n.leaving = { context = n.snapshot.context, deadline = host.time() + LEAVE_QUIET }
             end
+            if dispatched and action == "activate" and entry.loads then
+                n.loading = { context = n.snapshot.context, deadline = host.time() + LOAD_WAIT }
+            end
             -- The live test's journal: every press and whether the game took it (focus moves are
             -- not presses and are left out).
             if host.playtest and action ~= "focus" then
@@ -1205,7 +1251,15 @@ function M.new(host, K, T, P)
                     label = pressed and pressed.label, ok = dispatched and true or false })
             end
             n.lastScan = -math.huge
-            if not dispatched then
+            if not dispatched and why == "end" then
+                -- The first or last value of a slider or list is no control switched off: it is said again.
+                host.speak(entry.value ~= nil and spokenValue(entry.value) or entry.label, true)
+            elseif not dispatched and before == n.snapshot.back and n.leaving
+                and n.leaving.context == n.snapshot.context and host.time() < n.leaving.deadline then
+                -- Escape again on a screen that is closing (LEAVE_QUIET): its Close is switched off
+                -- already, and the first Escape did what the player asked.
+                trace("second Escape on a closing screen")
+            elseif not dispatched then
                 host.log("Action unavailable: " .. before)
                 host.speak(host.translate("Unavailableba691ba0", "unavailable"), true)
             end
@@ -1353,6 +1407,16 @@ function M.new(host, K, T, P)
                 local snapshot, reason = host.snapshot()
                 n.lastScan = now
                 if not snapshot then detach(reason); return end
+                -- Only the menu under the save list waits for the load; anything else that comes up
+                -- (a message about missing mods) is read at once.
+                if n.loading and (now >= n.loading.deadline
+                    or not snapshot.underSaves and snapshot.context ~= n.loading.context) then n.loading = nil end
+                if n.loading and snapshot.underSaves then
+                    n.active = false
+                    host.release()
+                    releasePad()
+                    return
+                end
                 local attachDelay = snapshot.attachDelay
                 -- A dismissed confirmation can expose the old parent for a
                 -- few frames before loading replaces it. Settle that parent
@@ -1376,6 +1440,8 @@ function M.new(host, K, T, P)
                 end
                 n.pendingAttach = nil
                 attach(snapshot)
+                -- Read again: the next time it cannot be is another case, with its own 1.5 s.
+                if n.active then n.issueReason = nil end
             end
             if not n.active then return end
             local opening = n.skillsOpening

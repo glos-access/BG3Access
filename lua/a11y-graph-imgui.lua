@@ -58,6 +58,12 @@ function M.new(ui)
         return label
     end
     local function visible(object) return field(object, "Visible") ~= false end
+    -- Greyed out by the mod: ItemFlags Disabled, which the extender draws with BeginDisabled around
+    -- the element and all it holds (IMGUI.cpp PushStyleChanges); a click on it does nothing.
+    local function greyed(object)
+        local flags = field(object, "ItemFlags")
+        return flags ~= nil and field(flags, "Disabled") == true
+    end
 
     -- The windows mods made: the extender's list, or the windows the mods' globals lead to.
     local function windows(now)
@@ -141,21 +147,24 @@ function M.new(ui)
         local bindings, nodes = {}, 0
         -- A separator line ends what a control's description can be.
         local separated = false
-        local function add(entry, binding)
+        local function add(entry, binding, off)
             if #snapshot.entries >= MAX_ENTRIES then return end
+            -- A line of text has nothing to press, greyed out or not.
+            if off and entry.role ~= "Text" and entry.role ~= "String" then entry.enabled, binding.disabled = false, true end
             binding.afterSeparator = separated
             separated = false
             snapshot.entries[#snapshot.entries + 1] = entry
             bindings[entry.key] = binding
         end
         local tabSignature = {}
-        local function walk(object, parent)
+        local function walk(object, parent, off)
             nodes = nodes + 1
             if nodes > MAX_NODES or #snapshot.entries >= MAX_ENTRIES then return end
             if not visible(object) then return end
             local t = kind(object)
             if SKIP[t] then return end
             if t == "Separator" then separated = true; return end
+            off = off or greyed(object)
             local key = "imgui/" .. id(object)
             local label = shown(field(object, "Label"))
             if t == "TabBar" then
@@ -171,11 +180,11 @@ function M.new(ui)
                 for i, tab in ipairs(tabs) do
                     add({ key = "imgui/" .. id(tab), label = shown(field(tab, "Label")) or tostring(i), stop = "tabs",
                         role = "Tab", selected = tab == chosen, activate = true },
-                        { imgui = tab, tabBar = bar })
+                        { imgui = tab, tabBar = bar }, off or greyed(tab))
                 end
                 if chosen then
                     tabSignature[#tabSignature + 1] = id(chosen)
-                    for _, child in ipairs(children(chosen)) do walk(child, parent) end
+                    for _, child in ipairs(children(chosen)) do walk(child, parent, off or greyed(chosen)) end
                 end
                 return
             end
@@ -184,12 +193,12 @@ function M.new(ui)
                 if t == "CollapsingHeader" then open = field(object, "Open") == true
                 else open = treeOpen[id(object)] == true end
                 add({ key = key, label = label or "", stop = "content", role = "Button", expandable = true,
-                    expanded = open, parent = parent }, { imgui = object, header = t })
-                if open then for _, child in ipairs(children(object)) do walk(child, key) end end
+                    expanded = open, parent = parent }, { imgui = object, header = t }, off)
+                if open then for _, child in ipairs(children(object)) do walk(child, key, off) end end
                 return
             end
             if CONTAINERS[t] then
-                for _, child in ipairs(children(object)) do walk(child, parent) end
+                for _, child in ipairs(children(object)) do walk(child, parent, off) end
                 return
             end
             local entry = { key = key, label = label or "", stop = "content", parent = parent }
@@ -246,9 +255,9 @@ function M.new(ui)
             end
             if entry.label == "" and entry.value == nil then return end
             binding.sameLine = field(object, "SameLine") == true
-            add(entry, binding)
+            add(entry, binding, off)
         end
-        for _, child in ipairs(children(window)) do walk(child, nil) end
+        for _, child in ipairs(children(window)) do walk(child) end
         -- A control with no label of its own is named by the text beside it, as a sighted player
         -- reads it (MCM: a checkbox, then its name on the same line; a name, then its list).
         local merged, entries = {}, snapshot.entries
@@ -388,7 +397,7 @@ function M.new(ui)
         local object = binding.imgui
         if not object then return false end
         if action == "focus" then return true end
-        if binding.passive then return false end
+        if binding.passive or binding.disabled then return false end
         local t = binding.type
         if binding.tabBar then
             if action ~= "activate" then return false end
@@ -430,7 +439,7 @@ function M.new(ui)
                 local count = (type(options) == "table" or type(options) == "userdata") and #options or 0
                 if type(index) ~= "number" or count == 0 then return false end
                 local nextIndex = index + direction
-                if nextIndex < 0 or nextIndex >= count then return false end
+                if nextIndex < 0 or nextIndex >= count then return false, "end" end
                 pcall(function() object.SelectedIndex = nextIndex end)
                 call(field(object, "OnChange"), object, nextIndex)
                 return true
@@ -449,7 +458,7 @@ function M.new(ui)
             local nextValue = number + direction * step
             if type(low) == "number" then nextValue = math.max(low, nextValue) end
             if type(high) == "number" then nextValue = math.min(high, nextValue) end
-            if nextValue == number then return false end
+            if nextValue == number then return false, "end" end
             local written
             if isVector then
                 written = { nextValue, value[2] or 0, value[3] or 0, value[4] or 0 }

@@ -131,6 +131,60 @@ check(language.keyLabel("CTRL + Z") == "CTRL + W" and language.keyLabel("Shift+;
     and language.keyLabel("CTRL + C") == "CTRL + C", "a game key label as printed on AZERTY: " .. language.keyLabel("CTRL + Z"))
 check(language.keyName("SEMICOLON") == "M" and language.keyName("M") == language.t("KeySignComma", "comma") and language.keyName("B") == "B",
     "the mod's own key names as printed on AZERTY")
+-- Automatic asks Windows (the fork's GetKeySign: the sign and whether it is a letter, by scancode).
+-- The answers are those of Windows' own layout files (kbdfr, kbdgr, kbdus, kbdit, kbdbe.dll, read
+-- 2026-12-28); a key left out here prints what QWERTY prints.
+do
+    local US = { [45] = "-", [46] = "=", [47] = "[", [48] = "]", [49] = "\\", [51] = ";", [52] = "'", [54] = ",", [55] = ".", [56] = "/" }
+    local letters = { ["ß"] = true, ["Ü"] = true, ["Ö"] = true, ["Ä"] = true, ["ù"] = true, ["ì"] = true, ["è"] = true, ["ò"] = true, ["à"] = true }
+    local function keyboard(keys)
+        Ext.Navigation = { GetKeySign = keys and function(scan)
+            if keys.cyrillic then return nil end
+            local sign = keys[scan] or US[scan] or string.char(scan + 61)
+            return sign, letters[sign] or sign:find("^%u$") ~= nil
+        end }
+    end
+    local function said(sign)
+        local word = language.SIGN_WORDS[sign]
+        return word and language.t(word[1], word[2]) or sign
+    end
+    local AZERTY = { [4] = "Q", [20] = "A", [26] = "Z", [29] = "W", [16] = ",", [51] = "M", [54] = ";", [55] = ":", [56] = "!",
+        [52] = "ù", [47] = "^", [48] = "$", [45] = ")", [49] = "*" }
+    local QWERTZ = { [28] = "Z", [29] = "Y", [45] = "ß", [46] = "´", [47] = "Ü", [48] = "+", [49] = "#", [51] = "Ö", [52] = "Ä", [56] = "-" }
+    for name, keys in pairs({ azerty = AZERTY, qwertz = QWERTZ }) do
+        keyboard(keys)
+        for key, sign in pairs(language.LAYOUTS[name].names) do
+            check(language.keyName(key) == said(sign), name .. " by Windows agrees with the table: " .. key .. " " .. language.keyName(key))
+        end
+        for key, sign in pairs(language.LAYOUTS[name].printed) do
+            check(language.keyLabel("CTRL + " .. key) == "CTRL + " .. said(sign), name .. " labels too: " .. key .. " " .. language.keyLabel("CTRL + " .. key))
+        end
+        check(language.keyName("B") == "B" and language.keyName("RETURN") == "RETURN" and language.keyLabel("Num -") == "Num -"
+            and language.keyLabel("Num /") == "Num /", name .. " leaves the other keys and the keypad alone")
+    end
+    keyboard(QWERTZ)
+    check(language.keyName("SLASH") == "MINUS" and language.keyLabel("Shift+/") == "Shift+" .. language.t("NumberKeyMinus", "Minus")
+        and language.keyName("RIGHTBRACKET") == "+", "what the QWERTZ table never had: the minus is said by its name")
+    check(language.keyWord("BACKSLASH", "KeyBackslash", "Backslash") == "#" and language.keyWord("EQUALS", "NumberKeyEquals", "Equals") ~= "´",
+        "words in a sentence as before")
+    -- French, on the keyboards its language does not tell of.
+    keyboard({})
+    check(language.lang == "fr" and language.keyLabel("CTRL + Z") == "CTRL + Z" and language.keyName("SEMICOLON") == "SEMICOLON",
+        "a French game on an American keyboard keeps QWERTY")
+    keyboard({ [45] = "'", [46] = "ì", [47] = "è", [48] = "+", [49] = "ù", [51] = "ò", [52] = "à", [56] = "-" })
+    check(language.keyName("SEMICOLON") == "ò" and language.keyName("MINUS") == "APOSTROPHE" and language.keyLabel("Shift+;") == "Shift+ò",
+        "an Italian keyboard, which has no table")
+    keyboard({ [46] = "-" })
+    check(language.keyWord("EQUALS", "NumberKeyEquals", "Equals") == language.t("NumberKeyMinus", "Minus"), "the Belgian minus, by its word")
+    language.layout = "qwertz"
+    check(language.keyName("Y") == "Z" and language.keyName("EQUALS") == "EQUALS", "a layout chosen in the settings wins over Windows")
+    language.layout = "auto"
+    keyboard({ cyrillic = true })
+    check(language.keyName("Q") == "A", "a layout without Latin letters: the usual one for the language, as before")
+    Ext.Navigation.GetKeySign = nil
+    check(language.keyName("Q") == "A", "and so with an extender that cannot tell")
+    Ext.Navigation = nil
+end
 language.layout = "qwerty"
 check(language.keyLabel("CTRL + Z") == "CTRL + Z" and language.keyName("SEMICOLON") == "SEMICOLON", "the QWERTY setting keeps the game's names")
 language.layout = "qwertz"
@@ -179,10 +233,13 @@ for _, name in ipairs({ "English", "French", "German", "Polish", "Russian" }) do
 end
 check(language.f("PlayerSlot", "Player %s: %s", 2, "Alex") == "Joueur 2 : Alex", "a lobby slot is said with its values filled in")
 language.lang = "de"
--- German (review of glos-access#1): the mod's own keys as printed on QWERTZ, the game's labels
--- left as written until a German player confirms how the game names them.
-check(language.keyboardLayout() == "qwertz" and language.keyName("Y") == "Z" and language.keyLabel("CTRL + Z") == "CTRL + Z",
-    "German names the mod's keys as printed on QWERTZ and leaves the game's labels alone")
+-- German: the game's labels as printed too. The bar wrote "STRG + Z" and the key printed Y jumped
+-- (log and player, 2026-12-29). By the language first, then as Windows' German layout answers.
+check(language.layout == "auto" and language.keyboardLayout() == "qwertz" and language.keyName("Y") == "Z" and language.keyLabel("STRG + Z") == "STRG + Y",
+    "German names the mod's and the game's keys as printed on QWERTZ: " .. language.keyLabel("STRG + Z"))
+Ext.Navigation = { GetKeySign = function(scan) return scan == 29 and "Y" or scan == 28 and "Z" or string.char(scan + 61), true end }
+check(language.keyLabel("STRG + Z") == "STRG + Y" and language.keyLabel("STRG + C") == "STRG + C", "and by Windows")
+Ext.Navigation = nil
 language.lang = "fr"
 -- All executable source files are parsed using the same Lua dialect as SE.
 local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))

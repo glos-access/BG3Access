@@ -757,7 +757,7 @@ function M.new(host)
         -- tab, the sub-panel and over each list, and was heard four times in a row (2026-12-13).
         local plainSeen = {}
         local function bind(entry, binding, destination)
-            if bindings[entry.key] then error("Duplicate character creation identity: " .. entry.key) end
+            if bindings[entry.key] then host.doubled("character creation", entry.key); return end
             bindings[entry.key] = binding; destination[#destination + 1] = entry
         end
         local function scanDetails(panel, panelId)
@@ -935,6 +935,18 @@ function M.new(host)
                 end
             end, 6000, 48)
         end
+        -- The red mark the game draws on a tab where something is still to be chosen (CCLib_k
+        -- gameplayTabTemplate, the image "cross", collapsed while there is nothing): "Feat, 5 of 5"
+        -- did not say that the feat still wanted a spell (2026-12-26). A tab's sub-tabs, lists inside
+        -- it, have marks of their own.
+        local function choiceMissing(tab)
+            local missing = false
+            walk(tab, function(child)
+                if missing or (child ~= tab and class(child):find("ListBox", 1, true)) then return true end
+                if read(child, "Name") == "cross" then missing = true; return true end
+            end, 1024, 32)
+            return missing and host.translate("AChoiceIsNeeded", "a choice is needed") or nil
+        end
         local function scanSubtabs(tab, tabId)
             walk(tab, function(list)
                 local id = read(list, "Name")
@@ -950,7 +962,8 @@ function M.new(host)
                     if type(identity) ~= "string" and type(identity) ~= "number" then identity = title end
                     local key = "subtab/" .. tabId .. "/" .. id .. "/" .. tostring(identity)
                     local selected = read(item, "IsSelected") == true
-                    bind({ key = key, label = title, value = value, selected = selected,
+                    -- A count ("0/1") says it already; equipment has none.
+                    bind({ key = key, label = title, value = value, selected = selected, reason = not value and choiceMissing(item) or nil,
                         enabled = read(item, "IsEnabled") ~= false, activate = true, stop = "tabs" },
                         { control = item, selection = true }, tabs)
                     if selected then selectedSubtab, selectedSubtabTitle = key, title end
@@ -1097,7 +1110,7 @@ function M.new(host)
                 if not title then unsupported = "character tab label not ready"; return true end
                 local selected = read(object, "IsSelected") == true
                 if selected then activeTab, activeTabTitle = id, title end
-                bind({ key = "tab/" .. id, label = title, value = value, selected = selected,
+                bind({ key = "tab/" .. id, label = title, value = value, selected = selected, reason = choiceMissing(object),
                     enabled = read(object, "IsEnabled") ~= false, activate = true, stop = "tabs" },
                     { control = object, selection = true }, tabs)
                 scanSubtabs(object, id)

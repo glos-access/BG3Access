@@ -275,6 +275,11 @@ local glossaryEnv = {
         end
         return { DisplayName = field("DisplayName"), Description = field("Description") }
     end,
+    params = statsParams,
+    word = function(param)
+        local ok, word = pcall(function() return _G.Pad.paramWord(param) end)
+        return ok and text(word) or nil
+    end,
     pages = _G.Tooltips,
 }
 -- A game record by its Guid (Ext.StaticData: a background, race, class, god or origin): the
@@ -931,13 +936,24 @@ local function modWindow(widget)
     return ok and window or nil, adapter
 end
 worldMenuClosed = function() if inventoryAdapter then inventoryAdapter.worldMenuClosed() end end
+-- Two controls of a page under one key: the game does use an x:Name twice (leftBtn on the
+-- level-up, a book's two close buttons). The first keeps the key and its control, so Enter never
+-- presses the other one; the second is left out and named in the gaps, once a session. It used to
+-- be an error, and the whole screen went silent for it (the feat page, 9 s, 2026-12-26).
+local doublesNoted = {}
+local function doubled(page, key)
+    local gap = "control met twice: " .. page .. "/" .. key
+    if doublesNoted[gap] then return end
+    doublesNoted[gap] = true
+    pcall(H.recordGap, gap)
+end
 local function characterAdapterFor()
     if not characterAdapter then
         if not _G.CharacterGraph then return nil end
         characterAdapter = _G.CharacterGraph.new({ buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, read = read, text = text, contextText = contextText, renderedText = renderedText, walk = walk,
             class = class, children = children, translate = function(key, fallback) return H.translate(key, fallback) end,
             format = function(key, fallback, ...) return H.format(key, fallback, ...) end,
-            record = record, stat = glossaryEnv.stat, handleText = handleText,
+            record = record, stat = glossaryEnv.stat, handleText = handleText, doubled = doubled,
             speak = function(line) H.speak(line, true) end })
     end
     return characterAdapter
@@ -1015,21 +1031,25 @@ local function modTab(widgetId, snapshot, bindings)
         local role = row.binding and "KeyBinding" or nil
         for field, name in pairs(MOD_ROLE) do if row.key and row[field] ~= nil then role = name end end
         entries[#entries + 1] = { key = key, label = model.label(row), value = value ~= "" and value or nil,
-            role = role, stop = "mod", activate = not row.key or row.boolean == true, adjust = row.key ~= nil }
+            role = role, stop = "mod", activate = not row.key or row.boolean == true, adjust = row.key ~= nil,
+            reason = view.note and view.note.key == key and view.note.text or nil }
         -- A page opens on its first row; the pages, chosen from the tab, stay on the tab.
         if view.page and not snapshot.initialKey then snapshot.initialKey = key end
         bindings[key] = { layer = function(action, direction)
-            if action == "focus" then return true end
+            if action == "focus" then
+                if modView then modView.note = nil end
+                return true
+            end
             if action == "adjust" then return model.change(row, direction < 0 and -1 or 1) end
             if action ~= "activate" then return false end
             if row.page then modView.page = row.page; return true end
             if row.sample then model.play(row.sample); return true end
             if row.binding then
                 H.speak(H.translate("PressTheNewKeyOrChordEscapeCancels", "Press the new key or chord. Escape cancels."), true)
-                model.listen(row.binding.id, function(result)
-                    if result == "conflict" then
-                        H.speak(H.translate("ConflictingOrInvalidKeyBinding", "Conflicting or invalid key binding"), true)
-                    end
+                model.listen(row.binding.id, function(result, text)
+                    if result == "conflict" then H.speak(text, true) end
+                    -- What the game loses is said with the row, once, when the page is back.
+                    if result == "bound" and text and modView then modView.note = { key = key, text = text } end
                 end)
                 return true
             end
@@ -1102,6 +1122,7 @@ local function inspectUncached(widget)
             if not _G.NewGameGraph then return nil, "new game adapter unavailable" end
             newGameAdapter = _G.NewGameGraph.new({ read = read, text = text, renderedText = renderedText, walk = walk,
                 class = class, label = label, buttonName = padButton, promptValue = H.promptValue, promptLine = H.promptLine, twinClaim = H.twinClaim, sentences = H.sentences,
+                doubled = doubled,
                 translate = function(key, fallback) return H.translate(key, fallback) end,
                 format = function(key, fallback, ...) return H.format(key, fallback, ...) end })
         end
@@ -1156,7 +1177,7 @@ local function inspectUncached(widget)
             or optionId == "Invalid" or optionId == "0" then optionId = itemType .. "/" .. rowText end
         local key = "option/" .. optionId
         if rows[key] then
-            if tostring(bindings[key].model) ~= tostring(dc) then error("Duplicate setting identity: " .. key) end
+            if tostring(bindings[key].model) ~= tostring(dc) then doubled(name, key); return end
             return key
         end
         byModel[tostring(dc)] = key
@@ -1479,9 +1500,11 @@ local function inspectUncached(widget)
     for _, entry in ipairs(menuText) do if entry.stop == "information" then add(entry) end end
     if not settings then
         if not hasPrimary then return nil, gameMenu and "game menu opening" or "main menu opening" end
-        -- The game's main buttons appear 100 ms apart. Wait for their entry
-        -- set to settle before taking input or choosing initial focus.
-        snapshot.attachDelay = 250
+        -- The main menu's buttons appear 100 ms apart. Wait for their entry
+        -- set to settle before taking input or choosing initial focus. The keyboard's game menu
+        -- shows all of its buttons at once (GameMenu.xaml, PanelButtons); the pad's was not measured.
+        if not gameMenu or follow then snapshot.attachDelay = 250 end
+        snapshot.underSaves = true
         snapshot.stopTitles = { account = text("hc019bff0g8d60g4131gb9dag0c716bfaf7f6") or H.translate("hc019bff0g8d60g4131gb9dag0c716bfaf7f6", "Larian account"),
             information = H.translate("Information", "Information"), menu = (gameMenu and H.translate("GameMenu", "Game menu") or H.translate("h7c03e707g0f8cg4bf2g8772g315774fc4fa4", "Main menu")),
             multiplayer = H.translate("h908649e6gdfe9g4a44g8bf3ga66cc295f28e", "Multiplayer") }
@@ -2251,6 +2274,7 @@ function H.tooltip(context, key, target)
     return page, reason
 end
 
+-- Whether the press was done; when not, "end" says that a slider or list has nothing further that way.
 function H.perform(context, key, action, direction, large)
     -- What the graph does on the game's screen is a press too: the screen is read whole after it.
     -- The key's own whole read came before this, so the read it left is of the page as it was.
@@ -2284,8 +2308,8 @@ function H.perform(context, key, action, direction, large)
     H.blackbox("ui", { action = action, key = key, screen = widget.name, direction = type(direction) ~= "table" and direction or nil })
     -- An entry of the layer's own (the BG3Access tab): its answer, or nil to go on as the game's.
     if binding.layer then
-        local done = binding.layer(action, direction)
-        if done ~= nil then return done end
+        local done, why = binding.layer(action, direction)
+        if done ~= nil then return done, why end
     end
     if binding.combat then return combatAdapterFor().perform(binding, action, key, direction) end
     if binding.inventory and not binding.passive then
@@ -2395,7 +2419,8 @@ function H.perform(context, key, action, direction, large)
             if type(step) ~= "number" then return false end
             if step <= 0 then return false end
             local nextValue = math.max(minimum, math.min(maximum, value + direction * step))
-            return nextValue ~= value and api().SetControlValue(control, "Value", nextValue)
+            if nextValue == value then return false, "end" end
+            return api().SetControlValue(control, "Value", nextValue)
         elseif kind == "ComboBox" then
             local list = binding.choiceList or control
             -- A Noesis collection has no length, only its Count: the reader that knows the list
@@ -2407,7 +2432,7 @@ function H.perform(context, key, action, direction, large)
             end
             if type(index) ~= "number" or not count then return false end
             local nextIndex = index + direction
-            if nextIndex < 0 or nextIndex >= count then return false end
+            if nextIndex < 0 or nextIndex >= count then return false, "end" end
             return api().SetControlValue(list, "SelectedIndex", nextIndex)
         end
     end
@@ -2447,6 +2472,7 @@ function H.publish(context, keys, ctrlKeys, text)
     return api().SetInputContext(context, keys)
 end
 function H.poll() return api().PollInput() end
+function H.isKeyboard() return api().IsKeyboardMode() end
 function H.release() if Ext.Graph then api().ResetInput() end end
 -- Pad chords on followed screens (the extender's PadInput). Absent on an older extender; off
 -- while the navigation setting "Pad chords" has switched them off.
