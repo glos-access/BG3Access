@@ -1363,6 +1363,10 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">달러 기호</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">닫는 소괄호</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">별표</content>
+  <content contentuid="BG3AccessDangerZoneEntered" version="1">위험 구역 진입</content>
+  <content contentuid="BG3AccessDangerZoneLeft" version="1">위험 구역을 벗어남</content>
+  <content contentuid="BG3AccessHealthWithTemporary" version="1">[1], 임시 [2] 추가</content>
+  <content contentuid="BG3AccessPartyDeathSaves" version="1">죽음 내성 굴림: 성공 [1], 실패 [2]</content>
   <content contentuid="BG3AccessItemHolds" version="1">내용물: [1]</content>
   <content contentuid="BG3AccessItemHoldsNew" version="1">내용물: [1], 새 아이템 있음</content>
   <content contentuid="BG3AccessInventoryTakenOff" version="1">해제됨</content>

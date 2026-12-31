@@ -118,7 +118,7 @@ function M.new()
     local function health(entity)
         local hp = soft(function() return entity.Health.Hp end)
         if type(hp) ~= "number" then return nil end
-        return { hp = hp, max = soft(function() return entity.Health.MaxHp end) }
+        return { hp = hp, max = soft(function() return entity.Health.MaxHp end), temporary = soft(function() return entity.Health.TemporaryHp end) }
     end
     local function entityOf(vm)
         local uuid = prop(vm, "EntityUUID")

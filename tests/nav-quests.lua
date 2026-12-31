@@ -83,4 +83,38 @@ for _, entry in ipairs(_G.Knowledge.unsent()) do
 end
 check(removed and nav.questStoreLoad().quests.TUT_Other == nil and nav.questStoreLoad().quests.TUT_Escape,
     "a finished quest is removed by its key, the others stay")
+-- The minimap is read from the data it binds, never walked (2026-12-21): the walk read every
+-- element's whole property list once a second, and the map control's and a toggle's could not
+-- be fetched. The region title is the place; the names the map writes (waypoints, ways out,
+-- named places) are the marker labels; people and quest marks are not.
+do
+    local function object(values)
+        return { GetAllProperties = function() return values end, GetProperty = function(_, name) return values[name] end }
+    end
+    Ext.Loca = { GetTranslatedString = function(h) return "Localized " .. h end }
+    local markers = {
+        object({ Type = "Waypoint", Name = "hruins" }),
+        object({ Type = "Portal", Name = "hdoor" }),
+        object({ Type = "LocationMarker", Name = "hgrove" }),
+        object({ Type = "CharacterNeutral", Name = "hperson" }),
+        object({ Type = "QuestMarker", Name = "hhelm" }),
+    }
+    local model = object({ CurrentPlayer = object({
+        SelectedCharacter = object({ PlayerCharacterProperties = object({ CurrentSubregionName = "hbeach" }) }),
+        WorldMap = object({ Markers = markers }) }) })
+    local walked = false
+    local node = { GetProperty = function(_, name) if name == "DataContext" then return model end end,
+        GetAllProperties = function() walked = true; return {} end }
+    _G.Pad = { findWidgets = function() return { { name = "Minimap", node = node, visible = true } } end,
+        visibleScan = function() walked = true; return { texts = {} } end }
+    local obj = nav.objective()
+    check(not walked, "the minimap's widget tree is not walked")
+    check(obj and obj.place == "Localized hbeach", "the region title is the place: " .. tostring(obj and obj.place))
+    check(obj and #obj.markers == 3 and obj.markers[1] == "Localized hruins" and obj.markers[2] == "Localized hdoor"
+        and obj.markers[3] == "Localized hgrove", "the waypoint, way out and named place are the map's labels, people and quest marks not")
+    -- No minimap (a full-screen panel is up): the journal's task still answers.
+    _G.Pad.findWidgets = function() return {} end
+    check(nav.objective() == nil or #nav.objective().markers == 0, "without the minimap there are no labels")
+    _G.Pad, Ext.Loca = nil, nil
+end
 print("Nav quests: " .. checks .. " quest store checks passed")

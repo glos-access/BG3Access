@@ -628,9 +628,9 @@ function M.scan(radius, quiet)
     -- entry: both come off a widget, and reading it once for a list of thirty is the
     -- difference between a filter and a cost.
     --
-    -- But not with *every* scan. The sweep itself is a sub-millisecond engine query; this is a
-    -- six-hundred-node walk of the minimap's widget tree, and once the scan runs on a timer it
-    -- would be the only expensive thing in the pass. The labels change when the story does, so
+    -- But not with *every* scan. The sweep itself is a sub-millisecond engine query; this reads
+    -- the minimap's whole marker list, and once the scan runs on a timer it would be the only
+    -- expensive thing in the pass. The labels change when the story does, so
     -- twice a second is nonsense and every two seconds is plenty.
     local nowMs = soft(Ext.Utils.MonotonicTime) or 0
     if M.objAt == nil or (nowMs - M.objAt) > M.OBJ_MS then
@@ -1224,6 +1224,8 @@ M.placesLevel = nil
 M.placeMemo = nil       -- entity uuid -> place name, thrown away with the level
 M.placeNow = nil        -- what the character is standing in, kept by placeTick
 M.placeSaid = nil       -- the last place announced, so a boundary is not a bell
+M.placeSince = nil      -- since when the character stands in placeNow
+M.placeBanner = nil     -- the game's last banner of a place: { name, at } (a11y-notices)
 
 -- How far outside its own height band a place still owns a point. Floors are authored to the
 -- centimetre and characters stand on props, so a metre or two of slack is the difference
@@ -1659,15 +1661,50 @@ function M.placeMark(pos)
     return n
 end
 
+--- The place the game says the party is in: the name over its minimap, or nil.
+---
+--- Until 2026-12-28 our own outlines said it, the smallest that fits. The story decides by a
+--- priority of its own, renames places as it goes on, and marks some by a sphere, which the
+--- outlines leave out: in the druids' chambers we said "Emerald Grove".
+function M.placeShown()
+    local pad = _G.Pad
+    if pad == nil or pad.findWidgets == nil or pad.loca == nil then return nil end
+    local function props(o) return o ~= nil and soft(function() return o:GetAllProperties() end) or {} end
+    for _, w in ipairs(pad.findWidgets() or {}) do
+        if tostring(w.name):find("Minimap", 1, true) then
+            local player = props(soft(function() return w.node:GetProperty("DataContext") end)).CurrentPlayer
+            local handle = props(props(props(player).SelectedCharacter).PlayerCharacterProperties).CurrentSubregionName
+            if type(handle) == "string" and handle ~= "" then
+                local t = soft(function() return pad.loca(handle) end)
+                if type(t) == "string" and t ~= "" and t ~= handle then return t end
+            end
+        end
+    end
+    return nil
+end
+
+--- Say the place the party walked into, where the game itself does not.
+---
+--- The game shows a banner on entering a named place, and a11y-notices reads it. It shows none
+--- after a load and on stepping back out into the larger place. The banner waits its turn behind
+--- others: it came up to 4.9 s after the place had changed (178 places in the logs to 2026-12-28),
+--- so that long the place is held back.
+M.BANNER_MS = 5000
 function M.placeTick()
     local me = M.me()
     local pos = me and positionOf(me)
     if pos == nil then return false end
     soft(function() M.placeMark(pos) end)
-    local row = M.placeAt(pos)
-    local name = row and placeName(row) or nil
-    M.placeNow = name
+    local name = M.placeShown()
+    local now = soft(Ext.Utils.MonotonicTime) or 0
+    if name ~= M.placeNow then M.placeNow, M.placeSince = name, now end
     if name == nil or name == M.placeSaid then return false end
+    local since, banner = M.placeSince or now, M.placeBanner
+    if banner ~= nil and banner.name == name and banner.at >= since - M.BANNER_MS then
+        M.placeSaid = name
+        return false
+    end
+    if now - since < M.BANNER_MS then return false end
     M.placeSaid = name
     -- Queued: walking into a place is the world's news, not an answer to a press, and it lands
     -- while the player is listening to whatever they were already listening to.
@@ -1767,6 +1804,39 @@ function M.cameraTick()
     -- Queued for the same reason as the place and the objective: the camera drifting is not an
     -- answer to anything the player did, and it is a poor trade to cut a line of dialogue for it.
     say(line, false)
+    return true
+end
+
+-- The red glow round the minimap ---------------------------------------------------
+--
+-- The minimap glows and pulses red while the selected character stands in one of the story's
+-- danger zones (the hag's lair, the Thayan cellar), where the game refuses a long rest
+-- (Minimap.xaml and Minimap_c.xaml, PlayerCharacterProperties.IsInDangerZone). Said once on
+-- entering and once on leaving.
+M.dangerIn = false      -- what was said last, or taken over without a word
+M.dangerOf = nil        -- and whose it is
+
+function M.dangerTick(ws)
+    local function prop(o, name)
+        if o == nil then return nil end
+        return soft(function() return o:GetProperty(name) end)
+    end
+    local node = nil
+    for i = 1, #ws do
+        if ws[i].visible ~= false and tostring(ws[i].name):find("Minimap", 1, true) then node = ws[i].node end
+    end
+    local character = prop(prop(prop(node, "DataContext"), "CurrentPlayer"), "SelectedCharacter")
+    local properties = prop(character, "PlayerCharacterProperties")
+    local inside = prop(properties, "IsInDangerZone")
+    if type(inside) ~= "boolean" then return false end
+    local who = tostring(prop(character, "EntityUUID"))
+    local same = who == M.dangerOf
+    M.dangerOf = who
+    if inside == M.dangerIn then return false end
+    M.dangerIn = inside
+    -- Choosing a companion who stands outside is no leaving: the glow is gone, nobody moved.
+    if not inside and not same then return false end
+    say(inside and T("DangerZoneEntered", "In a danger zone") or T("DangerZoneLeft", "Out of the danger zone"), false)
     return true
 end
 
@@ -2942,25 +3012,26 @@ end
 -- this level, and one at the end of a day that says somebody in camp still wants to talk -
 -- which is the whole of what a player misses by resting on and never listening.
 --
--- All of that already exists, written and translated. It is simply never heard from here,
--- because it arrives as a modal box in an interface that is read by eye. So: the server hears
--- the check being raised and sends the message key, and this turns the key into the game's own
--- sentence. Nothing is invented and nothing is translated by the layer.
+-- All of that exists, written and translated, in the box the game shows, and the graph reads the
+-- box with its answers. From here the same sentence came a tenth of a second earlier and was cut
+-- off by it (heard 2026-12-07 and 2026-12-13), so the game's own questions are left to the box.
+-- What this says is a mod's question, which no log yet shows the graph reading: the server hears
+-- the check being raised and sends its text.
 --
 -- **It never answers.** Reading the question out is the whole job; pressing the button would be
 -- the most expensive mistake this layer could make.
 M.readyPending = nil
 
---- Say the ready check the game has just raised, in the game's own words.
+--- Say the ready check a mod has just raised.
 function M.readySay(id, key)
     M.readyPending = id
     local rd = _G.ReadyData
     local pad = _G.Pad
-    local h = (rd ~= nil and type(rd.msg) == "table") and rd.msg[key] or nil
-    local text = nil
+    if rd ~= nil and type(rd.msg) == "table" and rd.msg[key] ~= nil then return nil end
+    local h, text = nil, nil
     -- A mod's own question (Trials of Tav) carries a handle or the text itself, not a key of
     -- the game's table.
-    if h == nil and _G.Lang ~= nil and _G.Lang.isHandle(key) then h = key end
+    if _G.Lang ~= nil and _G.Lang.isHandle(key) then h = key end
     if h ~= nil and pad ~= nil and pad.loca ~= nil then
         local t = soft(function() return pad.loca(h) end)
         if type(t) == "string" and t ~= "" and t ~= h then text = t end
@@ -3008,11 +3079,15 @@ local function onNet(channel, payload)
         M.stepsHeard = M.stepsHeard or {}
         M.stepsHeardCount = (M.stepsHeardCount or 0) + 1
         M.stepsHeard[tostring(msg.quest) .. "/" .. tostring(msg.step)] = M.stepsHeardCount
-        soft(function() M.questStep(tostring(msg.quest), tostring(msg.step)) end)
+        -- An objective is the player's only while the quest is open: the game also reaches steps
+        -- of quests it never gave (another hero's own story).
+        if msg.open then soft(function() M.questStep(tostring(msg.quest), tostring(msg.step)) end) end
     end
     if msg.cmd == "wear" then
         soft(function() _G.InventoryGraph.wearing(tostring(msg.item), msg.on == true) end)
     end
+    if msg.cmd == "questClosed" then soft(function() M.questClosed(tostring(msg.quest)) end) end
+    if msg.cmd == "quests" then soft(function() M.questsAnswered(msg.asked, msg.open) end) end
     if msg.cmd == "waypoints" then
         soft(function() M.waypointsKnown(msg.ids, msg.fresh) end)
     end
@@ -3360,10 +3435,13 @@ end
 -- nautiloid crashes", on a clock of fifteen turns - and none of that was being said, while
 -- it decides everything the player should do.
 --
--- The minimap widget carries both the objective and the clock, next to the coordinate
--- readout and an update marker that have to be dropped.
+-- The minimap widget carried both the objective and the clock once. In Patch 8 it carries
+-- neither (Minimap.xaml, Minimap_c.xaml: the region name, the coordinates, the tadpole count),
+-- and its markers draw no text (Minimap.MarkerItemStyle): what it shows is read from the data
+-- it binds, CurrentPlayer, not from its widget tree.
 
-local OBJECTIVE_NOISE = { ["[ForceUpdate]"] = true }
+-- The marker types the map writes a name for: waypoints, ways out and named places.
+local NAMED_MARKERS = { Waypoint = true, Portal = true, LocationMarker = true }
 
 --- Does the string contain a lowercase letter?
 ---
@@ -3403,31 +3481,28 @@ function M.objective()
     -- none. Measured 2026-08-06 with the journal open on «Бежать с наутилоида»:
     -- bookObjective returned the task and objective() still answered nil.
     local out = { text = nil, turns = nil, place = nil, markers = {} }
-    local info = node ~= nil and pad.visibleScan(node, 600, 24) or { texts = {} }
-    for _, s in ipairs(info.texts) do
-        if not OBJECTIVE_NOISE[s] then
-            -- The coordinate readout arrives in two spellings, "X:285 Y:290" and "285 Y:290";
-            -- the second one slipped past a check for the prefix and was taken for the turn
-            -- counter, so both are recognised by the Y: instead.
-            if s:find("^X:") or s:find("Y:") then
-            elseif s:find("^%d+$") then                 -- the bare number beside the clock
-            elseif s:find(":%s*%d+%s*$") then out.turns = s
-            elseif not hasLower(s) then
-                -- Set in capitals: the region title. It shares the widget with everything
-                -- else and passed the old length test, so "МЕСТО КРУШЕНИЯ" was read as the
-                -- objective and the quest category matched things named after the shipwreck.
-                if #s > 8 then out.place = s end
-            elseif #s > 40 then
-                out.text = s                            -- a sentence: the objective proper
-            elseif #s > 6 then
-                -- A short phrase in mixed case is a **map marker label** - "Заросшие руины",
-                -- "Древняя дверь". These are the points the story runs through, and they are
-                -- the only thing in the game that answers "where do I go" without eyes: no
-                -- entity nearby carries MapMarkerStyle, and the marker components the client
-                -- registers hold no entities at all.
-                out.markers[#out.markers + 1] = s
-            end
-        end
+    -- Read as the world host reads the minimap's markers (h.readMinimap). Walking the widget
+    -- tree instead read every element's whole property list, about once a second: 10 to 17 ms
+    -- a pass, and two warnings each time for the map control and a toggle, whose
+    -- ProjectionMatrix and IsChecked the extender cannot fetch (3,500 pairs in one session,
+    -- 2026-12-21).
+    local function props(o) return o ~= nil and soft(function() return o:GetAllProperties() end) or {} end
+    local function loca(handle)
+        if type(handle) ~= "string" or handle == "" then return nil end
+        local t = soft(function() return Ext.Loca.GetTranslatedString(handle) end)
+        if type(t) == "string" and t ~= "" then return t end
+        return nil
+    end
+    local player = props(props(node ~= nil and soft(function() return node:GetProperty("DataContext") end) or nil).CurrentPlayer)
+    -- The region title over the minimap.
+    out.place = loca(props(props(player.SelectedCharacter).PlayerCharacterProperties).CurrentSubregionName)
+    -- The names the map writes: these are the points the story runs through, "Заросшие руины",
+    -- "Древняя дверь", the game's own answer to "where do I go" without eyes.
+    local markers = props(player.WorldMap).Markers
+    for i = 1, (soft(function() return #markers end) or 0) do
+        local m = props(soft(function() return markers[i] end))
+        local name = NAMED_MARKERS[tostring(m.Type)] and loca(m.Name) or nil
+        if name ~= nil then out.markers[#out.markers + 1] = name end
     end
     -- The minimap says nothing about the task on a beach where nothing has been discovered
     -- yet, and that is most of the time a player is lost. The journal knows - it is read and
@@ -3606,18 +3681,85 @@ function M.questFold()
     M.questStoreSave(key)
 end
 
---- The one task, for the callers that want one: the last quest the journal showed.
-function M.questRecall()
+--- The quests of the store the game has said are open, in this session.
+---
+--- The store is older than the session: a save can hold a quest since closed, and those written
+--- before 2026-12-28 hold quests the player never had. So after a load the server is asked, and
+--- until it answers a remembered objective is not said.
+M.questOpen = {}
+M.questsAskedAt = nil
+M.QUESTS_RETRY_MS = 5000
+
+function M.questsAsk(store)
+    local at = soft(Ext.Utils.MonotonicTime) or 0
+    if M.questsAskedAt ~= nil and at - M.questsAskedAt < M.QUESTS_RETRY_MS then return end
+    M.questsAskedAt = at
+    local ids = {}
+    for id in pairs(store.quests) do if not M.questOpen[id] then ids[#ids + 1] = id end end
+    table.sort(ids)
+    local body = soft(Ext.Json.Stringify, { cmd = "questsAsk", quests = ids })
+    if body ~= nil then soft(function() Ext.Net.PostMessageToServer(M.CHANNEL, body) end) end
+end
+
+--- Take quests out of the store. When the last one heard goes, the newest of the others is it.
+local function questsDrop(ids)
     local store = M.questStoreLoad()
-    local q = store.last and store.quests[store.last]
-    if q == nil then
-        -- No "last" - any quest will do, and there is normally only one.
-        for key, entry in pairs(store.quests) do
-            q = entry
-            store.last = key
-            break
+    for _, id in ipairs(ids) do
+        store.quests[id], M.questOpen[id] = nil, nil
+    end
+    if store.last ~= nil and store.quests[store.last] == nil then
+        store.last = nil
+        local newest = 0
+        for id, entry in pairs(store.quests) do
+            if (tonumber(entry.at) or 0) > newest then store.last, newest = id, entry.at end
         end
     end
+    -- The keys that changed, for a store that is saved one quest at a time.
+    M.questStoreSave(table.unpack(ids))
+end
+
+--- Never in the journal: the quests the story only gives rewards through (HIDDEN_WLD_Rewards).
+local function questHidden(id)
+    local qd = _G.QuestData
+    local q = qd ~= nil and qd.q[id] or nil
+    return q ~= nil and q[3] == true
+end
+
+--- The server's answer to questsAsk. A quest heard to move since then is open whatever it says.
+function M.questsAnswered(asked, open)
+    local yes, gone = {}, {}
+    for _, id in ipairs(open or {}) do yes[id] = true end
+    for _, id in ipairs(asked or {}) do
+        if yes[id] and not questHidden(id) then M.questOpen[id] = true
+        elseif not M.questOpen[id] then gone[#gone + 1] = id end
+    end
+    if #gone > 0 then
+        _P("[nav] quests not open in this game, forgotten: " .. table.concat(gone, ", "))
+        questsDrop(gone)
+    end
+end
+
+--- A quest is over. The one that takes its place as the last heard is no news, so it is not said.
+function M.questClosed(quest)
+    local store = M.questStoreLoad()
+    local before, gone = store.last, { quest }
+    -- Its sub quests end with it.
+    for id in pairs(store.quests) do
+        local q = _G.QuestData ~= nil and _G.QuestData.q[id] or nil
+        if q ~= nil and q[4] == quest then gone[#gone + 1] = id end
+    end
+    questsDrop(gone)
+    if store.last ~= before then
+        local s = M.questRecall()
+        M.questAnnounced = s and s.text or nil
+    end
+end
+
+--- The one task, for the callers that want one: that of the last quest that moved.
+function M.questRecall()
+    local store = M.questStoreLoad()
+    if store.last ~= nil and not M.questOpen[store.last] then M.questsAsk(store) return nil end
+    local q = store.last and store.quests[store.last]
     if q == nil or q.tasks == nil or q.tasks[1] == nil then return nil end
     -- The title as the entry recorded it. The key may be a quest id, which is not a thing to
     -- say out loud; entries written before this file kept titles have no title field and the
@@ -3640,7 +3782,7 @@ function M.questStep(quest, step)
     local qd = _G.QuestData
     if qd == nil or type(qd.steps) ~= "table" then return false end
     local rows = qd.steps[quest]
-    if rows == nil then return false end
+    if rows == nil or questHidden(quest) then return false end
 
     local oid = nil
     for i = 1, #rows do
@@ -3670,8 +3812,11 @@ function M.questStep(quest, step)
     -- half already made under the title is taken over rather than left to sit beside this one.
     local taken = quest ~= title and store.quests[title] ~= nil and title or nil
     if taken then store.quests[title] = nil end
-    store.quests[quest] = { title = title, tasks = { { handle = handle, text = L(handle) } } }
+    local at = 0
+    for _, entry in pairs(store.quests) do at = math.max(at, tonumber(entry.at) or 0) end
+    store.quests[quest] = { title = title, tasks = { { handle = handle, text = L(handle) } }, at = at + 1 }
     store.last = quest
+    M.questOpen[quest] = true
     M.questStoreSave(quest, taken)
     _P("[nav] quest " .. tostring(quest) .. " -> " .. tostring(step) .. " -> " .. oid)
     return true

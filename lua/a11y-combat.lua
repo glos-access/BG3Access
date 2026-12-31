@@ -72,7 +72,9 @@ function M.new(host)
     local function healthText(h)
         if not h or not h.hp then return nil end
         if h.hp <= 0 then return T("CombatDown", "down") end
-        return F("CombatHealth", "%s of %s health", number(h.hp), number(h.max))
+        local text = F("CombatHealth", "%s of %s health", number(h.hp), number(h.max))
+        -- Temporary hit points as the target panel adds them ("6/27 + 3/3"), only while there are any.
+        return (h.temporary or 0) > 0 and F("HealthWithTemporary", "%s, plus %s temporary", text, number(h.temporary)) or text
     end
     -- What the character has left this turn, in the order the hotbar shows it.
     local function resources(s)

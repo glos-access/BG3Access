@@ -420,6 +420,23 @@ check(galeRow and snapshot.focusKey == galeRow.key and galeRow.selected,
     "the cursor is the portrait the game focuses, and the one in control is selected; a linked group is named on its first")
 check(find(snapshot, "Lae'zel, Downed") and find(snapshot, "Summoned Cat, 2 of 2 health, summon")
     and find(snapshot, "linked group 2, Wyll, 9 of 12 health, concentration, Hex"), "each portrait says its state, its effects not in it")
+-- What else the portrait draws: temporary hit points while there are any (Stats.TemporaryHealth,
+-- DataTemplates_c.xaml 537) and the tally of the death saving throws of one who is down
+-- (DownedInfo.RollSuccesses and RollFailures, PreloadedPlayerPortraits_c.xaml 397 to 412).
+do
+    local health = wyll.props.Stats.props
+    health.TemporaryHealth = node("ls.Health", { Value = 10, Max = 10 })
+    lae.props.DownedInfo.props.RollSuccesses, lae.props.DownedInfo.props.RollFailures = 1, 2
+    local now = Host.snapshot()
+    check(find(now, "linked group 2, Wyll, 9 of 12 health, plus 10 temporary, concentration, Hex")
+        and find(now, "Lae'zel, Downed, death saving throws: succeeded 1, failed 2"), "temporary hit points and death saving throws are said")
+    health.TemporaryHealth.props.Value = 0
+    lae.props.DownedInfo.props.RollSuccesses, lae.props.DownedInfo.props.RollFailures = 0, 0
+    now = Host.snapshot()
+    check(find(now, "linked group 2, Wyll, 9 of 12 health, concentration, Hex") and find(now, "Lae'zel, Downed"),
+        "none of either says nothing of them")
+    health.TemporaryHealth = nil
+end
 -- Each character a row (2026-12-21): up and down walk the characters, the summon among them;
 -- left and right its resources, then its effects. The one in control has the action bar's.
 local order, rows = {}, {}

@@ -512,6 +512,16 @@ do
     local before = inFight.mark(widget)
     order[2].undo = false
     check(inFight.mark(widget) ~= before, "an ending that can no longer be taken back changes the mark")
+    before = inFight.mark(widget)
+    order[1].health.temporary = 10; order[2].health = { hp = 0, max = 8, temporary = 5 }
+    fight.actor.health = { hp = 20, max = 30, temporary = 10 }
+    check(inFight.mark(widget) ~= before, "temporary hit points change the mark")
+    rows = {}
+    for _, e in ipairs(assert(G.inspect(widget)).entries) do
+        if e.stop == "order" or e.key == "character/portrait" then rows[#rows + 1] = e.label end
+    end
+    check(rows[1] == "Tav, 20/30, plus 10 temporary" and rows[2] == "Tav, acting now, 20 of 30 health, plus 10 temporary"
+        and rows[3] == "Gale, turn ended, down", "and are said on the bar and in the order, not of one who is down: " .. table.concat(rows, " | "))
     _G.WorldUI = nil
 end
 print("Graph combat: " .. checks .. " action bar layout and command checks passed")

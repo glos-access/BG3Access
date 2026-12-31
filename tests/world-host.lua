@@ -370,6 +370,7 @@ popup.props.IsOpen=true
 check(not h.context() and h.reason=="context menu open","open context popup blocks world navigation")
 popup.props.IsOpen=false
 check(not h.surface({0,0,0}),"terrain is unavailable before the game sight snapshot")
+check(not h.sightReady() and h.scan({0,0,0},10,actor)==nil,"before the first answer there is no list")
 -- Someone in the camera's picture alone is listed, but not kept as seen for good (review of #20).
 local noted={}
 local noteSeen=h.noteSeen
@@ -382,6 +383,7 @@ check(h.accept(snapshot),"matching sight snapshot accepted")
 check(h.visible.upper==nil and h.visible.lootBody,"someone in a room not yet uncovered is not listed, a body is")
 check(h.visible.onlyPicture=="neutrals" and not noted.onlyPicture and next(noted),"the picture's people are listed, the party's sight alone is remembered")
 h.noteSeen,h.cameraPeople,h.visible.onlyPicture,h.cameraOnly=noteSeen,nil,nil,{}
+check(h.sightReady() and h.scan({0,0,0},10,actor)~=nil,"with it there is one, and a waiting key may run")
 upper.SightHelper={InShroudedRoom=false}; h.visible.upper="enemies"
 -- A side is the server's answer: for one the party sees, the last scan's; for anyone else asked
 -- with the next request, and nobody's guess until then.
@@ -567,6 +569,22 @@ do
         check(find("item").lift=="moving","a platform that moved sideways is moving")
         platform.Transform.Transform.Translate={0,0.2,2}
         later(); find("item"); later()
+        -- The grove's lift as logged (lift-state, 2026-12-20 699785.409): the platform 2.6 m east,
+        -- 0.7 m up and 3.9 m south of the lower lever, the middle of its bound 137.3 and 102.8 m off
+        -- with a reach of 137.4. Between two ends that is here; a lever without a place still
+        -- tells across from here.
+        local bound=platform.LevelInstanceState.WorldBound
+        platform.LevelInstanceState.WorldBound={Min={-0.1,0,-32.5},Max={274.7,0,242.3}}
+        platform.Transform.Transform.Translate={2.6,0.7,-1.9}
+        later(); find("item"); later()
+        check(find("item").lift=="here","level with the lower lever the platform is here, whatever its bound: "..tostring(find("item").lift))
+        Host.LIFT_LEVERS.item={"platform-1","high"}
+        check(find("item").lift=="here","and with the upper one")
+        Host.LIFT_LEVERS.item={"platform-1"}
+        check(find("item").lift=="across","a lever without a place still says across")
+        platform.LevelInstanceState.WorldBound=bound; platform.Transform.Transform.Translate={0,0.2,2}
+        later(); find("item"); later()
+        check(find("item").lift=="here","and here beside it")
         Host.LIFT_LEVERS.item={"platform-1","on"}
         check(find("item").liftEnd=="on" and not find("item").lift,"the lever on the platform says its place and no state")
         -- A platform not loaded yet is asked for again after a few seconds, not given up on.
@@ -731,6 +749,18 @@ do
     upper.Health.Hp=5
     local up=find("upper")
     check(up and not up.downed and up.health=="5 of 14","one with hit points says them: "..tostring(up and up.health))
+    -- Temporary ones as the target panel adds them (6/27 + 3/3). The four numbers are the extender's
+    -- eoc::HealthComponent (Data.h), the case MAG_TEMPORARY_HP_3 at 6 of 27 (2026-12-26 16-07-30).
+    local game=assert(loadfile(root.."/tests/game-fixture.lua"))().new()
+    local function health(hp,most,extra,extraMost)
+        return game.hand(game.struct("eoc::HealthComponent",{Hp=hp,MaxHp=most,TemporaryHp=extra,MaxTemporaryHp=extraMost,IsInvulnerable=false}))
+    end
+    upper.Health=health(6,27,3,3)
+    check(find("upper").health=="6 of 27, plus 3 temporary","temporary hit points are added: "..tostring(find("upper").health))
+    upper.Health=health(6,27,0,3)
+    check(find("upper").health=="6 of 27","used up, they are not said")
+    upper.Health=health(0,27,3,3)
+    check(find("upper").health==nil,"nor at 0, where no hit points are said")
     lootBody.Health=nil; upper.Health=nil
 end
 check(snapshot.states.door.open==false and snapshot.states.door.locked and snapshot.states.openDoor.open
@@ -799,6 +829,18 @@ do
     Osi.QuestUpdateIsUnlocked=function(_,q,s) return (q=="RES" and s=="FoundRune") and 1 or 0 end
     local steps=snap(player,65536,request.sequence,false,{{id="RES",steps={"FindCaptive","FoundRune"}}})
     check(steps and #steps.questSteps==1 and steps.questSteps[1]=="RES/FoundRune","the server answers which asked steps are reached")
+    -- A sub quest is known by one of two names (its parent's or its own); once one has answered,
+    -- only that one is asked.
+    local names={}
+    Osi.QuestUpdateIsUnlocked=function(_,q,s) names[q]=(names[q] or 0)+1; return q=="DEN" and s=="LearnedBear" and 1 or 0 end
+    steps=Server.questSteps(player,{{id="DEN_SUB",parent="DEN",steps={"LearnedPit","LearnedBear","Freed"}}})
+    check(#steps==1 and steps[1]=="DEN_SUB/LearnedBear","a sub quest's step is answered under its own name, though the story knows its parent's")
+    check(names.DEN==3 and names.DEN_SUB==1,"and the name that answered is the one asked from then on")
+    -- With the sub quests, an Act 1 journal asks some 900 steps: the last quest is answered too.
+    local many={}
+    for i=1,899 do many[i]="Step"..i end
+    many[900]="LearnedBear"
+    check(#Server.questSteps(player,{{id="DEN",steps=many}})==1,"a long journal is asked to its end")
     Osi.QuestUpdateIsUnlocked=unlocked
     reply.storyItems={{id="rune",position={1,0,1}}}
     check(h.accept(reply) and h.storyItems and h.storyItems.level==h.level and h.storyItems.list[1].id=="rune",
@@ -1365,6 +1407,90 @@ local journal=h.readJournal(mapNode)
 check(#journal==2 and journal[1].title=="hquest" and journal[1].main and journal[1].objectives[1].handle=="hfind"
     and journal[1].objectives[1].done and not journal[1].objectives[2].done,
     "the HUD's journal gives the open quests with their objectives, earliest first; finished quests are left out")
+-- Sub quests hang in their parent's view (JournalQuests.xaml, the template of ls:QuestView binds
+-- SubQuestViews), in views of the same kind. GetAllProperties hands out a plain table of the
+-- view's fields (the extender's NsHelpers.inl); a title is its handle.
+local game=assert(loadfile(root.."/tests/game-fixture.lua"))().new()
+local function vm(name,props)
+    local d=game.view(name,props)
+    d.GetAllProperties=function(object)
+        local out={}
+        for key,value in pairs(game.behind(object).props) do out[key]=game.hand(value) end
+        return out
+    end
+    return d
+end
+local function vmList(...) return game.list("Noesis::BaseCollection",{...}) end
+do
+    local function view(title,objective,running,...)
+        return vm("ls.QuestView",{QuestIsInProgress=running,SubQuestViews=vmList(...),
+            Quest=vm("ls.Quest",{Title=title,IsMainQuest=true,Objectives=vmList(vm("ls.QuestObjective",
+                {Description=objective,IsCompleted=false,ObjectivePriority=1000,Steps=vmList()}))})})
+    end
+    local page=vm("ls.Minimap",{DataContext=vm("ls.DCMinimap",{CurrentPlayer=vm("ls.Player",{JournalItemContainers=vmList(
+        vm("ls.QuestCategoryContainer",{QuestViews=vmList(
+            view("hrefugees","hkagha",true,view("hgoblins","hleaders",true),view("hritual","hidol",false)),
+            view("hover","hnothing",false,view("hoversub","hnothing",true)))}))})})})
+    local titles={}
+    for _,q in ipairs(h.readJournal(game.hand(page))) do titles[#titles+1]=q.title.."/"..q.objectives[1].handle end
+    check(table.concat(titles," ")=="hrefugees/hkagha hgoblins/hleaders",
+        "a quest's open sub quests are read with it, finished ones and those of a finished quest are not: "..table.concat(titles," "))
+end
+-- Quest marks standing close together are drawn as one (map-markers record, log of 2026-12-21
+-- 08-10-30: Name s_HandleUnknown, no JournalItemView, one or two marks inside). What the inner
+-- ones hold is from the tooltip that lists them (Tooltips.xaml, the ls:MapMarker template: Name,
+-- QuestViews with Quest.Title), not from a log.
+do
+    local UNKNOWN="ls::TranslatedStringRepository::s_HandleUnknown"
+    local translated=Ext.Loca.GetTranslatedString
+    Ext.Loca.GetTranslatedString=function(handle) return handle==UNKNOWN and "" or translated(handle) end
+    local function questView(title) return vm("ls.QuestView",{Quest=vm("ls.Quest",{Title=title})}) end
+    local function mark(name,quest,views,inner)
+        local list={}
+        for i,title in ipairs(views or {}) do list[i]=questView(title) end
+        return vm("ls.MapMarker",{Type="QuestMarker",Name=name or UNKNOWN,Height=43.6,WorldPos=game.raw({343.4,-62.9}),
+            JournalItemView=quest and questView(quest) or game.none,QuestViews=game.list("Noesis::BaseCollection",list),
+            CombinedMapMarkers=game.list("Noesis::BaseCollection",inner or {})})
+    end
+    local function noted()
+        local found={}
+        for _,note in ipairs(h.diagnostics) do if note.kind=="merged-quest-mark" then found[#found+1]=note end end
+        return found
+    end
+    local function read(...)
+        local page=vm("ls.Minimap",{DataContext=vm("ls.DCMinimap",{CurrentPlayer=vm("ls.Player",
+            {WorldMap=vm("ls.WorldMap",{Markers=vmList(...)})})})})
+        local out,ids={},{}
+        for _,q in ipairs(h.readQuestMarkers(game.hand(page))) do
+            out[#out+1]=q.name:gsub("^Localized ","").."="..tostring(q.title)
+            check(not ids[q.handle] and q.position[2]==43.6 and q.position[1]==343.4,"each part has the mark's place and a name of its own")
+            ids[q.handle]=true
+        end
+        return table.concat(out," ")
+    end
+    local plain=read(mark("hgut","hpriestess",{"hpriestess"}))
+    check(plain=="hgut=hpriestess" and #noted()==0,"a mark of one quest is itself: "..plain)
+    local both=read(mark(nil,nil,{"hgoblins","hdruid"},{mark("hminthara","hgoblins"),mark("hhalsin","hdruid")}))
+    check(both=="hminthara=hgoblins hhalsin=hdruid","a merged mark gives each quest its own target: "..both)
+    local note=noted()[1]
+    check(note and #note.data.marks==2 and note.data.marks[1].quest=="Localized hgoblins","the first one met is logged with what lies in it")
+    local bare=read(mark(nil,nil,{"hgoblins","hdruid"},{mark("hminthara"),mark("hhalsin")}))
+    check(bare=="quest target=hgoblins quest target=hdruid","inner marks that name no quest leave the quests the tooltip lists: "..bare)
+    check(#noted()==1,"and only the first is logged")
+    check(read(mark("hhalsin","hdruid",{"hdruid","hcure"}))=="hhalsin=hdruid hhalsin=hcure","one target of two quests is given to both")
+    local none=read(mark())
+    check(none=="quest target=nil","a mark that says nothing is still a target")
+    -- Its row says what it is, not "?".
+    local markers=h.questMarkers
+    h.questMarkers=function() return h.readQuestMarkers(game.hand(vm("ls.Minimap",{DataContext=vm("ls.DCMinimap",{CurrentPlayer=vm("ls.Player",
+        {WorldMap=vm("ls.WorldMap",{Markers=vmList(mark(nil,nil,{"hgoblins","hdruid"}),mark())})})})}))) end
+    local rows={}
+    h.questRows(rows,nil,nil)
+    local names={}
+    for i,row in ipairs(rows) do names[i]=row.name.." "..#row.targets end
+    check(table.concat(names,", ")=="Localized hgoblins 1, Localized hdruid 1, quest target 1","each quest has its row, and a nameless one is not called \"?\": "..table.concat(names,", "))
+    h.questMarkers=markers; Ext.Loca.GetTranslatedString=translated
+end
 -- The people on the minimap, by entity (2026-12-08): a character marker with its GameObject's
 -- EntityUUID joins the sight snapshot with the marker's side; a trader at any distance, as its
 -- marker shows, for the scan to keep within its range (2026-12-20); what the server already
@@ -1751,6 +1877,104 @@ check(h.resolve("chest",actor)==remembered,"a remembered object resolves for wal
 local noMemory=true
 for _,entry in ipairs(h.scan({0,0,0},10,actor,{})) do if entry.id=="chest" then noMemory=false end end
 check(noMemory,"with the setting off nothing out of sight is remembered")
+-- Traps, from the server's answer to the list. The things are the game's own: component names from
+-- the object census of WLD_Main_A (2026-12-09, S_CHA_TrapRoom_Gaspit1 and the tripwire of the bandit
+-- cave, "ecl::Item" for the server's "esv::Item"), the story's answers from the Osiris logs
+-- (2026-12-14 09-47-06 and 2026-12-19: DB_PerceptionSkillCheck(character, item, 1 or 0) with the
+-- names in front of the ids; IsTrapArmed 1 for the tripwire, the vent, the cage door and the
+-- chest of the tunnel, no value for a buried mound).
+do
+    local game=assert(loadfile(root.."/tests/game-fixture.lua"))().new()
+    local function id(n) return "00000000-0000-4000-8000-00000000000"..n end
+    local ids={wire=id(1),vent=id(2),mound=id(3),cage=id(4),chest=id(5),portrait=id(6)}
+    local function thing(key,x,names,components)
+        names[#names+1]="ecl::Item"; names[#names+1]="ls::LevelComponent"
+        components=components or {}
+        components.GetAllComponentNames=function() return names end
+        components.Uuid=game.struct("ls::uuid::Component",{EntityUuid=ids[key]})
+        components.Transform=game.struct("ls::TransformComponent",{Transform=game.struct("ls::Transform",{Translate=game.raw({x,0,1})})})
+        entities[ids[key]]=game.hand(game.entity(components))
+        aggregate.ServerSightAggregatedData.Entities[key.."-sight"]={Entity=entities[ids[key]]}
+    end
+    local disarm={"eoc::CanBeDisarmedComponent","eoc::DisarmableComponent","eoc::spell_cast::CanBeTargetedComponent"}
+    local function with(...) local out={table.unpack(disarm)}; for _,name in ipairs({...}) do out[#out+1]=name end; return out end
+    local use="eoc::item_template::UseActionComponent"
+    thing("wire",1,with(use)); thing("vent",2,with()); thing("mound",3,{use})
+    thing("cage",4,with(use,"eoc::item::DoorComponent")); thing("chest",5,with(use,"eoc::inventory::OwnerComponent"))
+    thing("portrait",6,with(use))
+    local keep={compSet=_G.Nav.compSet,nameOf=_G.Nav.nameOf,viewshed=player.SightEntityViewshed,visible=h.visible,states=h.states,
+        load=Ext.IO.LoadFile}
+    local plain=keep.compSet
+    _G.Nav.compSet=function(e)
+        if type(e)=="table" then return plain(e) end
+        local set={}
+        for _,full in ipairs(e:GetAllComponentNames()) do
+            set[full]=true; set[(full:match("([^:]+)$"):gsub("Component$",""))]=true
+        end
+        return set
+    end
+    player.SightEntityViewshed={Viewshed={"wire-sight","vent-sight","mound-sight","cage-sight","chest-sight","portrait-sight"}}
+    local armed={[ids.wire]=1,[ids.vent]=1,[ids.cage]=1,[ids.chest]=1,[ids.portrait]=1}
+    local checked={}
+    Osi.IsTrapArmed=function(thing) return armed[thing] end
+    Osi.DB_PerceptionSkillCheck={Get=function(_,who,what,result)
+        check(who==nil and what==nil and result==1,"only checks that succeeded are asked for, whoever made them")
+        local rows={}
+        for _,row in ipairs(checked) do if row[3]==result then rows[#rows+1]=row end end
+        return rows
+    end}
+    local function noticed(name,key,result) checked[#checked+1]={"S_Player_Wyll_c774d764-4a17-48dc-b470-32ace9ce447d",name.."_"..ids[key],result} end
+    local function look()
+        local answer=Server.snapshot(player,65536,h.sequence)
+        h.pending[h.sequence]={scene=h.scene,at=h.time()}
+        check(h.accept(answer),"the answer is taken")
+        local byKey,rows={},{}
+        for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do rows[entry.id]=entry end
+        for key,thingId in pairs(ids) do byKey[key]=rows[thingId] end
+        return byKey,answer
+    end
+    local function untold(row) return not row or row.kind~="traps" and not row.trap end
+    -- Armed, in plain sight, and nobody has noticed: not a word, whatever the game would answer.
+    noticed("S_GOB_GoblinHeretic_CageDoor","cage",0)
+    local seenNow,answer=look()
+    check(next(answer.traps)==nil,"a trap nobody has noticed never leaves the server")
+    for _,state in pairs(answer.states) do check(state.trap==nil,"nor as a state") end
+    check(seenNow.cage and seenNow.cage.kind=="doors" and untold(seenNow.cage),"an unnoticed trap on a door is not told")
+    check(seenNow.chest and seenNow.chest.kind=="containers" and untold(seenNow.chest),"nor one on a chest")
+    check(seenNow.portrait and seenNow.portrait.kind=="objects" and untold(seenNow.portrait),"nor one on a thing in plain sight")
+    check(untold(seenNow.wire) and untold(seenNow.vent),"nor a trap that is nothing else")
+    -- Noticed: each is told as what it is.
+    noticed("S_GOB_Checkpoint__Tripwire_A_000","wire",1); noticed("S_CHA_TrapRoom_Gaspit1","vent",1)
+    noticed("S_GOB_BuriedMound_05","mound",1); noticed("S_GOB_GoblinHeretic_CageDoor","cage",1); noticed("S_DEN_TunnelChest","chest",1)
+    seenNow=look()
+    check(seenNow.wire and seenNow.wire.kind=="traps","a found tripwire is a trap")
+    check(seenNow.vent and seenNow.vent.kind=="traps","a found vent is listed, though it offers nothing to use")
+    check(seenNow.cage.kind=="doors" and seenNow.cage.trap,"a found trap on a door is a state of the door")
+    check(seenNow.chest.kind=="containers" and seenNow.chest.trap,"and on a chest one of the chest")
+    check(seenNow.mound and untold(seenNow.mound),"a buried mound found by the same check is no trap")
+    check(untold(seenNow.portrait),"what was not noticed stays untold beside those that were")
+    check(h.recheck(seenNow.chest).trap,"read anew before it is said, the state is still there")
+    -- Out of sight the row stays a trap; one disarmed is none.
+    player.SightEntityViewshed={Viewshed={}}
+    seenNow=look()
+    check(seenNow.vent and seenNow.vent.remembered and seenNow.vent.kind=="traps","a found trap out of sight is remembered as one")
+    armed[ids.chest]=0
+    check(untold(look().chest),"a disarmed one is no trap any more")
+    -- The memory's file outlives the save: in one from before the find the row must tell nothing.
+    checked={}
+    seenNow=look()
+    check(untold(seenNow.wire) and untold(seenNow.vent) and untold(seenNow.cage),"an earlier save does not know the trap")
+    noticed("S_GOB_Checkpoint__Tripwire_A_000","wire",1)
+    player.SightEntityViewshed={Viewshed={"wire-sight"}}; look()
+    player.SightEntityViewshed={Viewshed={}}; entities[ids.wire]=nil
+    check(look().wire,"a found one the client no longer holds is still remembered")
+    checked={}
+    check(look().wire==nil,"and in the earlier save it is not listed at all")
+    for _,thingId in pairs(ids) do entities[thingId]=nil; h.forgetFacts(thingId) end
+    Osi.IsTrapArmed,Osi.DB_PerceptionSkillCheck=nil,nil
+    _G.Nav.compSet=keep.compSet; player.SightEntityViewshed=keep.viewshed
+    h.visible,h.states,h.traps=keep.visible,keep.states,{}
+end
 -- One the game takes out of the world is not listed (2026-12-08: the windmill's rope, taken off
 -- stage once used, stayed "seen earlier"): the game holds it invisible. It is kept in memory: a
 -- save from before puts it back, and it is "seen earlier" again.
@@ -1800,6 +2024,42 @@ do
     Osi.Exists=function() error("no story") end; check(Server.gone({"cub"}).cub==false,"nor when nobody can say")
     Osi=osi; h.forgetGone()
 end
+-- One the client is unloading (2026-12-27, 473956.819: "Objekte, früher gesehen, Südosten, 48.3
+-- Meter"): the "facts-changed-unseen" lines of that day show the name gone, and CanBeTargeted,
+-- Health, CanMove and the inventory's OwnerComponent removed, the use action left. The memory
+-- keeps what was read whole and says that.
+do
+    local function find(id) for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do if entry.id==id then return entry end end end
+    local whole={["ecl::Item"]=true,UseAction=true,CanBeTargeted=true,Health=true,InventoryOwner=true,
+        ["eoc::inventory::OwnerComponent"]=true,["eoc::item_template::CanMoveComponent"]=true,HasOpened=true}
+    local crate=entity("crate",{0,0,4},whole)
+    local husk=entity("husk",{0,0,5},{["ecl::Item"]=true,["eoc::item_template::CanMoveComponent"]=true})
+    local nameOf,contentsOf=_G.Nav.nameOf,_G.Nav.contentsOf
+    _G.Nav.nameOf=function(e) if e._loading then return nil end return e==crate and "Wooden crate" or nameOf(e) end
+    _G.Nav.contentsOf=function(e) return e==crate and {} or contentsOf(e) end
+    local function unload(e,left) e._loading=true; e._components=left; h.forgetFacts(e.Uuid.EntityUuid) end
+    h.visible.crate="visible"; h.visible.husk="visible"
+    check(find("crate").name=="Wooden crate" and find("crate").kind=="containers" and find("crate").contents=="empty","in sight and whole, it is itself")
+    unload(crate,{["ecl::Item"]=true,UseAction=true}); find("crate")
+    h.visible.crate=nil; h.visible.husk=nil
+    local row=find("crate")
+    check(row and row.remembered and row.name=="Wooden crate" and row.kind=="containers",
+        "unloaded, still in the last sight list, it does not spoil its row: "..tostring(row and row.name))
+    check(row.contents=="empty","and an emptied one is still known as empty")
+    unload(husk,{["ecl::Item"]=true})
+    row=find("husk")
+    check(row and row.remembered and row.name=="husk" and row.kind=="items","one with nothing left to use is not forgotten for it")
+    -- Whole again, it is read live as before.
+    crate._loading=nil; crate._components={["ecl::Item"]=true,InventoryOwner=true,Health=true,CanBeTargeted=true}; crate.Health={Hp=3,MaxHp=5}
+    h.forgetFacts("crate"); row=find("crate")
+    check(row and row.remembered and row.health=="3 of 5" and row.contents=="unsearched","one the client holds whole is read live")
+    -- One never seen whole has nothing to remember.
+    local ghost=entity("ghost",{0,0,6},{["ecl::Item"]=true,UseAction=true}); ghost._loading=true
+    h.visible.ghost="visible"; check(find("ghost"),"in sight it is listed")
+    h.visible.ghost=nil; check(find("ghost")==nil,"out of sight nothing of it is remembered")
+    _G.Nav.nameOf,_G.Nav.contentsOf=nameOf,contentsOf
+    for _,id in ipairs({"crate","husk","ghost"}) do entities[id]=nil; h.forgetFacts(id); _G.Knowledge.set({"objects","A","rows",id},nil) end
+end
 -- A trader the minimap marks keeps the scan's range like anyone (2026-12-20: one 300 m off among
 -- the neutrals nearby was wrong); within it, one the client holds nameless is named by his mark.
 do
@@ -1812,6 +2072,11 @@ do
     _G.Nav.nameOf=nameOf
     check(listed.stall and not listed.farstall,"a trader beyond the scan's range is not listed, as no one there is")
     check(listed.stall and listed.stall.name=="Grat","a trader the client holds without a name is named by his mark: "..tostring(listed.stall and listed.stall.name))
+    _G.Nav.nameOf=function(e) if e==entities.stall then return nil end return nameOf(e) end
+    h.scan({0,0,0},10,actor,options); h.visible.stall=nil; local met
+    for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do if entry.id=="stall" then met=entry end end
+    _G.Nav.nameOf=nameOf
+    check(met and met.remembered and met.name=="Grat","and remembered by it")
     h.visible.stall=nil; h.visible.farstall=nil; h.traders=nil; entities.stall=nil; entities.farstall=nil
 end
 -- The game's own target that the acting character does not see (another of the party does,
@@ -2297,6 +2562,13 @@ Ext.Level.RaycastClosest=function() return nil end
 check(not fallback.wallTrace({0,0,0},{1,0,0}),"missing navigation tiles without a physical obstacle do not sound as walls")
 Ext.Level.RaycastClosest=function() return {Position={0.4,0.6,0},Normal={-1,0,0}} end
 check(fallback.wallTrace({0,0,0},{1,0,0})[1]==0.4,"physical walls at the edge of grid coverage still produce wall distance")
+-- The fork's fifth value: which flag of the game's walking mask bars the tile, "" for none
+-- (GroundFlags.h; the bits as in the shipped aigrid of WLD_Main_A). An older extender gives four.
+for _,case in ipairs({{"WalkBlockItem","WalkBlockItem"},{"Chasm","Chasm"},{"Door",nil},{"",nil},{nil,nil}}) do
+    Ext.Navigation.SampleSurface=function(p) return {p[1],0,p[3]},"3:0:0","None","None",case[1] end
+    local p,_,bar=fallback.surface({0,0,1})
+    check(p and p[3]==1 and bar==case[2],"ground is ground, and "..tostring(case[1]).." bars it as "..tostring(case[2])..": "..tostring(bar))
+end
 Ext.Navigation.SampleSurface=originalSample
 local hiddenReads=#reads; local fallbackScan=fallback.scan({0,0,0},5,fallback.actor)
 local visibleItem=false; for _,entry in ipairs(fallbackScan) do if entry.id=="item" then visibleItem=true end end
@@ -2353,6 +2625,19 @@ do
     end
     local first,during=search()
     check(#during==0 and fogHost.jobRunning("openings")==nil,"the first search runs as background work, not in the scan's frame")
+    -- A chasm's bottom at the edge of the fog is no opening; ground under a table there is one.
+    do
+        local sample=Ext.Navigation.SampleSurface
+        local function openings(flag)
+            Ext.Navigation.SampleSurface=function(p) local at,key,ground,cloud=sample(p); return at,key,ground,cloud,flag end
+            local host=module("a11y-world-host").new(); host.reaches=function() return true end
+            host.frontier({1,0,1},math.huge,walker)
+            for _=1,50 do if not host.jobRunning("openings") then break end; host.advanceJobs() end
+            return #host.frontier({1,0,1},math.huge,walker)
+        end
+        check(openings("Chasm")==0 and openings("WalkBlockItem")==#first,"the chasm is searched for no openings")
+        Ext.Navigation.SampleSurface=sample
+    end
     cells=string.char(255,0,0,0); now=now+4000
     Ext.Navigation.GetShroud=function() return {Scale=0.125,MinX=0,MinZ=0,MaxX=16,MaxZ=16,Width=2,Height=2,Cells=cells} end
     local second,kept=search()
@@ -2487,6 +2772,14 @@ do
     check(state.flags["0.25,1.25,0.0"].value.WalkBlock and state.radar.config.climbHeight==radarHost.actor.climbHeight,
         "tile flags and the character's climb height reach the radar")
     check(state.flags["-1.75,0.25,0.0"] and state.flags["-1.75,0.25,0.0"].value.Danger,"a hazardous surface is a radar hazard")
+    -- The game's fog over the same fire: said to be there no more than hazardAt says it. The wall
+    -- under the fog stays, as the wall tones tell walls there on purpose.
+    local fogAt=radarHost.fogAt
+    radarHost.fogAt=function() return false end; radarHost.radarState=nil; radarHost.radar({0.25,0,0.25},0)
+    local fogged=radarHost.radarState.flags
+    check(fogged["-1.75,0.25,0.0"] and not fogged["-1.75,0.25,0.0"].value.Danger,"the radar tells no fire under the fog")
+    check(fogged["0.25,1.25,0.0"].value.WalkBlock,"but still the wall there")
+    radarHost.fogAt,radarHost.radarState=fogAt,state
     check(path.SearchHorizon==500 and type(path.SourceOriginal)=="table" and #path.SourceOriginal==3,"walk routes start at the walk's point with a search horizon")
     check(radarHost.status().radar and radarHost.status().radar.routes>0,"status reports the radar's last poll")
     check(tostring(radarHost.status().radar.readings):find("north",1,true)~=nil,"the status describes the readings when it is read")

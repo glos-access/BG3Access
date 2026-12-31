@@ -348,6 +348,28 @@ do
         "the next poll reads the first that waited, and the others keep their turn")
 end
 do
+    -- Running at a wall with another along the right, each side's walk costing a whole poll's time:
+    -- the way ahead does not keep the right from its turn, nor the right the way ahead.
+    local hall={"####################"}; for r=2,24 do hall[r]="...............#####" end
+    local g=drawn(hall); local nav=R.gridNav(g,R.new().config); local path,spent=nav.path,false
+    nav.path=function(...) spent=true; return path(...) end
+    nav.exhausted=function() return spent end
+    local radar=R.new(); local from=g.at(14,12); local longest,since={0,0,0,0},{0,0,0,0}
+    for k=0,25 do
+        spent=false
+        -- The last ten standing, where a finished walk is not asked again.
+        radar.poll(g,nav,{from[1],0,from[3]+math.min(k,15)*0.2},0,k*0.05)
+        for i=1,4 do
+            since[i]=radar.state.skipped[i] and since[i]+1 or 0
+            longest[i]=math.max(longest[i],since[i])
+        end
+        if k==1 then check(radar.leftOut()~=nil,"what a poll left out is named for the log") end
+    end
+    check(radar.state[3].confirmed=="wall","the wall on the right is read: "..radar.describe())
+    check(longest[1]<=1 and longest[3]<=1,"no side waits longer than one poll: ahead "..longest[1]..", right "..longest[3])
+    check(longest[2]==0 and longest[4]==0 and radar.leftOut()==nil,"open sides cost no route and never wait")
+end
+do
     -- Stopped (the layer off, a menu, a screen), the radar starts over and comes back.
     local clock,asked,resets=0,0,0
     local host={time=function() return clock end,audioActive=function() end,stopAudio=function() end,loop=function() end,
@@ -363,6 +385,39 @@ do
     check(resets==1,"stopping forgets the radar's verdicts")
     for _=1,5 do tick() end
     check(before>0 and asked>before,"after a stop the radar polls again")
+end
+do
+    -- The cursor stops just past a corner, and the way to the right opens in the last poll before
+    -- the half second is over: the radar asks on until that is confirmed, and only then stops. The
+    -- real radar behind the host's own count of what waits (radar-rest-waiting, 2026-12-20 to 28).
+    local rows={}; for r=1,20 do rows[r]=".........#####......" end
+    local g=drawn(rows); local at=g.at(8,10)
+    local open=false; local flags=g.flags
+    g.flags=function(x,y,z) local f=flags(x,y,z); return f and open and {} or f end
+    Ext={Navigation={},Utils={MonotonicTime=function() return 0 end}}
+    local Host=module("a11y-world-host").new()
+    local clock,asked,heard,rests=0,0,{},0
+    Host.radarState={radar=R.new(band)}
+    local host={time=function() return clock end,audioActive=function() end,stopAudio=function() end,loop=function() end,
+        cue=function(name) heard[#heard+1]=name; return true end,trace=function() return nil end,
+        radar=function(p,facing)
+            asked=asked+1; if clock>0.45 then open=true end
+            return (Host.radarState.radar.poll(g,nil,p,facing,clock))
+        end,
+        radarReset=function() end,radarWaiting=Host.radarWaiting,radarRest=function() rests=rests+1 end}
+    local a=Audio.new(host)
+    local state={enabled=true,overlay="continuous",config={walls="changes",sonar="off",slope=false,volume=0.6,wallRange=4.572,sonarRange=12},
+        cursor=at,facing=0,held={},items={}}
+    local function run(seconds) for _=1,math.floor(seconds/0.02+0.5) do clock=clock+0.02; a.tick(state,clock,false) end end
+    run(0.46); check(#heard==0 and rests==0,"nothing has changed yet")
+    run(0.5); check(heard[1]=="radar/open-side","the way that opens as the cursor rests is heard while it stands: "..tostring(heard[1]))
+    local before=asked
+    run(1); check(asked==before and rests==1,"with nothing waiting the radar is quiet, before its longest rest")
+    -- A side that never gets its answer does not keep it asking.
+    Host.radarState.radar.state.carry={1}; host.radar=function() asked=asked+1; return {} end
+    state.cursor={at[1],0,at[3]+0.5}; run(1.4); before=asked
+    run(0.2); local latest=asked
+    run(1); check(latest>before and asked==latest and rests==2,"after 1.5 s it stops whatever waits")
 end
 do
     -- The height tone: one "up" or "down" per HighGroundThreshold climbed or dropped, nothing

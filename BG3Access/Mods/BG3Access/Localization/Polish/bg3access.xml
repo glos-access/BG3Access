@@ -41,6 +41,8 @@
   <content contentuid="BG3AccessBoots" version="1">buty</content>
   <content contentuid="BG3AccessButtonA" version="1"> — przycisk A</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">Kamera jest daleko, [1] m</content>
+  <content contentuid="BG3AccessDangerZoneEntered" version="1">W strefie zagrożenia</content>
+  <content contentuid="BG3AccessDangerZoneLeft" version="1">Poza strefą zagrożenia</content>
   <content contentuid="BG3AccessCampaign" version="1">Kampania </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">można dodać do </content>
   <content contentuid="BG3AccessCanBeLowered" version="1">można obniżyć</content>
@@ -885,6 +887,7 @@
   <content contentuid="BG3AccessCombatEnemy" version="1">wróg</content>
   <content contentuid="BG3AccessCombatHasLevels" version="1">ma wyższe poziomy</content>
   <content contentuid="BG3AccessCombatHealth" version="1">zdrowie [1] z [2]</content>
+  <content contentuid="BG3AccessHealthWithTemporary" version="1">[1], plus [2] tymczasowych</content>
   <content contentuid="BG3AccessCombatHitChance" version="1">trafienie [1]%</content>
   <content contentuid="BG3AccessCombatHudActions" version="1">Akcje</content>
   <content contentuid="BG3AccessCombatHudClosed" version="1">Pasek akcji zamknięty</content>
@@ -1220,6 +1223,7 @@
   <content contentuid="BG3AccessPickpocketStealDifficulty" version="1">[1] [2]. Trudność [3].</content>
   <content contentuid="BG3AccessPickpocketStealSelected" version="1">[1] [2]</content>
   <content contentuid="BG3AccessPartyDead" version="1">nie żyje</content>
+  <content contentuid="BG3AccessPartyDeathSaves" version="1">rzuty obronne przeciw śmierci: udane [1], nieudane [2]</content>
   <content contentuid="BG3AccessPartySummon" version="1">przywołana istota</content>
   <content contentuid="BG3AccessPartyFollower" version="1">sprzymierzeniec</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">wybrano do grupy</content>

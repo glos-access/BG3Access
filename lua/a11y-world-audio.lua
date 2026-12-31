@@ -17,7 +17,10 @@ local M={}
 local radarSounds={wall="tone",small="tone",open="radar/open",unexplored="unknown",door="door",edge="radar/edge",fall="hazard-zone",hazard="hazard-zone"}
 local burstLength={wall=0.18,small=0.07,open=0.18,unexplored=0.18}
 local whistle={"ahead","behind","side","side"}
-local RADAR_SETTLE=0.5
+-- The radar asks on for RADAR_SETTLE seconds after the cursor rests, and while it still waits on
+-- something at most until RADAR_LATEST: stopping at 0.5 s alone left a flip unconfirmed or a side
+-- unread 75 times in the logs of 2026-12-20 to 28, and its cue came one step late.
+local RADAR_SETTLE,RADAR_LATEST=0.5,1.5
 -- The walk under the radar, for its log: where the stick pushed (the listener facing plus the
 -- stick's angle, up on the stick being ahead), where the character went and how fast, every
 -- WALK_EVERY seconds while the stick is pushed or the character moves. "stuck" is a push that
@@ -254,14 +257,16 @@ function M.new(host)
         -- starts silently.
         if changes and host.radar then
             -- Asked while the cursor moves or turns, and for RADAR_SETTLE after: the radar's own
-            -- rule confirms a flip once the cursor has stood still 0.3 s. Then not again until it
-            -- moves: a resting cursor's polls found nothing new (2026-12-07, the d-pad lag).
+            -- rule confirms a flip once the cursor has stood still 0.3 s. Then, once it waits on
+            -- nothing (host.radarWaiting), not again until the cursor moves: a resting cursor's
+            -- polls found nothing new (2026-12-07, the d-pad lag).
             if not a.radarAt or a.radarAt[1]~=cursor[1] or a.radarAt[2]~=cursor[2] or a.radarAt[3]~=cursor[3]
                 or a.radarFacing~=state.facing then
                 a.radarAt,a.radarFacing,a.radarMovedAt={cursor[1],cursor[2],cursor[3]},state.facing,now
             end
             sampleWalk(state,now)
-            local resting=now-a.radarMovedAt>=RADAR_SETTLE
+            local still=now-a.radarMovedAt
+            local resting=still>=RADAR_LATEST or still>=RADAR_SETTLE and (not host.radarWaiting or host.radarWaiting()==0)
             -- What the radar still waited on when it went quiet is logged (host.radarRest).
             if resting and not a.radarResting and host.radarRest then host.radarRest() end
             a.radarResting=resting

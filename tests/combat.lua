@@ -1021,6 +1021,16 @@ check(f.last() == "Tav, 20 of 30 health, action, bonus action, reaction, 9 m mov
 f.state.actor.conditions = nil
 f.combat.action("combatOrder")
 check(f.last() == "Tav 20 of 30 health; Imp enemy acting now 7 of 13 health", "Shift+R: " .. f.last())
+-- Temporary hit points are said with the others, as long as there are any.
+f.state.actor.health.temporary = 0; f.order[1].health.temporary = 10
+f.combat.action("combatStatus")
+check(f.last():find("Tav, 20 of 30 health, action", 1, true), "R without temporary ones: " .. f.last())
+f.state.actor.health.temporary = 10
+f.combat.action("combatStatus")
+check(f.last():find("Tav, 20 of 30 health, plus 10 temporary, action", 1, true), "R with them: " .. f.last())
+f.combat.action("combatOrder")
+check(f.last() == "Tav 20 of 30 health, plus 10 temporary; Imp enemy acting now 7 of 13 health", "Shift+R with them: " .. f.last())
+f.state.actor.health.temporary, f.order[1].health.temporary = nil, nil
 check(f.combat.action("combatHud") and f.hud == 1, "Tab opens the action bar")
 f.state.inCombat = false; f.tick()
 check(f.queued[#f.queued] == "Combat over", "the end of a fight is announced")
@@ -1877,6 +1887,12 @@ do
     end
     check(names(h.levels()) == "tav+ gale", "the party's view is who may level up, not a camp companion near by: " .. names(h.levels()))
     check(names(h.party()) == "tav gale", "and whose harm out of a fight is said: " .. names(h.party()))
+    -- The numbers of the extender's eoc::HealthComponent (Data.h).
+    local game = assert(loadfile(root .. "/tests/game-fixture.lua"))().new()
+    tav.Health = game.hand(game.struct("eoc::HealthComponent",
+        { Hp = 6, MaxHp = 27, TemporaryHp = 3, MaxTemporaryHp = 3, IsInvulnerable = false }))
+    local health = h.party()[1].health
+    check(health.hp == 6 and health.max == 27 and health.temporary == 3, "the temporary hit points come with the health")
     tav.PartyMember.Party = nil
     check(names(h.levels()) == "tav+ gale karlach+", "without the view, the members within 40 m with a level: " .. names(h.levels()))
     check(names(h.party()) == "tav gale karlach loose", "and within 40 m for harm: " .. names(h.party()))

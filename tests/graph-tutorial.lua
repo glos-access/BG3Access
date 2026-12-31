@@ -129,13 +129,14 @@ check(Host.perform(snapshot.context, snapshot.back, "activate") and activated[#a
 
 -- Notifications are spoken when they appear, and again only after they went away.
 -- The reader's own "[notices]" lines are collected; anything else logged is a failure.
-local logged = {}
+local logged, placeBanner = {}, nil
 local function noticesLog(line)
     if type(line) == "string" and line:find("[notices]", 1, true) == 1 then logged[#logged + 1] = line; return end
     error(line)
 end
 local notices = Notices.new({ ui = Host.ui, time = Host.time, log = noticesLog, sentences = Host.sentences,
     speak = function(line, interrupt) spoken[#spoken + 1] = { text = line, interrupt = interrupt } end,
+    placeBanner = function(name) placeBanner = name end,
     root = function() return canvas end, available = function() return true end })
 local function pass() now = now + 300; notices.tick() end
 count = #spoken
@@ -173,6 +174,14 @@ check(#spoken == count, "so is the fight's start")
 banner.children = { shown("JournalUpdate", text("Quest updated")) }
 pass()
 check(last() == "Quest updated" and #spoken == count + 1, "other banners are still read: " .. last())
+-- A waypoint found is said by a11y-nav, with its name; a place entered is the banner's, and
+-- a11y-nav is told of it (types from NotificationLib.xaml, Notification.TemplateSwitcher).
+banner.children = { shown("WaypointUnlocked", text("Waypoint discovered")) }
+pass()
+check(#spoken == count + 1 and placeBanner == nil, "the waypoint banner, which has no name, is left out: " .. last())
+banner.children = { shown("Region", text("Goblin Camp")) }
+pass()
+check(last() == "Goblin Camp" and #spoken == count + 2 and placeBanner == "Goblin Camp", "a place's banner is read, and passed on as the place said")
 banner.children = {}
 pass()
 

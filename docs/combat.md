@@ -573,7 +573,9 @@ movement allows along the game's own route:
 
 ## Keys that answer
 
-- R: status. Name, health, action, bonus action, reaction, movement, then the character's effects
+- R: status. Name, health, with the temporary hit points after it while there are any ("6 of 27
+  health, plus 3 temporary", so everywhere health is said), action, bonus action, reaction,
+  movement, then the character's effects
   by name, buffs and harms alike, as the icons under its portrait and on the bar show them
   (`SelectedCharacter.StatusEffects`). R was meant to say them from the start, but the list it
   reads was never filled, and none was said until 2026-12-09. Their turns left are on the

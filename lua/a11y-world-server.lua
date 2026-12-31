@@ -84,10 +84,28 @@ end
 -- (Osi.QuestUpdateIsUnlocked(character, quest, step), 1 when reached). The HUD's journal copy
 -- is only rebuilt when the journal opens, so it missed FoundRune (the rune taken, the journal
 -- "updated", 2026-11-28) while this answered 1 at once.
+--
+-- The story asks for a sub quest's step under its parent's name; whether the query knows the sub
+-- quest's own name is not shown, so both are tried until one has answered (M.subStepsBy, logged).
+M.QUEST_STEPS=1500 -- a late Act 1 journal has some 900 steps, companions' stories half of them
 function M.questSteps(actor,quests)
     local id=uuid(actor)
     local out,asked={},0
     if not id or type(quests)~="table" then return out end
+    local function reached(quest,step)
+        return soft(function() return Osi.QuestUpdateIsUnlocked(id,quest,step)==1 end)==true
+    end
+    local function subReached(q,step)
+        if M.subStepsBy then return reached(q[M.subStepsBy],step) end
+        for _,name in ipairs({"parent","id"}) do
+            if reached(q[name],step) then
+                M.subStepsBy=name
+                _P("[world-srv] a sub quest's steps are known by its "..(name=="id" and "own name" or "parent's")..": "..q.id.."/"..step)
+                return true
+            end
+        end
+        return false
+    end
     for _,q in ipairs(quests) do
         if type(q)=="table" and type(q.id)=="string" and type(q.steps)=="table" then
             -- A closed quest is the story's own record (DB_QuestIsClosed): the HUD's journal
@@ -97,8 +115,15 @@ function M.questSteps(actor,quests)
             end
             for _,step in ipairs(q.steps) do
                 asked=asked+1
-                if asked>600 then return out end
-                if type(step)=="string" and soft(function() return Osi.QuestUpdateIsUnlocked(id,q.id,step)==1 end) then
+                if asked>M.QUEST_STEPS then
+                    if not M.stepsCut then M.stepsCut=true; _P("[world-srv] quest steps past "..M.QUEST_STEPS.." are not asked, from "..q.id.." on") end
+                    return out
+                end
+                local known
+                if type(step)=="string" then
+                    if type(q.parent)=="string" then known=subReached(q,step) else known=reached(q.id,step) end
+                end
+                if known then
                     out[#out+1]=q.id.."/"..step
                 end
             end
@@ -306,6 +331,22 @@ function M.gone(ids)
     end
     return out
 end
+-- The traps the party has found and that are still armed, by the story's own rule (GLO_Tutorials,
+-- "Traps tutorial"): a perception check that succeeded, whoever of the party made it, which is
+-- also when the game shows the trap, and IsTrapArmed. Both are needed. A trap nobody has noticed
+-- is just as armed, and a door or chest stands in plain sight with it: asked for IsTrapArmed
+-- alone, the scanner would give it away.
+function M.foundTraps()
+    local out,asked={},{}
+    for _,row in ipairs(soft(function() return Osi.DB_PerceptionSkillCheck:Get(nil,nil,1) end) or {}) do
+        local id=type(row[2])=="string" and (#row[2]>36 and row[2]:sub(-36) or row[2]) or nil
+        if id and not asked[id] then
+            asked[id]=true
+            if soft(function() return Osi.IsTrapArmed(id)==1 end) then out[#out+1]=id end
+        end
+    end
+    return out
+end
 local function storyFor(actor)
     local level=levelOf(actor)
     local now=clock()
@@ -388,6 +429,7 @@ function M.snapshot(actor,user,sequence,story,quests,regions,sides,gone)
         -- marked, and the client says so (h.accept), rather than losing the rest in silence.
         if count>=4096 then out.cut={kept=count,of=#visible}; break end
     end
+    out.traps=M.foundTraps()
     if story then out.storyItems=storyFor(actor) end
     if quests then out.questSteps=M.questSteps(actor,quests) end
     if regions then out.regions=M.regions(regions) end

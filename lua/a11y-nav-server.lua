@@ -584,6 +584,17 @@ local function onMessage(channel, payload, user)
             M.reply({ cmd = "waypoints", ids = ids, fresh = {} }, user)
             _P("[nav-srv] waypoints on request: " .. #ids)
         end
+    elseif msg.cmd == "questsAsk" then
+        -- The quests the client remembers, asked about once after a load: which of them the
+        -- story being played has open. The client forgets the others, so while the story's records
+        -- are not there yet (a load still running) nothing is answered; it asks again.
+        if (soft(function() return #Osi.DB_QuestIsAccepted:Get(nil) end) or 0) == 0 then return end
+        local open = {}
+        for _, id in ipairs(type(msg.quests) == "table" and msg.quests or {}) do
+            if M.questOpen(tostring(id)) then open[#open + 1] = tostring(id) end
+        end
+        M.reply({ cmd = "quests", asked = msg.quests, open = open })
+        _P("[nav-srv] quests on request, open: " .. table.concat(open, ", "))
     else
         _P("[nav-srv] unknown command: " .. tostring(msg.cmd))
     end
@@ -591,12 +602,18 @@ end
 
 --- Tell the client when a quest moves, because only this half is told.
 ---
---- `QuestUpdate` is the call the story itself makes - it is all over the goal scripts,
---- `QuestUpdate((CHARACTER)_Player, "TUT_NautiloidEscape", "LearnedHelm_Laezel")` - and it
---- fires whether or not anyone has the journal open. The client turns the step into an
---- objective through the shipped journal table; nothing but the ids crosses the wire.
+--- `QuestUpdate`, the call all over the goal scripts, is only the story's wish: it is repeated for
+--- steps long reached, and made for quests the player does not have (Shadowheart's as the hero,
+--- in a game of one's own hero). Until 2026-12-28 that call was announced. The game answers it
+--- with events of its own, `QuestUpdateUnlocked(character, quest, step)` when the step is new, and
+--- `QuestClosed(quest)`, which comes before the closing step's own event. They fire whether or
+--- not anyone has the journal open. The client turns the step into an objective through the
+--- shipped journal table; nothing but the ids and whether the quest is open crosses the wire.
 ---
---- Two arities because the story uses both: with the character who caused it and without.
+--- The event comes once for every character of the party, so a step already sent is left out.
+---
+--- A sub quest's step comes twice, under its parent's name and, as `SubQuestUpdateUnlocked`, under
+--- its own (Osiris log, 2026-12-07 15-48-24). The journal table files it under its own.
 ---
 --- Registered once per session and never unregistered, which is deliberate. The extender has
 --- no way to drop an Osiris listener, and a reload builds a second module whose listener would
@@ -607,21 +624,36 @@ function M.questListen()
         _P("[nav-srv] quest listener already registered")
         return true
     end
-    local ok = false
-    for _, arity in ipairs({ 2, 3 }) do
-        local r = try(function()
-            Ext.Osiris.RegisterListener("QuestUpdate", arity, "after", function(a, b, c)
-                local quest, step = a, b
-                if arity == 3 then quest, step = b, c end
-                M.reply({ cmd = "quest", quest = tostring(quest), step = tostring(step) })
-                _P("[nav-srv] quest " .. tostring(quest) .. " -> " .. tostring(step))
-            end)
-        end)
+    local ok, sent = false, {}
+    local function listen(event, arity, fn)
+        local r = try(function() Ext.Osiris.RegisterListener(event, arity, "after", fn) end)
         if r.ok then ok = true
-        else _P("[nav-srv] QuestUpdate/" .. arity .. " listener failed: " .. tostring(r.error)) end
+        else _P("[nav-srv] " .. event .. " listener failed: " .. tostring(r.error)) end
     end
+    local function onStep(_, quest, step)
+        quest, step = tostring(quest), tostring(step)
+        local key = quest .. "/" .. step
+        if sent[key] then return end
+        sent[key] = true
+        local open = M.questOpen(quest)
+        M.reply({ cmd = "quest", quest = quest, step = step, open = open })
+        _P("[nav-srv] quest " .. quest .. " -> " .. step .. (open and "" or " (not open)"))
+    end
+    listen("QuestUpdateUnlocked", 3, onStep)
+    listen("SubQuestUpdateUnlocked", 3, onStep)
+    listen("QuestClosed", 1, function(quest)
+        M.reply({ cmd = "questClosed", quest = tostring(quest) })
+        _P("[nav-srv] quest " .. tostring(quest) .. " closed")
+    end)
     if ok then _G.A11Y_QUEST_OSI = true end
     return ok
+end
+
+--- Whether the player has this quest and it is not over, by the story's own records, which it
+--- fills from the game's QuestAccepted and QuestClosed (Osiris log, 2026-12-26 14-56-23).
+function M.questOpen(quest)
+    local function has(db) return soft(function() return #Osi[db]:Get(quest) > 0 end) == true end
+    return has("DB_QuestIsAccepted") and not has("DB_QuestIsClosed")
 end
 
 -- Which fast-travel points this save has actually found ---------------------------------
@@ -718,12 +750,10 @@ end
 --- - an id, and the key of the message the modal shows. There are about fifteen of them in the
 --- game, and between them they are every point of no return there is: the crossing out of an
 --- act, the boat that does not come back, the last door of the story. Sighted players read that
---- box. In the controller interface it is one of the easiest things to walk past.
+--- box, and the graph reads it out.
 ---
---- The message key is all that crosses the wire; the client turns it into a sentence through the
---- shipped table, the same way it does with quests and places. Which also means the layer says
---- exactly what Larian wrote, in the language the game is being played in, rather than a warning
---- invented here that would have to be kept true across patches.
+--- The message key is all that crosses the wire; the client knows the game's own keys by the
+--- shipped table and leaves those to the box. A mod's question it says itself.
 ---
 --- **Passed and failed are reported too, and neither is ever answered from here.** Reading the
 --- question out is help; pressing the button for the player is not, and a wrong press here would

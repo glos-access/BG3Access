@@ -676,13 +676,13 @@ function M.new(ui)
         if state then
             local actor, res = state.actor or {}, state.resources or {}
             parts[#parts + 1] = table.concat({ tostring(state.inCombat), tostring(state.myTurn), tostring(state.endTurnRequested),
-                tostring(actor.health and actor.health.hp), table.concat(state.acting or {}, ","),
+                tostring(actor.health and actor.health.hp), tostring(actor.health and actor.health.temporary), table.concat(state.acting or {}, ","),
                 tostring(res.action), tostring(res.bonus), tostring(res.reaction), tostring(res.movement) }, ";")
             if state.inCombat and combat.order then
                 local order = combat.order()
                 parts[#parts + 1] = tostring(#order)
                 for _, who in ipairs(order) do
-                    parts[#parts + 1] = tostring(who.name) .. ":" .. tostring(who.health and who.health.hp) .. ":" .. tostring(who.current)
+                    parts[#parts + 1] = tostring(who.name) .. ":" .. tostring(who.health and who.health.hp) .. ":" .. tostring(who.health and who.health.temporary) .. ":" .. tostring(who.current)
                         .. ":" .. tostring(who.ended) .. ":" .. tostring(who.undo)
                 end
             end
@@ -808,6 +808,7 @@ function M.new(ui)
         if actor then
             local line = actor.name
             if actor.health and actor.health.hp then line = line .. ", " .. actor.health.hp .. "/" .. tostring(actor.health.max) end
+            if actor.health and (actor.health.temporary or 0) > 0 then line = F("HealthWithTemporary", "%s, plus %s temporary", line, actor.health.temporary) end
             add({ key = "character/portrait", label = line, stop = "character", role = "Text" }, { passive = true })
         end
         local sheetLabel = caption("ToggleInventory") or plain(QUICK_MENU.CharacterSheet)
@@ -1090,6 +1091,9 @@ function M.new(ui)
                 if who.health and who.health.hp then
                     bits[#bits + 1] = who.health.hp <= 0 and T("CombatDown", "down")
                         or F("CombatHealth", "%s of %s health", who.health.hp, who.health.max)
+                    if who.health.hp > 0 and (who.health.temporary or 0) > 0 then
+                        bits[#bits] = F("HealthWithTemporary", "%s, plus %s temporary", bits[#bits], who.health.temporary)
+                    end
                 end
                 add({ key = "order/" .. i .. "/" .. who.name, label = table.concat(bits, ", "), stop = "order", role = "Text" },
                     { passive = true })

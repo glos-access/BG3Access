@@ -31,7 +31,7 @@ local function fixture(combat,savedConfig)
         padEnabled=function(on) pad.enabled=on end,
         padTap=function(button) pad.taps[#pad.taps+1]=button; return true end,
         poll=function() local e=table.remove(queue,1); if e then return table.unpack(e) end end,
-        held=function() return held end,scan=function() return items end,
+        held=function() return held end,scan=function() return items end,sightReady=function() return true end,
         surface=function(p) if not blocked then return {p[1],p[2]>3 and 6 or 0,p[3]} end end,
         heights=function() return {6,0} end,
         trace=function(a,b) return blocked and a or {b[1],a[2],b[3]} end,
@@ -232,6 +232,21 @@ check(questNear==3 and quest.acted[1] and quest.acted[1].move and quest.acted[1]
 quest.host.path=function() return {reached=false} end
 quest.key("PAGEDOWN")
 check((quest.spoken[#quest.spoken] or ""):find("no route",1,true),"an unreachable quest target says so: "..tostring(quest.spoken[#quest.spoken]))
+-- A pin named as its quest is not named twice, and a title that ends its own sentence takes no
+-- second full stop ("Suche das Nachtlied.. Suche das Nachtlied.", heard 2026-12-21).
+do
+    local same=fixture()
+    local pin={id="quest/song",name="Find the Nightsong.",kind="quests",marker=true,questMarker=true,position={9,6,0},visible=true}
+    same.items[#same.items+1]={id="questrow/song",questRow=true,name="Find the Nightsong.",kind="quests",
+        marker=true,visible=true,position={9,6,0},targets={pin}}
+    local resolve=same.host.resolve
+    same.host.resolve=function(id) if id==pin.id then return pin end return resolve(id) end
+    same.host.path=function() return {reached=true,cost=12,destination={8,6,0}} end
+    same.key("PAGEDOWN",2)
+    local line=same.spoken[#same.spoken] or ""
+    check(line:find("^Quest targets, Find the Nightsong%. route 12%.0 metres") and not line:find("Nightsong.*Nightsong")
+        and not line:find("%.%."),"a pin named as its quest says the name once: "..line)
+end
 -- Category switching: the name and the first object in one utterance; empty ones passed over.
 local cats=fixture()
 local function said() return cats.spoken[#cats.spoken] or "" end
@@ -491,6 +506,22 @@ local marker=fixture(); marker.items[1].poi=true; marker.key("B")
 check(marker.nav.selected=="door","visible map marker remains a point of interest and an interactable")
 f.key("PAGEDOWN"); check(f.nav.selected=="door" and f.nav.cursor[3]==0,"review cursor does not move exploration cursor")
 f.key("HOME"); check(f.nav.cursor[3]==2,"explicit transfer moves exploration cursor")
+-- Ground the game walks no one on, the host's third value: under a table, or a chasm's bottom.
+do
+    local g=fixture(); local ground=g.host.surface; local bar,y=nil,0
+    g.host.surface=function(p) local at=ground(p); if not at then return nil end; at[2]=y; return at,nil,p[3]>0.5 and p[3]<2.6 and bar or nil end
+    local function step(flag,height)
+        g.key("C"); bar,y=flag,height; g.key("W",1)
+        y=0; return g.spoken[#g.spoken]
+    end
+    check(step(nil,0):find("; walkable",1,true),"open ground is walkable: "..g.spoken[#g.spoken])
+    check(step("WalkBlockItem",0.8):find("; not walkable",1,true),"a table is not: "..g.spoken[#g.spoken])
+    check(step("Chasm",-1):find("; not walkable",1,true),"nor a chasm's bottom: "..g.spoken[#g.spoken])
+    check(step("Chasm",-9):find("; fall damage, drop 9",1,true),"and how deep it drops is still said: "..g.spoken[#g.spoken])
+    bar="WalkBlockItem"; g.key("PAGEDOWN"); g.key("HOME")
+    local at=g.nav.cursor
+    check(at[3]<=0.5 or at[3]>=2.6,"the cursor sent to an object stands beside the table, not under it: "..at[3])
+end
 f.key("PERIOD"); check(f.nav.selected=="upper" and f.spoken[#f.spoken]:find("above 6.0",1,true),"overlapping floor is spoken as above")
 f.key("C"); f.key("COMMA",2); check(f.nav.cursor[2]==6,"Ctrl comma moves up a floor")
 f.route({reached=false,cost=0}); f.key("DELETE"); check(#f.acted==0,"partial path never dispatches movement on another floor")
@@ -2142,6 +2173,36 @@ do
     d.tick(1); d.key("PAGEDOWN"); d.key("HOME"); d.key("DELETE")
     check((d.spoken[#d.spoken] or ""):find("ends in Acid",1,true),"a route ending in acid says so: "..tostring(d.spoken[#d.spoken]))
 end
+-- A list key pressed before the server's sight has answered (2026-12-27 06-58-39: refused at
+-- 441234.818, an answer heard at 441235.616): it waits and runs when the answer comes, and only
+-- one that never comes is refused.
+do
+    local refusal="World visibility unavailable"
+    local function away()
+        local w=fixture(); w.tick(1)
+        w.answer=function(ready) w.host.sightReady=function() return ready end; w.host.scan=function() if ready then return w.items end end end
+        w.answer(false); return w
+    end
+    local function said(w,text) local count=0; for _,line in ipairs(w.spoken) do if line:find(text,1,true) then count=count+1 end end; return count end
+    for _,case in ipairs({{"PAGEDOWN",0,"Door, doors"},{"PERIOD",0,"Upper"},{"PAGEDOWN",2,"Characters, Upper"},{"U",0,"1 enemy"}}) do
+        local w=away(); local before=#w.spoken
+        w.key(case[1],case[2]); w.tick(0.4)
+        check(#w.spoken==before,case[1].." before the answer says nothing yet: "..tostring(w.spoken[#w.spoken]))
+        w.answer(true); w.tick()
+        check(#w.spoken==before+1 and said(w,case[3])==1,case[1].." runs once the answer is there: "..tostring(w.spoken[#w.spoken]))
+        w.tick(2)
+        check(#w.spoken==before+1 and said(w,refusal)==0,"and only once")
+    end
+    local w=away(); w.key("PAGEDOWN"); w.tick(1); check(said(w,refusal)==0,"still waiting after a second")
+    w.tick(0.3); w.tick(2); check(said(w,refusal)==1,"an answer that never comes is refused, once")
+    w=away(); w.key("PAGEDOWN"); w.key("PERIOD"); w.answer(true); w.tick()
+    check(said(w,"Door, doors")==0 and said(w,"Upper")==1,"of two keys the last one runs")
+    w=away(); w.key("PAGEDOWN"); w.key("C"); local spoken=#w.spoken; w.answer(true); w.tick()
+    check(#w.spoken==spoken and w.nav.sightWait==nil,"another key drops the waiting one")
+    w=away(); w.key("PAGEDOWN"); w.actor(nil); w.tick(); w.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=false})
+    w.answer(true); spoken=#w.spoken; w.tick()
+    check(#w.spoken==spoken,"a screen that opens drops it too")
+end
 -- Danger out of a fight (2026-12-01): a walk started in calm stops at harm; one started right
 -- after harm (the player getting away) goes on; a found trap is said once with its place; the
 -- attacker a log line begins with is placed by the scanner; a route through fire says so.
@@ -2170,6 +2231,19 @@ do
     local again=0
     for _,line in ipairs(d.spoken) do if line:find("Trap: Pressure plate",1,true) then again=again+1 end end
     check(trapSaid==1 and again==1,"a found trap is said once with its place: "..tostring(d.spoken[#d.spoken]))
+    -- A character switch beside it is no new find, another level is a new one.
+    local function said(text) local count=0; for _,line in ipairs(d.spoken) do if line:find(text,1,true) then count=count+1 end end; return count end
+    d.actor({context="A/other",position={0,0,0},entity="other",name="Other",combat=false}); d.tick(0.5); d.tick(0.5)
+    check(said("Trap: Pressure plate")==1,"changing the character does not say a known trap again")
+    d.actor({context="B/other",position={0,0,0},entity="other",name="Other",combat=false}); d.tick(0.5)
+    check(said("Trap: Pressure plate")==2,"on another level it would")
+    d.actor({context="B/player",position={0,0,0},entity="player",name="Player",combat=false}); d.tick(0.5)
+    -- On a door or chest the trap is a state after the name; one without a trap says none.
+    d.items[#d.items+1]={id="crate",entity="crate",name="Crate",kind="containers",trap=true,position={0,0,3},visible=true}
+    d.tick(0.5)
+    check(said("Trap: Crate, north, 3.0 metres")==1,"a trap found on a chest is said as any other")
+    for _=1,6 do d.key("PAGEDOWN") end
+    check(said("Crate, containers, trap, north")>=1 and said("Door, doors, north")>=1 and said("Door, doors, trap")==0,"the chest says its trap, the door has none")
     check(d.nav.whereIs("Statue shoots Player for 7")=="Statue, south, 6.0 metres","the attacker is placed: "..tostring(d.nav.whereIs("Statue shoots Player for 7")))
 end
 -- Parser coverage uses the game's Lua dialect, including injected bootstrap chunks.

@@ -1043,9 +1043,16 @@ function M.new(ui)
             -- The game's word for it, no 0: up and down pass the effects by, and a companion who
             -- is down was only a name there (review of #15, 2026-12-22).
             parts[#parts + 1] = ui.translate("h371b7c23g65beg45f4g8680gbcd03907e57f", "Downed")
+            -- The tally marks beside the portrait, none before the first death saving throw.
+            local won, lost = tonumber(read(downed, "RollSuccesses")) or 0, tonumber(read(downed, "RollFailures")) or 0
+            if won + lost > 0 then parts[#parts + 1] = ui.format("PartyDeathSaves", "death saving throws: succeeded %s, failed %s", number(won), number(lost)) end
         elseif hp == 0 then
             for _, status in ipairs(list(who, "StatusEffects")) do parts[#parts + 1] = text(read(status, "Name")) end
-        elseif hp and max then parts[#parts + 1] = ui.format("CombatHealth", "%s of %s health", number(hp), number(max)) end
+        elseif hp and max then
+            local line, extra = ui.format("CombatHealth", "%s of %s health", number(hp), number(max)), read(stats, "TemporaryHealth")
+            local temporary = tonumber(extra and read(extra, "Value")) or 0
+            parts[#parts + 1] = temporary > 0 and ui.format("HealthWithTemporary", "%s, plus %s temporary", line, number(temporary)) or line
+        end
         -- Its effects follow as rows of their own below it (statusRows).
         local kind = tostring(read(who, "CharacterType") or "")
         if kind:find("Summon", 1, true) then parts[#parts + 1] = ui.translate("PartySummon", "summon")

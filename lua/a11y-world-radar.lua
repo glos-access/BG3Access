@@ -474,8 +474,12 @@ function M.new(options)
         if back then S[back].wayBack={x=p[1],z=p[3]} end
         return back
     end
-    -- Direction of travel first, so the way ahead is read before the time runs out; then those
-    -- the budget left out, in the order they waited; then the rest in turn.
+    -- Only a poll's first walk always finishes. It is the direction of travel's, unless that one had
+    -- its reading last poll and another waits: then the one that has waited longest. So the way ahead
+    -- is read at least every other poll, and every side in turn. Then the direction of travel, those
+    -- the budget left out in the order they waited, and the rest in turn. Until 2026-12-28 the
+    -- direction of travel was always first, also after stopping, and a side whose own walk took
+    -- longer than what it left was cut short at every poll and never read.
     local function order()
         local out,seen={},{}
         local function add(i) if not seen[i] then seen[i]=true; out[#out+1]=i end end
@@ -485,6 +489,7 @@ function M.new(options)
             if dx*dx+dz*dz>=0.09 then
                 local ahead,best
                 for i,st in ipairs(S) do local a=dx*st.dir.dx+dz*st.dir.dz; if not best or a>best then ahead,best=i,a end end
+                if not (S.skipped and S.skipped[ahead]=="budget") and S.carry[1] then add(S.carry[1]) end
                 add(ahead)
             end
         end
@@ -497,7 +502,7 @@ function M.new(options)
     -- Returns the events most urgent first (each with index 1..4: ahead, behind, right,
     -- left, and the reading) and the four readings. The first walk of a poll always
     -- finishes; after it, nav.exhausted() may stop a walk that needs a route, which then
-    -- keeps its last reading and goes first next poll (RangeFinder's time slicing).
+    -- keeps its last reading and its place in the queue (S.carry, RangeFinder's time slicing).
     function radar.poll(grid,nav,p,facing,t)
         local a=radar.anchor
         local turn=radar.facing and math.abs((facing-radar.facing+180)%360-180)
@@ -528,7 +533,14 @@ function M.new(options)
                 if e then e.index,e.dir,e.reading=i,st.dir.name,r; events[#events+1]=e end
             end
         end
-        S.carry,S.readings,S.skipped=carry,readings,skipped
+        -- Those that waited before this poll and still do stay ahead of the ones it left out.
+        local waiting,queued={},{}
+        for _,list in ipairs({S.carry,carry}) do
+            for _,i in ipairs(list) do
+                if skipped[i]=="budget" and not queued[i] then queued[i]=true; waiting[#waiting+1]=i end
+            end
+        end
+        S.carry,S.readings,S.skipped=waiting,readings,skipped
         -- An opening into ground the map has not shown yet is news a known one is not.
         if grid.explored then
             for _,e in ipairs(events) do
@@ -570,6 +582,12 @@ function M.new(options)
             return x.index<y.index
         end)
         return events,readings
+    end
+    -- The directions the last poll's time did not reach, "east, west", or nil, for the log.
+    function radar.leftOut()
+        local names={}
+        for _,i in ipairs(S.carry) do names[#names+1]=S[i].dir.name end
+        return names[1] and table.concat(names,", ") or nil
     end
     -- "north open 4.0 m, south wall 1.5 m (wall), ..." for diagnostics.
     function radar.describe()

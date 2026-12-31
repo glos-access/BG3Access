@@ -44,7 +44,8 @@ M.LISTEN = "ListenToDialog"
 -- each turn was heard twice, "Your turn. Lae'zel" beside "Your turn, Lae'zel, action..."
 -- (2026-12-04). Known by the banner's type (NotificationLib.xaml, Notification.TemplateSwitcher),
 -- the same in every language.
-M.SAID_ELSEWHERE = { CombatTurn = true, CombatStarted = true }
+-- A waypoint found is said by a11y-nav, with its name; the banner says only that one was found.
+M.SAID_ELSEWHERE = { CombatTurn = true, CombatStarted = true, WaypointUnlocked = true }
 M.TALK = { Dialogue = true, DialogueNPC = true }
 -- Overhead lines said from the game's log instead (a11y-combat collapseXp): the experience number
 -- is drawn over a character only while it is on screen, the log line always comes (2026-12-13).
@@ -71,15 +72,17 @@ function M.new(host)
         local kind = data and ui.read(data, "Type")
         return kind ~= nil and (tostring(kind):match("([%w_]+)$") or "") or nil
     end
-    local function saidElsewhere(ui, object)
-        return M.SAID_ELSEWHERE[typeOf(ui, object) or ""] == true
-    end
     local function textsIn(ui, object, out, banners)
+        local place
         ui.walk(object, function(child)
-            if banners and saidElsewhere(ui, child) then return true end
+            local kind = banners and typeOf(ui, child)
+            if M.SAID_ELSEWHERE[kind or ""] then return true end
+            if kind == "Region" then place = true end
             if ui.class(child):match("TextBlock$") then
                 local value = clean(ui.renderedText(child))
                 if value then out[#out + 1] = value end
+                -- A place entered: a11y-nav says the place only where no banner does.
+                if place and value and host.placeBanner then host.placeBanner(value) end
                 return true
             end
         end, 4000, 48)
@@ -330,6 +333,9 @@ function M.start()
                 return entity and _G.Nav and _G.Nav.nameOf(entity)
             end)
             return ok and name or nil
+        end,
+        placeBanner = function(name)
+            if _G.Nav then _G.Nav.placeBanner = { name = name, at = Ext.Utils.MonotonicTime() } end
         end,
         root = function() return Ext.Graph.GetRoot() end,
         available = function() return Ext.Graph.IsAvailable() end,

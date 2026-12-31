@@ -19,6 +19,9 @@ local PAD_SETTLE=0.45
 -- How far short of a scanner item the pad's cursor stands in a fight (B + L3), so the game's A
 -- walks there instead of acting on the item.
 local PAD_SHORT=1
+-- How long a list key waits for the server's next answer: as long as an answer is good for
+-- (a11y-world-host h.scan). It is asked for every 0.4 s and comes within a second.
+local SIGHT_WAIT=1.2
 local categories={
     {id="all",label="Everything",subs={"all"}},
     -- The game's own quest markers (what its map draws), at any distance.
@@ -337,9 +340,11 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- A trap the party has just found (the game shows one once a check spots it), said once
         -- with its place; a walk the mod started stops (n.danger), as a sighted player stops at
         -- the red outline.
-        n.trapsSaid=n.trapsSaid or {}
+        -- Kept for the level: a change of character beside a known trap is no find.
+        local level=n.actor and tostring(n.actor.context):match("^(.*)/[^/]*$")
+        if not n.trapsSaid or n.trapsLevel~=level then n.trapsSaid,n.trapsLevel={},level end
         for _,item in ipairs(n.items) do
-            if item.kind=="traps" and not item.remembered and not n.trapsSaid[item.id] and n.actor and n.danger
+            if (item.kind=="traps" or item.trap) and not item.remembered and not n.trapsSaid[item.id] and n.actor and n.danger
                 and distance(item.position,n.actor.position)<=20 then
                 n.trapsSaid[item.id]=true
                 local stopped=n.danger(now)
@@ -396,18 +401,23 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- One target of a quest: its name, what the story wants done with it, the game's route
     -- and where it is. A story item in a chest or on a body arrives as that chest or body to
     -- search (a11y-world-host), so what lies inside is never said.
-    local function targetText(t)
+    -- named: the target's name was said already (the quest's own, as many map pins carry it).
+    local function targetText(t,named)
         -- A target on another level (goal 4): where it is, then the way: a found shrine to
         -- travel to (no route here), or the way out toward it.
         if t.otherLevel then
             local where=t.area and F("QuestOtherAreaNamed", "target in %s", t.area) or T("QuestOtherArea", "target in another area")
-            if t.travel then return where..", "..t.name end
-            return where..", "..t.name..routeText(t)..", "..spatial(t.position)
+            if t.travel then return named and where or where..", "..t.name end
+            return (named and where or where..", "..t.name)..routeText(t)..", "..spatial(t.position)
         end
-        local text=t.name
-        if t.storyTarget then text=text..", "..T("h489da407g8c63g442bgb59dg4f13763ceedd", "story item") end
-        if t.act then text=text..", "..T("QuestAct"..t.act, t.act) end
-        return text..routeText(t)..", "..spatial(t.position)
+        local parts={}
+        if not named then parts[1]=t.name end
+        if t.storyTarget then parts[#parts+1]=T("h489da407g8c63g442bgb59dg4f13763ceedd", "story item") end
+        if t.act then parts[#parts+1]=T("QuestAct"..t.act, t.act) end
+        local route=routeText(t):gsub("^, ","")
+        if route~="" then parts[#parts+1]=route end
+        parts[#parts+1]=spatial(t.position)
+        return table.concat(parts,", ")
     end
     -- What a quest with no target here says (goal 5): the fight first, then the map.
     local function noTargetText(item)
@@ -422,10 +432,15 @@ function M.new(host,keys,audio,combat,field,minigames)
         if item.followed then text=T("QuestFollowedMark", "followed")..", "..text end
         if item.objective then text=text..", "..item.objective end
         local t,i=activeTarget(item)
+        -- A title that ends its own sentence ("Rette Volo.") takes no second full stop.
+        text=text..(text:find("[%.!?]$") and " " or ". ")
         if t then
-            text=text..". "..(t.explore and (T("QuestNoMapTarget", "No target on the map")..", ") or "")..targetText(t)
+            -- A pin named as the quest ("Suche das Nachtlied." twice) is not named again.
+            local function bare(s) return tostring(s or ""):gsub("[%s%.!?]+$","") end
+            local named=bare(t.name)==bare(item.name)
+            text=text..(t.explore and (T("QuestNoMapTarget", "No target on the map")..", ") or "")..targetText(t,named)
             if #item.targets>1 then text=text..", "..F("TargetOf", "target %s of %s", i, #item.targets) end
-        else text=text..". "..noTargetText(item) end
+        else text=text..noTargetText(item) end
         if index then text=text..", "..F("PositionOf", "%s of %s", index, count) end
         speak(lead(prefix,text))
         if t and not n.map then n.audio.review(t,n) end
@@ -465,6 +480,8 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- own checks (a11y-world-host, h.illegal).
         if item.steal then text=text..", "..T("h884b6c13g5338g497dga91bg582640938cf9", "steal")
         elseif item.forbidden then text=text..", "..T("ForbiddenUse", "forbidden") end
+        -- A trap the party has found on a door or chest, in the game's own word.
+        if item.trap and item.kind~="traps" then text=text..", "..T("h10851057g7f2cg4e3cgb301ge9b112e27554", "trap") end
         -- What else a sighted player sees on it (docs/world-navigation.md, object state): where a
         -- lever, button or plate stands, a flame (only with sayLit: every torch would have it),
         -- a visible effect in the game's name or ours, and the facing of what the story turned.
@@ -515,9 +532,15 @@ function M.new(host,keys,audio,combat,field,minigames)
         if not noCue then n.audio.review(item,n) end
         if combat then combat.review(item) end
     end
+    -- A list key pressed before the server's sight has answered, right after a screen, a
+    -- dialogue, a load or a change of character: nothing is asked while a screen is open, so the
+    -- last answer is always too old when it closes. The key waits and runs once the answer is
+    -- there (tickBody): 31 of 42 refusals in December were followed by a working list within a
+    -- second. The last key only; any other press drops it.
+    local function awaitSight() n.sightWait={id=n.acting,since=host.time()} end
     local function browse(dir,group,prefix,scanned)
         if not scanned then refresh(host.time(),true) end
-        if not n.scanAvailable then speak(lead(prefix,T("WorldVisibilityUnavailable", "World visibility unavailable"))); return end
+        if not n.scanAvailable then awaitSight(); return end
         local list=n.view
         -- A group key reviews what is near; the unexplored places stay in their subcategory.
         if group then list={}; for _,item in ipairs(n.items) do if itemMatches(item,group) and not item.placeRow then list[#list+1]=item end end end
@@ -602,12 +625,13 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- are empty it stays where it was and says so.
     local function switch(field,count,dir)
         refresh(host.time(),true)
+        if not n.scanAvailable then return false end
         local start=n[field]
         for _=1,count do
             n[field]=(n[field]-1+dir)%count+1
             if field=="category" then n.subcategory=1 end
             rebuild()
-            if #n.view>0 or not n.scanAvailable then return true end
+            if #n.view>0 then return true end
         end
         n[field]=start
         if field=="category" then n.subcategory=1 end
@@ -667,21 +691,22 @@ function M.new(host,keys,audio,combat,field,minigames)
         local room=host.roomAt and host.roomAt(n.cursor); n.roomId=room and room.id
     end
     local function surface(point,maxDelta)
-        local p=host.surface(point)
+        local p,_,bar=host.surface(point)
         if not p or math.abs(p[2]-point[2])>(maxDelta or 0.6) then return nil end
-        return p
+        return p,bar
     end
-    -- Known walkable ground at or around a point (a door's own tile is a blocker), nearest first.
+    -- Known walkable ground at or around a point (a door's own tile is a blocker, and so is one
+    -- under a table), nearest first.
     -- maxDelta: how far up or down from the point's own height; the map cursor's height is the
     -- character's, so the map takes the floor the game's sampler finds there (math.huge).
     local function groundNear(point,maxDelta)
         maxDelta=maxDelta or 1.5
-        local p=surface(point,maxDelta); if p then return p end
+        local p,bar=surface(point,maxDelta); if p and not bar then return p end
         for _,r in ipairs({0.5,1,1.5,2}) do
             for i=0,7 do
                 local a=i*math.pi/4
-                p=surface({point[1]+math.sin(a)*r,point[2],point[3]+math.cos(a)*r},maxDelta)
-                if p then return p end
+                p,bar=surface({point[1]+math.sin(a)*r,point[2],point[3]+math.cos(a)*r},maxDelta)
+                if p and not bar then return p end
             end
         end
     end
@@ -2275,7 +2300,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     end
     local function fieldSummary()
         local report,fromWord,units,from=fieldRead()
-        if not report then speak(T("WorldVisibilityUnavailable", "World visibility unavailable")); return end
+        if not report then awaitSight(); return end
         local said=field.line(report,fieldWords,fromWord)
         fieldLog("field-summary",units,from,said)
         speak(said)
@@ -2285,7 +2310,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- chooses it in the scanner as Period would. The list is read once, when it opens.
     local function fieldList()
         local report,fromWord,units,from=fieldRead()
-        if not report then speak(T("WorldVisibilityUnavailable", "World visibility unavailable")); return end
+        if not report then awaitSight(); return end
         local groups=field.rows(report,fieldWords,fromWord)
         fieldLog("field-list",units,from,groups[1].text)
         local menu
@@ -2477,6 +2502,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     end
     function n.action(id)
         diagnose("command",{action=id})
+        n.acting=id; n.sightWait=nil
         if id=="toggle" then n.enabled=not n.enabled; n.menu=nil; release(); n.audio.stop(); speak((n.enabled and T("NavigationFocusOn", "Navigation focus on") or T("NavigationFocusOff", "Navigation focus off"))); return end
         if not n.enabled then return end
         if id=="settings" then n.menu={index=1}; release(); n.audio.stop(); menuSpeak(); return end
@@ -2799,7 +2825,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         refresh(now,true)
         -- WrathAccess's cell readout: where from the party; the ground; fog; what is here.
         local parts={spatial(n.cursor,n.actor.position)}
-        local floor,fogged=host.surface(n.cursor)
+        local floor,fogged,bar=host.surface(n.cursor)
         if not floor then parts[#parts+1]=T("NotWalkable", "not walkable")
         else
             -- The radar's bands: walked up to the character's climb height, then an edge down
@@ -2810,6 +2836,7 @@ function M.new(host,keys,audio,combat,field,minigames)
             if dy<-fall then parts[#parts+1]=F("FallDrop", "fall damage, drop %s", length(-dy))
             elseif dy<-climb then parts[#parts+1]=F("EdgeDrop", "edge, drop %s", length(-dy))
             elseif dy>climb then parts[#parts+1]=F("TooHighUp", "too high to climb, up %s", length(dy))
+            elseif bar then parts[#parts+1]=T("NotWalkable", "not walkable")
             elseif dy>0.15 then parts[#parts+1]=F("WalkableUp", "walkable, up %s", length(dy))
             elseif dy<-0.15 then parts[#parts+1]=F("WalkableDown", "walkable, down %s", length(-dy))
             else parts[#parts+1]=T("Walkable", "walkable") end
@@ -2959,6 +2986,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                     local entry=n.padmap and n.padmap[chord]
                     if entry and not padWanted(entry) then entry=nil end
                     local id=entry and (entry.armed and combat and combat.armed and entry.armed or entry.id)
+                    if entry then n.sightWait=nil end
                     if entry and entry.step then padStep(entry.step[1],entry.step[2])
                     elseif entry and entry.tap then
                         local ok=host.padTap and host.padTap(keys.padButtons[entry.tap])
@@ -3082,13 +3110,13 @@ function M.new(host,keys,audio,combat,field,minigames)
                 n.blockedCursor={cursor=copy(n.cursor),gridOrigin=n.gridOrigin and copy(n.gridOrigin),roomId=n.roomId,
                     scene=n.actor.context,fromMap=wasMap}
             end
-            forgetPad(); n.actor=nil; n.menu=nil; n.lastTime=nil; return
+            forgetPad(); n.actor=nil; n.menu=nil; n.lastTime=nil; n.sightWait=nil; return
         end
         local now=host.time()
         if not n.actor or actor.context~=n.actor.context then
             dropSearch()
             if n.map then leaveMap("scene changed") end
-            release(); dropPadAim(); n.actor=actor; recenter(); n.items={}; n.view={}; n.selected=nil; n.menu=nil; n.trapsSaid={}
+            release(); dropPadAim(); n.actor=actor; recenter(); n.items={}; n.view={}; n.selected=nil; n.menu=nil; n.sightWait=nil
             n.useOnArrival=nil; n.asking=nil
             -- Back from the map, or on to it, on the same level and character: the world cursor
             -- where it was (the map keeps it for Escape). Any other return recenters.
@@ -3292,7 +3320,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                         n.action(binding.id); diagnose("command-result",{action=binding.id,chord=chord})
                     elseif binding and binding.held and not repeated then
                         finishSearch()
-                        pressedHeld[chord]=true
+                        pressedHeld[chord]=true; n.sightWait=nil
                         diagnose("held-key",{action=binding.id,chord=chord})
                     end
                 end
@@ -3305,6 +3333,12 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- After the keys: the search's end gives the keys back (release), which would drop one waiting.
         if searching and n.search==searching then advanceSearch() end
         lap("way search")
+        local wait=n.sightWait
+        if wait and host.sightReady() then
+            n.action(wait.id); diagnose("sight-awaited",{action=wait.id,waited=now-wait.since})
+        elseif wait and now-wait.since>SIGHT_WAIT then
+            n.sightWait=nil; speak(T("WorldVisibilityUnavailable", "World visibility unavailable"))
+        end
         n.held={}
         for _,chord in ipairs(host.held() or {}) do
             local binding=n.keymap[chord]; if binding then n.held[binding.id]=true end

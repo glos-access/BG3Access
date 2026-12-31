@@ -41,6 +41,8 @@
   <content contentuid="BG3AccessBoots" version="1">сапоги</content>
   <content contentuid="BG3AccessButtonA" version="1"> — кнопка A</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">Камера далеко, [1] м</content>
+  <content contentuid="BG3AccessDangerZoneEntered" version="1">В опасной зоне</content>
+  <content contentuid="BG3AccessDangerZoneLeft" version="1">Вне опасной зоны</content>
   <content contentuid="BG3AccessCampaign" version="1">Кампания </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">можно добавить до </content>
   <content contentuid="BG3AccessCanBeLowered" version="1">можно понизить</content>
@@ -885,6 +887,7 @@
   <content contentuid="BG3AccessCombatEnemy" version="1">враг</content>
   <content contentuid="BG3AccessCombatHasLevels" version="2">есть высокие уровни</content>
   <content contentuid="BG3AccessCombatHealth" version="1">здоровье [1] из [2]</content>
+  <content contentuid="BG3AccessHealthWithTemporary" version="1">[1], плюс [2] временных</content>
   <content contentuid="BG3AccessCombatHitChance" version="1">попадание [1]%</content>
   <content contentuid="BG3AccessCombatHudActions" version="1">Действия</content>
   <content contentuid="BG3AccessCombatHudClosed" version="1">Панель действий закрыта</content>
@@ -1220,6 +1223,7 @@
   <content contentuid="BG3AccessPickpocketStealDifficulty" version="1">[1] [2]. Сложность [3].</content>
   <content contentuid="BG3AccessPickpocketStealSelected" version="1">[1] [2]</content>
   <content contentuid="BG3AccessPartyDead" version="1">мёртв</content>
+  <content contentuid="BG3AccessPartyDeathSaves" version="1">спасброски от смерти: успешно [1], неудачно [2]</content>
   <content contentuid="BG3AccessPartySummon" version="1">призванное существо</content>
   <content contentuid="BG3AccessPartyFollower" version="1">спутник</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">выбран для группы</content>

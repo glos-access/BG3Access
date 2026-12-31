@@ -41,6 +41,8 @@
   <content contentuid="BG3AccessBoots" version="1">Stiefel</content>
   <content contentuid="BG3AccessButtonA" version="1"> - Taste A</content>
   <content contentuid="BG3AccessCameraIsFarAway0fM" version="1">Kamera ist weit entfernt, [1] m</content>
+  <content contentuid="BG3AccessDangerZoneEntered" version="1">In einer Gefahrenzone</content>
+  <content contentuid="BG3AccessDangerZoneLeft" version="1">Gefahrenzone verlassen</content>
   <content contentuid="BG3AccessCampaign" version="1">Kampagne </content>
   <content contentuid="BG3AccessCanAddUpTo" version="1">möglich bis zu </content>
   <content contentuid="BG3AccessCanBeLowered" version="1">kann gesenkt werden</content>
@@ -885,6 +887,7 @@
   <content contentuid="BG3AccessCombatEnemy" version="1">Gegner</content>
   <content contentuid="BG3AccessCombatHasLevels" version="2">hat höhere Stufen</content>
   <content contentuid="BG3AccessCombatHealth" version="1">[1] von [2] Trefferpunkten</content>
+  <content contentuid="BG3AccessHealthWithTemporary" version="1">[1], plus [2] temporäre</content>
   <content contentuid="BG3AccessCombatHitChance" version="1">[1]% Trefferchance</content>
   <content contentuid="BG3AccessCombatHudActions" version="1">Aktionen</content>
   <content contentuid="BG3AccessCombatHudClosed" version="1">Aktionsleiste geschlossen</content>
@@ -1220,6 +1223,7 @@
   <content contentuid="BG3AccessPickpocketStealDifficulty" version="1">[1] [2]. Schwierigkeit [3].</content>
   <content contentuid="BG3AccessPickpocketStealSelected" version="1">[1] [2]</content>
   <content contentuid="BG3AccessPartyDead" version="1">tot</content>
+  <content contentuid="BG3AccessPartyDeathSaves" version="1">Todesrettungswürfe: [1] gelungen, [2] misslungen</content>
   <content contentuid="BG3AccessPartySummon" version="1">Beschwörung</content>
   <content contentuid="BG3AccessPartyFollower" version="1">Begleiter</content>
   <content contentuid="BG3AccessPartyChosenForGrouping" version="1">zum Gruppieren gewählt</content>

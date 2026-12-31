@@ -156,6 +156,12 @@ already stands in is skipped until the route has left it (Rogue Trader Access's 
 "Ends in fire" over "Crosses fire", the starting tile skipped). In a fight the same part follows
 the path length said where the cursor comes to rest, where it can still change the choice.
 
+No list is made from an answer of the server's sight older than 1.2 s, and none is asked for
+while a screen or a dialogue is open. A list key (the scanner, its categories, the quick keys, U and
+Shift+U) pressed before the first answer after that waits for it, up to 1.2 s, and then runs as if
+pressed at that moment. "World visibility unavailable" is said only when no answer has come by
+then. Only the last key waits, and any other press, a screen or a change of character drops it.
+
 Terrain exploration remembers checked ground for the current character and scene
 in the current Lua session. The live player does not carry an AI ground viewshed;
 those components belong to gameplay lights and are not used as player visibility,
@@ -597,7 +603,14 @@ first; +12 was too loud and +6 still rather loud.
 A cell step reads, joined by "; ": bearing and distance from the party; "walkable",
 "walkable, up/down X", "edge, drop X", "fall damage, drop X", "too high to climb, up X" or
 "not walkable"; "fog of war"; the names of what is in the cell. The bands are the radar's
-below.
+below. "Not walkable" is a wall, and ground at a walkable height that the game walks no one on: a
+tile under a table or a chest, or a chasm's bottom. The cursor still passes over it, to find what
+stands there. The fork's `SampleSurface` tells it apart by the game's own walking mask
+(`GroundFlags.h`: 0x40000000400084, that is `WalkBlock2`, `WalkBlockItem`, `Door` and `Chasm`); on an
+extender without that answer such ground is called walkable, as it was before. On the shipped grid of
+WLD_Main_A some 428,000 of 1,089,602 tiles are chasm and 22,000 under items. The search for walkable
+ground round a target passes over both, the unexplored openings and the rooms leave out the chasm. A
+door's tile is in the mask as well and counts as walkable.
 
 Height bands. Until 2026-12-09 the cursor stopped at any change of height over the character's
 step (`MovementStepUpHeight`, 0.6 m for the party), the radar called a rise over it a wall,
@@ -822,6 +835,19 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   never opened. This mirrors the game's `ContainerState` in `WorldTooltips.xaml`, which shows
   "Name - Empty" and "Name*". The client reads `HasOpened` and the contents; contents of a
   never-opened container are not trusted, because they may not be replicated yet.
+- **Traps the party has found:** each is said once when it comes into sight within 20 m of the
+  character ("Trap: Tripwire, north, 4 metres"), which also stops a walk the mod started. One
+  that is nothing else, a tripwire, a mine or a vent, is listed under Hazards, traps; a door, way
+  out or chest stays in its own list and says "trap", in the game's word, after its name. The game
+  has no trap component. The server asks the story as the story's own trap tutorial does
+  (`GLO_Tutorials`): `DB_PerceptionSkillCheck(character, item, 1)`, written for each check that
+  succeeds, at the moment the game shows the thing, and `Osi.IsTrapArmed(item)`, which is 0 once
+  it is disarmed. The first is asked of everything, since a trap nobody has noticed is armed all
+  the same and can sit on a thing in plain sight; such a trap is never told, sent to the client or
+  logged. The ids go in the sight snapshot as `traps`. `IsTrapArmed` answers nothing for the
+  goblin tunnel's turrets and the grove prison's mushrooms (Osiris logs, December 2026): these
+  stay what they are by name. A remembered trap is one only while the server says so, since the
+  memory file is older or newer than the save.
 
 Levers and switches have no state in their templates (all of them are `StoryUse`), and many
 lever puzzles keep their meaning in a story database of their own (for example
@@ -851,7 +877,7 @@ constellation scripts (`Mods/Shared/Scripts/constellations`) and the story goals
   so the platform is read where it is instead: a moving platform is a level instance
   (`LevelInstanceState.MovingPlatform`) with a transform. Its lever says "platform here",
   "above", "below", "across" (level with the lever but away from it, the hanging platforms of
-  the Underdark city) or "moving" (its place changed on any axis since the sample before, so a
+  the Underdark city; never at a lever of a lower or upper end, where level means at that end) or "moving" (its place changed on any axis since the sample before, so a
   raft or a hanging platform that moves level is heard moving too; each platform is sampled at
   most four times a second, and that sample serves every lever of it in view). Which lever
   belongs to which platform only the story files say, so `M.LIFT_LEVERS` in
@@ -1175,6 +1201,8 @@ use through the corrected picking layout.
 are the quest markers the game's own map and minimap draw: in the HUD data context,
 `CurrentPlayer.WorldMap.Markers`, the rows with `Type` "QuestMarker". `WorldPos` is x,z,
 `Height` is y, `Name` is the marker label handle and `JournalItemView.Quest.Title` the quest.
+Targets close together are one marker, without a name and often without a quest: `h.markParts`
+opens it into its quests, by `QuestViews` and `CombinedMapMarkers`, as its tooltip does.
 On the Nautiloid they read "Helm" (Escape the Nautiloid) and "Captive" (Rescue the Illithid's
 Captive). The game adds and removes these as objectives change, so the list needs no step
 tracking and shows only what a sighted player sees; the same collection also lists party and
@@ -1429,8 +1457,8 @@ same treatment. When the story moves
 on, the objective and the targets change with it. Quest rows are left out of Everything.
 
 - The quests come from the HUD's own journal list (`CurrentPlayer.JournalItemContainers` ->
-  `QuestViews` -> `Quest.Title`, `IsMainQuest`, `Objectives` with `Description` handle and
-  `IsCompleted`), which is current whether or not the journal was opened. The quest id comes
+  `QuestViews`, and the sub quests in each view's `SubQuestViews` -> `Quest.Title`,
+  `IsMainQuest`, `Objectives` with `Description` handle and `IsCompleted`), which is current whether or not the journal was opened. The quest id comes
   through an objective handle (`QuestData.oh`), and falls back to the title.
 - The game has no tracked quest: the HUD holds only the journal's selection and the "Show on
   map" command. Ctrl+Shift+F (free in the game and NVDA) follows or unfollows the selected
@@ -1452,8 +1480,10 @@ on, the objective and the targets change with it. Quest rows are left out of Eve
     once the story closed it. The server answers `DB_QuestIsClosed` with the step query.
 - A script target drops out in any of these cases:
   - every step it moves is reached. The server answers this every 3 s for all steps of the
-    open quests, by the game's `Osi.QuestUpdateIsUnlocked(character, quest, step)`. The steps
-    heard live (`Nav.stepsHeard`) and the journal entries the HUD holds count too;
+    open quests, by the game's `Osi.QuestUpdateIsUnlocked(character, quest, step)` (a sub
+    quest's under its parent's name or its own, whichever is found to answer). The steps
+    heard live (`Nav.stepsHeard`, the game's event `QuestUpdateUnlocked`) and the journal entries
+    the HUD holds count too;
   - the party carries the item (for take);
   - the target is dead (for defeat).
 
@@ -1475,7 +1505,10 @@ the screen gives a sighted player can turn them off, as with story item hints.
 
 **Remember seen objects.** Doors, containers, usable objects, items, exits, traps and bodies
 that were in sight stay in the scanner once out of sight, as "Chest, containers, seen
-earlier, ...", at the place they were last seen and within the scanner range. Living
+earlier, ...", at the place they were last seen and within the scanner range. Only what was read
+whole is remembered, with what a search found (empty or not searched), and a thing the client has
+half unloaded is said from the memory as one it no longer holds: read live it has no name, and
+was heard as "Objects, seen earlier" (85 times in December 2026). Living
 characters were not remembered at first, since they move. A body remembered and alive again (most likely a fight
 reloaded: the memory file does not go back with the save) is forgotten, not listed. On
 2026-12-04 such bodies were listed as the living creatures they were, with their side from the
@@ -1616,7 +1649,9 @@ through which a body of one tile must fit, so a half-metre slit is not an openin
 doorway is. Within the lane, a simulated walk, as grimdark (ahicks92's Grim Dawn access mod) does it, asks the game's pathfinder how far pushing
 that way carries a body, step by step from the walk's own point. A wall the body would slide
 along, or a pillar it would be steered round, is therefore open. A straight walkable step asks
-no route. After a poll's first walk, routes stop once 12 ms have been spent, and each route
+no route. After a poll's first walk, routes stop once 12 ms have been spent; a direction
+left out waits, and the first walk goes to the one that has waited longest and to the direction of
+travel in turn, so that every side is read and the way ahead at least every other poll. Each route
 searches no further than 500 (the horizon MazzleLib, a BG3 mod library, uses for distance checks;
 `SearchHorizon` counts the 0.5 m search tiles a search opens, the game's default is 32000, and
 in our logs a spent 32000 cost 19 to 46 ms where 500 stays under 1 ms). Reach 2 m or less is blocked, 3 m or more
@@ -1681,8 +1716,9 @@ tiles, so such a miss is next to impossible) and the pathfinder, and
 `tests/world-radar.lua` runs it on drawn maps. It follows a point: the exploration cursor now,
 and any other point, such as a camera's aim, needs only a different argument. It is asked every
 50 ms while that point moves or the listener turns, and for half a second after, the time its
-own rule needs to confirm a change once the point stands; then not again until it moves. What
-it still waited on when it went quiet is logged as `radar-rest-waiting`.
+own rule needs to confirm a change once the point stands; longer, up to 1.5 s, while a change is
+still unconfirmed or a side unread; then not again until it moves. What it still waited on when it
+went quiet is logged as `radar-rest-waiting`.
 
 A walk with the stick in the "changes" mode on 2026-12-07 stuck 171 times in 37 minutes, and
 the log could say where but not what was heard: the radar wrote none of its verdicts. It now
@@ -1800,6 +1836,11 @@ marker but lies in plain sight.
 A character's side is asked of the game in the same way (`h.side`): the server's relation
 (`Osi.IsEnemy`, `Osi.IsAlly`) from the last scan, or for someone the party does not see, asked with
 the next request. Nobody is called an enemy for being in another combat team.
+
+The minimap also glows red while the selected character stands in one of the story's danger zones,
+where a long rest is refused (`IsInDangerZone` in `Minimap.xaml` and `Minimap_c.xaml`): "In a danger
+zone" is said once on entering and "Out of the danger zone" once on leaving. Choosing a companion who
+stands outside says nothing.
 
 ## Who is around, in groups (2026-12-10)
 

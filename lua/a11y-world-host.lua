@@ -219,7 +219,7 @@ function M.unwatch()
 end
 function M.new()
     local api=Ext.Navigation
-    local h={visible={},known={},sightAt=-math.huge,requestedAt=-math.huge,sequence=0,
+    local h={visible={},traps={},known={},sightAt=-math.huge,requestedAt=-math.huge,sequence=0,
         lastSequence=0,clips={},warnings={},actor=nil,scene=nil,pending={},knownCount=0,loopState={},surfaces={},markers={}}
     function h.time() return Ext.Utils.MonotonicTime()/1000 end
     -- Milliseconds to a microsecond, for timing the parts of a tick (a11y-world, SLOW_MS).
@@ -593,6 +593,8 @@ function M.new()
         h.addCameraPeople(snapshot)
         h.states=type(snapshot.states)=="table" and snapshot.states or {}
         h.game=type(snapshot.minigame)=="table" and snapshot.minigame or nil
+        h.traps={}
+        for _,trap in ipairs(type(snapshot.traps)=="table" and snapshot.traps or {}) do h.traps[trap]=true end
         if type(snapshot.storyItems)=="table" then h.storyItems={level=h.level,list=snapshot.storyItems} end
         if type(snapshot.questSteps)=="table" then
             local set={}
@@ -1088,7 +1090,7 @@ function M.new()
         local scene=level.."/"..id
         if h.scene~=scene then
             local sameLevel=(h.level or h.scene and h.scene:match("^(.*)/[^/]*$"))==level
-            h.scene=scene; h.level=level; h.visible={}; h.sides={}; h.forgetGone(); h.states={}; h.known={}; h.knownCount=0; h.sightAt=-math.huge
+            h.scene=scene; h.level=level; h.visible={}; h.sides={}; h.forgetGone(); h.states={}; h.traps={}; h.known={}; h.knownCount=0; h.sightAt=-math.huge
             if not sameLevel then
                 h.playtest("level",{level=level})
                 if h.noteLevel then h.noteLevel(level) end
@@ -1255,8 +1257,15 @@ function M.new()
             if walked>60 then break end
         end
     end
+    -- What keeps a body off ground the cursor may pass over, by the game's own walking mask (the
+    -- fork's SampleSurface): a table or chest standing on it, or a chasm's bottom. A door's tile is
+    -- in that mask too and is let through: the game opens it. An extender without the answer says
+    -- nothing here, and the ground counts as walkable, as it did before.
+    local BARS={WalkBlockItem=true,Chasm=true}
+    -- The ground there, whether it lies under the fog, and what bars a walk on it (BARS), if anything.
     function h.surface(point)
-        local p,key,flags=api.SampleSurface(point)
+        local p,key,flags,_,bar=api.SampleSurface(point)
+        if not BARS[bar] then bar=nil end
         local function rejected(reason,hit)
             h.lastSurface={accepted=false,reason=reason,point=copy(point),sample=copy(p),flags=not p and flags or nil,
                 hit=hit and copy(hit.Position),physicsGroup=hit and tostring(hit.PhysicsGroup)}
@@ -1270,7 +1279,7 @@ function M.new()
         local fog=h.fogAt(p)
         if fog==false then
             h.lastSurface={accepted=true,fogged=true,point=copy(point),sample=copy(p),key=key}
-            return copy(p),true
+            return copy(p),true,bar
         end
         if fog==nil and not h.known[key] then
             -- The live observer has entity sight but no AiGridViewshed (those
@@ -1296,7 +1305,7 @@ function M.new()
             h.known[key]=true; h.knownCount=h.knownCount+1
         end
         h.lastSurface={accepted=true,point=copy(point),sample=copy(p),key=key}
-        return copy(p)
+        return copy(p),nil,bar
     end
     function h.heights(x,z) return Ext.Level.GetHeightsAt(x,z) end
     -- The ground's material at a point, the AI grid tile's (the fork's SampleTile): Stone, Wood,
@@ -1978,7 +1987,7 @@ function M.new()
     local READ={}
     for _,name in ipairs({"eoc::inventory::MemberComponent","InventoryMember","ecl::Item","ClientItem","Health",
         "CanBeTargeted","eoc::item_template::CanMoveComponent","InteractionDisabled","eoc::item_template::DestroyedComponent",
-        "UseAction","Ladder","IsDoor","Door","eoc::item::PortalComponent","ItemPortal","LevelTransition","Trap","CanInteract",
+        "UseAction","Ladder","IsDoor","Door","eoc::item::PortalComponent","ItemPortal","LevelTransition","CanInteract",
         "eoc::inventory::OwnerComponent","InventoryOwner","ecl::Character","ClientCharacter","HasOpened",
         "eoc::item::HasOpenedComponent","eoc::item::MapMarkerStyleComponent","MapMarkerStyle"}) do READ[name]=true end
     local function changed(old,new)
@@ -2065,7 +2074,7 @@ function M.new()
                 now={name=fresh.name,kind=fresh.kind,contents=fresh.contents,downed=fresh.downed}})
         end
         for _,key in ipairs({"name","kind","contents","health","downed","open","closed","locked","clutter","position","breakable",
-            "lit","glow","effect","effects","switch","facing","steal","forbidden","lift","liftEnd","statuses","concentration"}) do
+            "lit","glow","effect","effects","switch","facing","steal","forbidden","trap","lift","liftEnd","statuses","concentration"}) do
             item[key]=fresh[key]
         end
         return item
@@ -2202,7 +2211,10 @@ function M.new()
         lifts.sample[platform]=sample
         return sample
     end
-    -- The platform's place from the lever: here, above, below, across, or moving.
+    -- The platform's place from the lever: here, above, below, across, or moving. A lever at the
+    -- lower or upper end has no "across": level with it, the platform is at that end. The grove's
+    -- WorldBound is 275 m wide with its middle 170 m off, and its platform 4.7 m beside the lower
+    -- lever was "across" (2026-12-20).
     local function liftState(id,position)
         local lever=id and LIFT_LEVERS[id]
         local platform=lever and lever[1]
@@ -2215,7 +2227,7 @@ function M.new()
         if sample.moving then state="moving"
         elseif dy>2.5 then state="above"
         elseif dy<-2.5 then state="below"
-        elseif math.sqrt((center[1]-position[1])^2+(center[3]-position[3])^2)>reach+6 then state="across"
+        elseif not lever[2] and math.sqrt((center[1]-position[1])^2+(center[3]-position[3])^2)>reach+6 then state="across"
         else state="here" end
         if lifts.said[id]~=state then
             lifts.said[id]=state
@@ -2306,6 +2318,8 @@ function M.new()
         if not position then return nil end
         local kept=facts(entity,id)
         local components=kept.components
+        -- One of the traps the party has found (the server's M.foundTraps), never merely armed.
+        local trap=h.traps[id]
         if components["eoc::inventory::MemberComponent"] and component(entity,"InventoryMember")
             and soft(function() return entity.InventoryMember.Inventory end)~=nil then return nil end
         if kind=="visible" then
@@ -2325,14 +2339,15 @@ function M.new()
             if isItem and (components.InteractionDisabled or components["eoc::item_template::DestroyedComponent"]
                 or not (breakable or components.UseAction or components["eoc::item_template::CanMoveComponent"] or components.Ladder
                     or components.IsDoor or components.Door or components["eoc::item::PortalComponent"] or components.ItemPortal
-                    or components.LevelTransition or components.Trap or components.CanInteract
+                    or components.LevelTransition or trap or components.CanInteract
                     or components["eoc::inventory::OwnerComponent"] or components.InventoryOwner)) then
                 return nil
             end
             if components.IsDoor or components.Door then kind="doors"
             elseif components["eoc::item::PortalComponent"] or components.ItemPortal or components.LevelTransition
                 or components.Ladder then kind="exits"
-            elseif components.Trap then kind="traps"
+            -- A door, a way out or a chest with a trap stays what it is and says the trap as a state.
+            elseif trap and not (components["eoc::inventory::OwnerComponent"] or components.InventoryOwner) then kind="traps"
             -- A character before an inventory: a body has one too, and read as a container it
             -- waited for HasOpened, which a body never gets (live 2026-12-03: the fisher on the
             -- beach, looted and empty, came back "container, not searched" once out of sight).
@@ -2358,6 +2373,10 @@ function M.new()
         local downed=character and kind~="corpses" and not component(entity,"Death") and health
             and soft(function() return health.Hp<=0 end)==true or nil
         if kind=="corpses" or downed then health=nil end
+        local healthText=health and soft(function() return h.format("PositionOf", "%s of %s", health.Hp, health.MaxHp) end)
+        -- The target panel adds the temporary ones, "6/27 + 3/3", while there are any.
+        local temporary=healthText and soft(function() return health.TemporaryHp end) or 0
+        if temporary>0 then healthText=h.format("HealthWithTemporary", "%s, plus %s temporary", healthText, temporary) end
         local state=h.states and h.states[id]
         -- The game's own container marks (WorldTooltips.xaml, ContainerState): "Empty" once
         -- opened with nothing left, "*" while never opened. Opened and still holding loot is
@@ -2397,19 +2416,21 @@ function M.new()
             locked=type(state)=="table" and state.locked==true or nil,contents=contents,
             story=type(state)=="table" and state.story==true or nil,
             storyInside=type(state)=="table" and state.storyInside==true or nil,
-            clutter=clutter,
+            clutter=clutter,trap=trap,
+            -- Read whole (facts), or a trader the minimap's mark names: fit to be remembered.
+            complete=kept.complete or type(mark)=="string",
             -- One of the player's own party (the client's PartyMember, as partyHolds reads it),
             -- not any ally: the player knows the party by name, an allied stranger they do not.
             party=kind=="allies" and component(entity,"PartyMember")~=nil or nil,
             poi=components["eoc::item::MapMarkerStyleComponent"]==true or components.MapMarkerStyle==true,
-            breakable=kind=="objects" and components.Health and components.CanBeTargeted
+            breakable=(kind=="objects" or kind=="traps") and components.Health and components.CanBeTargeted
                 and not (components.UseAction or components.CanInteract or components["eoc::item_template::CanMoveComponent"]) or nil,
             -- Anything with hit points that the game lets be targeted, a barrel that opens too: a
             -- readied spell can be aimed at it (Fire Bolt at an oil barrel). Unlike breakable, it
             -- changes nothing about I with nothing readied.
             targetable=components.Health and components.CanBeTargeted and true or nil,
             downed=downed,
-            health=health and soft(function() return h.format("PositionOf", "%s of %s", health.Hp, health.MaxHp) end)}
+            health=healthText}
     end
     -- The game's own target (the pad's d-pad cycle), made a scanner item when the scanner does
     -- not hold it. The scanner lists what the acting character sees; the game offers whatever
@@ -2598,9 +2619,13 @@ function M.new()
                     value={}
                     for _,flag in ipairs(soft(function() return info.Flags end) or {}) do value[tostring(flag)]=true end
                     -- DangerGround: the surface on the ground itself, which a jump clears; a cloud
-                    -- hangs in the jump's arc.
-                    if hazardous[tostring(soft(function() return info.GroundSurface end))] then value.Danger,value.DangerGround=true,true end
-                    if hazardous[tostring(soft(function() return info.CloudSurface end))] then value.Danger=true end
+                    -- hangs in the jump's arc. Neither is told where the fog still hides the ground
+                    -- (h.hazardAt's rule).
+                    local ground=hazardous[tostring(soft(function() return info.GroundSurface end))]
+                    local cloud=hazardous[tostring(soft(function() return info.CloudSurface end))]
+                    if (ground or cloud) and h.fogAt({x,0,z})~=false then
+                        value.Danger=true; value.DangerGround=ground and true or nil
+                    end
                 end
                 c={at=now,value=value}; s.flags[key]=c
             end
@@ -2673,6 +2698,7 @@ function M.new()
                     r and string.format(" %.1f m%s",r.reach,r.stop and " "..r.stop or "") or "",
                     j and string.format(", jump %s m to %.1f,%.1f,%.1f",tostring(j.gap),j.landing[1],j.landing[2],j.landing[3]) or "")
             end
+            if s.radar.leftOut() then parts[#parts+1]="left out: "..s.radar.leftOut() end
             h.radarLog(string.format("poll at %.1f,%.1f,%.1f facing %.0f: %s",point[1],point[2],point[3],facing,table.concat(parts,"; ")))
         end
         if now-s.sweptAt>5 then
@@ -2685,7 +2711,7 @@ function M.new()
         s.lastPoll={at=now,ms=ms,routes=nav.routes}
         if ms>RADAR_SLOW_MS and now-(s.slowAt or -math.huge)>5 then
             s.slowAt=now
-            h.diagnostic("radar-slow-poll",{ms=ms,routes=nav.routes})
+            h.diagnostic("radar-slow-poll",{ms=ms,routes=nav.routes,leftOut=s.radar.leftOut()})
         end
         return events
     end
@@ -2704,14 +2730,18 @@ function M.new()
         if not v or not (v.LeftX or v.LeftY) then return nil end
         return v.LeftX or 0,v.LeftY or 0,pad.leftStickPushed and pad.leftStickPushed()==true
     end
-    -- The radar stops asking once the cursor rests (a11y-world-audio). A flip not yet confirmed
-    -- or a walk the time budget left out at that moment would go unheard: logged, to learn
-    -- whether the rest it waits for is long enough.
-    function h.radarRest()
+    -- The radar stops asking once the cursor rests and nothing waits (a11y-world-audio): no flip
+    -- unconfirmed, no walk the time budget left out. How many do is counted here.
+    function h.radarWaiting()
         local S=h.radarState and h.radarState.radar.state
-        if not S then return end
+        if not S then return 0 end
         local waiting=#(S.carry or {})
         for i=1,4 do if S[i] and S[i].cand then waiting=waiting+1 end end
+        return waiting
+    end
+    -- What still waits when the longest rest is over goes unheard: logged.
+    function h.radarRest()
+        local waiting=h.radarWaiting()
         if waiting>0 then h.diagnostic("radar-rest-waiting",{waiting=waiting,radar=h.radarState.radar.describe()}) end
     end
     -- The game's explored layer (about 20 KB per read on the Nautiloid, 160 KB on WLD_Main_A).
@@ -2813,7 +2843,8 @@ function M.new()
                 -- write answers asked before the clear into the new table, and after a level
                 -- change the old level's under fog cell keys the new level's openings share.
                 local cache={at=began,scene=scene,actor=who,cells=cells,epoch=epoch,openings=_G.WorldFrontier.openings(shroud,function(point)
-                    local p=api.SampleSurface(point); return p and copy(p) or nil
+                    -- A chasm's bottom leads nowhere: the game takes back who falls there.
+                    local p,_,_,_,bar=api.SampleSurface(point); return p and bar~="Chasm" and copy(p) or nil
                 end,height)}
                 if h.reachEpoch~=epoch then return nil end
                 -- Fog the party cannot walk into (ground seen far below a deck, a sealed
@@ -2996,8 +3027,8 @@ function M.new()
         for gz=0,d-1 do
             for gx=0,w-1 do
                 local i=gz*w+gx
-                local p=api.SampleSurface({x0+(gx+0.5)*ROOM_CELL,refY,z0+(gz+0.5)*ROOM_CELL})
-                walk[i]=p~=nil and math.abs(p[2]-refY)<=ROOM_LAYER; y[i]=walk[i] and p[2] or refY
+                local p,_,_,_,bar=api.SampleSurface({x0+(gx+0.5)*ROOM_CELL,refY,z0+(gz+0.5)*ROOM_CELL})
+                walk[i]=p~=nil and bar~="Chasm" and math.abs(p[2]-refY)<=ROOM_LAYER; y[i]=walk[i] and p[2] or refY
                 -- A ground sample is the build's dearest step (about 7 microseconds).
                 R.pace(20)
             end
@@ -3269,10 +3300,10 @@ function M.new()
             local spec=MAP_TYPES[tostring(m.Type)]
             local kind=spec and spec.person and spec.kind
             if m.Type=="QuestMarker" and type(at)=="table" and tonumber(at[1]) and tonumber(at[2]) and tonumber(m.Height) then
-                local quest=uiProps(uiProps(m.JournalItemView).Quest)
-                quests[#quests+1]={handle=tostring(m.Name),name=loca(m.Name) or h.translate("Worldquests","quest target"),
-                    quest=loca(quest.Title),title=type(quest.Title)=="string" and quest.Title or nil,
-                    position={at[1],m.Height,at[2]}}
+                for _,part in ipairs(h.markParts(m)) do
+                    quests[#quests+1]={handle=part.handle,name=part.name or h.translate("Worldquests","quest target"),
+                        quest=part.quest,title=part.title,position={at[1],m.Height,at[2]}}
+                end
             elseif kind then
                 local id=uiProps(m.GameObject).EntityUUID
                 if type(id)=="string" and #id==36 then people[#people+1]={id=id,kind=kind,trader=m.Type=="Trader" or nil}
@@ -3320,6 +3351,63 @@ function M.new()
             h.diagnostic("minimap-trader-marks",{marks=#traderMarks,matched=matched,held=held,apart=apart})
         end
         return quests,people
+    end
+    -- What a quest marker of the map stands for: a list of { handle, name, title, quest }, title the
+    -- quest's handle, quest its words and handle what tells the parts of one marker apart.
+    -- Where targets lie close together the game draws one marker for all of them, without a name
+    -- of its own and often without a quest; its tooltip (Tooltips.xaml, the ls:MapMarker template)
+    -- lists the quests in QuestViews, else the names of the marks in CombinedMapMarkers. Until
+    -- 2026-12-28 such a marker was a row called "?".
+    function h.markParts(m)
+        local function each(list)
+            local out={}
+            for i=1,(list and soft(function() return #list end) or 0) do out[i]=uiProps(soft(function() return list[i] end)) end
+            return out
+        end
+        local function titleOf(view)
+            local title=uiProps(view.Quest).Title
+            return loca(title) and title or nil
+        end
+        local parts,quests,seen={},{},{}
+        local function add(name,title)
+            -- Several parts stand at one place, so the quest tells them apart.
+            local handle=tostring(name)..(title and "/"..title or "")
+            if seen[handle] then return end
+            seen[handle]=true; if title then quests[title]=true end
+            parts[#parts+1]={handle=handle,name=loca(name),title=title,quest=loca(title)}
+        end
+        local own,inner=titleOf(uiProps(m.JournalItemView)),each(m.CombinedMapMarkers)
+        local views={}
+        if not own or (soft(function() return #m.QuestViews end) or 0)>1 then
+            for _,view in ipairs(each(m.QuestViews)) do views[#views+1]=titleOf(view) end
+        end
+        if not own and #views==1 then own=views[1] end
+        if loca(m.Name) then add(m.Name,own) end
+        for _,mark in ipairs(inner) do
+            local view=each(mark.QuestViews)[1]
+            local title=titleOf(uiProps(mark.JournalItemView)) or view and titleOf(view)
+            -- An inner mark that names no quest, in a mark of several, cannot be given to one.
+            if title or #views<2 then add(mark.Name,title or own) end
+        end
+        for _,title in ipairs(views) do if not quests[title] then add(m.Name,title) end end
+        if own and not quests[own] then add(m.Name,own) end
+        if #parts==0 then add(m.Name,nil) end
+        -- The first one met is written down whole: no log showed yet what lies inside one.
+        if #inner>0 and not h.mergedMarkLogged then
+            h.mergedMarkLogged=true
+            local marks={}
+            for i,mark in ipairs(inner) do
+                local at,place=mark.WorldPos,nil
+                if type(at)=="table" then place={at[1],at[2]} end
+                marks[i]={type=tostring(mark.Type),name=loca(mark.Name) or tostring(mark.Name),
+                    quest=loca(titleOf(uiProps(mark.JournalItemView))),views=#each(mark.QuestViews),at=place}
+            end
+            local titles={}
+            for i,title in ipairs(views) do titles[i]=loca(title) end
+            h.diagnostic("merged-quest-mark",{name=tostring(m.Name),quest=loca(own),at={m.WorldPos[1],m.WorldPos[2]},
+                height=m.Height,questViews=titles,marks=marks,parts=parts})
+        end
+        return parts
     end
     function h.readQuestMarkers(node) return (h.readMinimap(node)) end
     function h.readMinimapPeople(node) return select(2,h.readMinimap(node)) end
@@ -3553,12 +3641,22 @@ function M.new()
         local function walk(list,depth)
             for i=1,count(list) do
                 local c=uiProps(soft(function() return list[i] end))
-                local views=c.QuestViews
-                for j=1,count(views) do
-                    local view=uiProps(soft(function() return views[j] end))
+                -- A quest's sub quests hang one deeper, in its view's SubQuestViews, as the
+                -- journal's tree shows them (JournalQuests.xaml): most of Act 1's main line.
+                local open={}
+                local function gather(views)
+                    for j=1,count(views) do
+                        local view=uiProps(soft(function() return views[j] end))
+                        if view.QuestIsInProgress~=false then
+                            open[#open+1]=view; gather(view.SubQuestViews)
+                        end
+                    end
+                end
+                gather(c.QuestViews)
+                for _,view in ipairs(open) do
                     local q=uiProps(view.Quest)
                     local title=type(q.Title)=="string" and q.Title or nil
-                    if title and view.QuestIsInProgress~=false and not seen[title] then
+                    if title and not seen[title] then
                         seen[title]=true
                         local objectives={}
                         local list2=q.Objectives
@@ -3836,7 +3934,8 @@ function M.new()
                     local at=tonumber(heard[key])
                     if at and at>newestAt then newest,newestAt=s,at end
                 end
-                ask[#ask+1]={id=r.questId,steps=ids}
+                local data=qd.q and qd.q[r.questId]
+                ask[#ask+1]={id=r.questId,parent=data and data[4],steps=ids}
                 if h.questSteps and h.questSteps[r.questId.."/#closed"] then r.finished=true end
                 -- A step heard this session is newer than the HUD's journal: its objective is the
                 -- current one (journal order cannot tell, alternatives sit side by side in it).
@@ -3863,8 +3962,9 @@ function M.new()
             r.targets[#r.targets+1]=t; h.markers[t.id]=t
         end
         for _,m in ipairs(markers) do
-            local r=row(m.title or m.quest or "?")
-            if not r.objectives and m.quest then r.name=m.quest end
+            local r=row(m.title or "?")
+            if not m.title then r.name=h.translate("Worldquests","quest target")
+            elseif not r.objectives and m.quest then r.name=m.quest end
             target(r,{id=string.format("quest/%s/%.0f/%.0f/%.0f",m.handle,m.position[1],m.position[2],m.position[3]),
                 position=copy(m.position),name=m.name})
         end
@@ -4611,6 +4711,8 @@ function M.new()
             if item.behind>1 then item.name=h.format("UnexploredPlacesBehind","%s unexplored places",item.behind) end
         end
     end
+    -- Whether the server's last answer is fresh enough for a list (h.scan).
+    function h.sightReady() return h.time()-h.sightAt<=1.2 end
     -- reach (the camera following the cursor): what is seen and what is remembered are kept
     -- within reach m of the character, not within range of the cursor. The scanner range was an
     -- estimate of the camera's leash; with the cursor as the camera, the leash itself
@@ -4649,16 +4751,20 @@ function M.new()
         local function kept(kind) return REMEMBER[kind] and (everything or kind=="doors" or kind=="exits") end
         if memory then
             -- What is in sight now is what will be remembered: name, kind, place, story mark.
-            -- The party is not: the game shows every member's portrait and minimap mark.
+            -- The party is not: the game shows every member's portrait and minimap mark. Nor is
+            -- one the game is still streaming in or out: with its name and most components gone it
+            -- was written over the good row as "Objects", its kind's word (118 of 1591 rows on
+            -- WLD_Main_A, 2026-12-19). Searched and empty is kept too, or an emptied chest comes
+            -- back into the lists once the client has unloaded it.
             for _,item in ipairs(out) do
-                if kept(item.kind) and item.entity and not item.party then
+                if kept(item.kind) and item.entity and item.complete and not item.party then
                     local old=memory.rows[item.id]
                     if not old or old.name~=item.name or old.kind~=item.kind or type(old.position)~="table"
                         or distance(old.position,item.position)>0.5
                         or old.story~=item.story or old.storyInside~=item.storyInside
-                        or old.clutter~=item.clutter then
+                        or old.clutter~=item.clutter or old.contents~=item.contents then
                         remember({"objects",memoryLevel,"rows",item.id},{name=item.name,kind=item.kind,position=copy(item.position),
-                            story=item.story,storyInside=item.storyInside,clutter=item.clutter})
+                            story=item.story,storyInside=item.storyInside,clutter=item.clutter,contents=item.contents})
                     end
                 end
             end
@@ -4681,6 +4787,12 @@ function M.new()
                     -- forgotten: a summon that expired would otherwise stay "seen earlier" for
                     -- good, and one only out of the client's range comes back once loaded.
                     if entity==nil and PERSON_KINDS[row.kind] then gone=true end
+                    -- A trap is one only while the server says so: the row can be from a later
+                    -- save, or from another game on this level, in which the party had found it.
+                    if entity==nil and row.kind=="traps" and not h.traps[id] then gone=true end
+                    -- A thing half unloaded is as good as no longer held: what is left of it has no
+                    -- name and the wrong kind, so it is said from its row.
+                    if entity and not gone and not PERSON_KINDS[row.kind] and not facts(entity,id).complete then entity=nil end
                     local item=entity and not gone and record(entity,id,"visible")
                     -- A remembered person (the player's rule, 2026-12-19) stays "seen earlier" while
                     -- they are where they were seen, as a sighted player keeps someone they passed
@@ -4702,7 +4814,7 @@ function M.new()
                     if entity and not item and not gone then remember({"objects",memoryLevel,"rows",id},nil)
                     elseif not gone then
                         item=item or {id=id,name=row.name,kind=row.kind,position=copy(row.position),visible=true,
-                            clutter=row.clutter}
+                            clutter=row.clutter,contents=row.contents,trap=h.traps[id]}
                         item.remembered=true; item.marker=true; item.near=3
                         item.story=item.story or row.story; item.storyInside=item.storyInside or row.storyInside
                         -- Out of sight a flame or glow is not seen, as a door's state is not.
