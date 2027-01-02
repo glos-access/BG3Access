@@ -1423,4 +1423,20 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">доллар</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">закрывающая скобка</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">звёздочка</content>
+  <content contentuid="BG3AccessSpokenKeyPAGEUP" version="1">Страница вверх</content>
+  <content contentuid="BG3AccessSpokenKeyPAGEDOWN" version="1">Страница вниз</content>
+  <content contentuid="BG3AccessSpokenKeyUP" version="1">Вверх</content>
+  <content contentuid="BG3AccessSpokenKeyDOWN" version="1">Вниз</content>
+  <content contentuid="BG3AccessSpokenKeyLEFT" version="1">Влево</content>
+  <content contentuid="BG3AccessSpokenKeyRIGHT" version="1">Вправо</content>
+  <content contentuid="BG3AccessSpokenKeyBACKSPACE" version="1">Забой</content>
+  <content contentuid="BG3AccessSpokenKeySPACE" version="1">Пробел</content>
+  <content contentuid="BG3AccessSpokenKeyHOME" version="1">Начало</content>
+  <content contentuid="BG3AccessSpokenKeyEND" version="1">Конец</content>
+  <content contentuid="BG3AccessSpokenKeyDELETE" version="1">Удалить</content>
+  <content contentuid="BG3AccessSpokenKeyPERIOD" version="1">Точка</content>
+  <content contentuid="BG3AccessSpokenKeySLASH" version="1">Косая черта</content>
+  <content contentuid="BG3AccessSpokenKeyAPOSTROPHE" version="1">Апостроф</content>
+  <content contentuid="BG3AccessSpokenKeyLEFTBRACKET" version="1">Левая квадратная скобка</content>
+  <content contentuid="BG3AccessSpokenKeyRIGHTBRACKET" version="1">Правая квадратная скобка</content>
 </contentList>

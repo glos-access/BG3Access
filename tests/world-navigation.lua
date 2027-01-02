@@ -3182,4 +3182,50 @@ do
     g.actor({context="A/player",position={0,0,first.position[3]},entity="player",name="Player",combat=false}); g.tick(0.1); g.tick(0.1)
     check(g.acted[#g.acted].position[3]>first.position[3]+10,"the next stage goes on toward them: "..g.acted[#g.acted].position[3]..", "..tostring(g.spoken[#g.spoken]))
 end
+-- The player hears the action before the assigned key in both settings and help.
+do
+    local oldLang,oldExt=Lang,Ext
+    Ext={}
+    local language=assert(loadfile(root.."/tests/localization-fixture.lua"))().install(root,"Turkish")
+    local h=fixture()
+    h.host.translate,h.host.format=language.t,language.f
+    h.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=false,plain=true})
+    h.tick()
+    local settings=h.nav.settings
+    check(settings.label(settings.pages()[2])=="Tuş atamaları","Turkish bindings menu")
+    local count=0
+    for _,row in ipairs(settings.rows("keys")) do
+        if row.binding then
+            local label=settings.label(row)
+            check(label~="" and label~=row.label,"Turkish action label: "..row.binding.id)
+            count=count+1
+        end
+    end
+    check(count==#Keys.defaults,"all bindings are shown")
+    h.key("F1",2)
+    local help=h.spoken[#h.spoken] or ""
+    check(help:find("Hedefe yürü ve kullan, Enter, I",1,true)
+        and help:find("Hedefin işlem menüsünü aç, Backspace",1,true),"Turkish keyboard help: "..help)
+    h.key("M",3); h.key("DOWN"); h.key("RETURN")
+    check(h.spoken[#h.spoken]:find("Gezinme tuşlarını aç veya kapat, Ctrl+Shift+A",1,true),
+        "Turkish assignment readout: "..h.spoken[#h.spoken])
+    h.key("ESCAPE"); h.key("ESCAPE")
+    for _,row in ipairs(settings.rows("keys")) do
+        if row.binding and row.binding.id=="move" then
+            row.binding.chords={Keys.chord("F9",4)}
+            check(settings.value(row)=="Alt+F9","Turkish settings reflect the reassigned key")
+        end
+    end
+    h.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=true,plain=true})
+    h.tick(); h.key("F1",2)
+    help=h.spoken[#h.spoken] or ""
+    check(help:find("Hedefe yürü, Alt+F9",1,true) and help:find("Araç Çubuğunu aç, TAB",1,true),
+        "Turkish combat help with a changed binding: "..help)
+    h.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=false,map=true})
+    h.tick(); h.key("F1",2)
+    help=h.spoken[#h.spoken] or ""
+    check(help:find("Oraya yürü, Alt+F9",1,true) and help:find("Harita imlecini karaktere getir",1,true),
+        "Turkish map help: "..help)
+    Lang,Ext=oldLang,oldExt
+end
 print("World navigation: "..checks.." cursor, floor, scanner, action, audio and binding checks passed")

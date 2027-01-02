@@ -755,6 +755,7 @@ local function withoutExclusions(name)
 end
 
 local function isLandmark(name)
+    if Lang and Lang.lang == "tr" and Lang.turkishLandmark then return Lang.turkishLandmark(name) end
     local stems = landmarkStems()
     if stems == nil then return false end
     name = withoutExclusions(name)

@@ -1423,4 +1423,20 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">right parenthesis</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">asterisk</content>
+  <content contentuid="BG3AccessSpokenKeyPAGEUP" version="1">Page up</content>
+  <content contentuid="BG3AccessSpokenKeyPAGEDOWN" version="1">Page down</content>
+  <content contentuid="BG3AccessSpokenKeyUP" version="1">Up</content>
+  <content contentuid="BG3AccessSpokenKeyDOWN" version="1">Down</content>
+  <content contentuid="BG3AccessSpokenKeyLEFT" version="1">Left</content>
+  <content contentuid="BG3AccessSpokenKeyRIGHT" version="1">Right</content>
+  <content contentuid="BG3AccessSpokenKeyBACKSPACE" version="1">Backspace</content>
+  <content contentuid="BG3AccessSpokenKeySPACE" version="1">Space</content>
+  <content contentuid="BG3AccessSpokenKeyHOME" version="1">Home</content>
+  <content contentuid="BG3AccessSpokenKeyEND" version="1">End</content>
+  <content contentuid="BG3AccessSpokenKeyDELETE" version="1">Delete</content>
+  <content contentuid="BG3AccessSpokenKeyPERIOD" version="1">Period</content>
+  <content contentuid="BG3AccessSpokenKeySLASH" version="1">Slash</content>
+  <content contentuid="BG3AccessSpokenKeyAPOSTROPHE" version="1">Apostrophe</content>
+  <content contentuid="BG3AccessSpokenKeyLEFTBRACKET" version="1">Left bracket</content>
+  <content contentuid="BG3AccessSpokenKeyRIGHTBRACKET" version="1">Right bracket</content>
 </contentList>
