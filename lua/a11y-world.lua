@@ -788,13 +788,22 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- legs of SHORT_LEG m to its points, each leg asked afresh.
     local DETOUR_FACTOR,DETOUR_SLACK,SHORT_LEG=2,20,15
     local DANGER_CALM=10
-    local SERVER_LEG=40
-    local function farthest(nodes,from,limit)
+    local SERVER_LEG,SERVER_MIN_PROGRESS=40,1
+    local function farthest(nodes,from,limit,minProgress)
         local walked,last,pick=0,from,nil
         for _,p in ipairs(nodes) do
-            walked=walked+distance(last,p); last=p
-            if walked>limit then break end
-            pick=p
+            local segment=distance(last,p)
+            if walked+segment>limit then
+                -- Sparse path points can leave no useful leg within the limit. The server
+                -- checks a fresh route to this point before it starts a walk.
+                if minProgress and (not pick or distance(pick,from)<=minProgress) then
+                    local fraction=(limit-walked)/segment
+                    return {last[1]+(p[1]-last[1])*fraction,
+                        last[2]+(p[2]-last[2])*fraction,last[3]+(p[3]-last[3])*fraction}
+                end
+                break
+            end
+            walked,last,pick=walked+segment,p,p
         end
         return pick
     end
@@ -805,7 +814,9 @@ function M.new(host,keys,audio,combat,field,minigames)
     local function ask(send,answer)
         local asked={at=host.time(),answer=answer}
         n.asking=asked
-        if send(function(ok,leg) asked.heard,asked.ok,asked.leg=true,ok==true,leg end) then return true end
+        if send(function(ok,leg,endpoint)
+            asked.heard,asked.ok,asked.leg,asked.endpoint=true,ok==true,leg,endpoint
+        end) then return true end
         n.asking=nil
         return false
     end
@@ -814,7 +825,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         if not a or not a.heard and now-a.at<=ANSWER_WAIT then return end
         n.asking=nil
         if not a.heard then diagnose("server-silent",{waited=now-a.at}) end
-        a.answer(a.ok==true,a.leg,a.heard)
+        a.answer(a.ok==true,a.leg,a.heard,a.endpoint)
     end
     -- answer(ok,stop,reason,leg,number): at once for the game's own order, with the server's word for
     -- a leg it walks (number: which one, for host.legEnded). Until 2026-12-28 the sent message counted
@@ -840,10 +851,10 @@ function M.new(host,keys,audio,combat,field,minigames)
             answer(false,nil,reason)
         end
         if host.walkMove and not n.actor.combat then
-            local pick=(route.cost or math.huge)<=SERVER_LEG and ground or farthest(nodes,from,SERVER_LEG)
-            if pick and distance(pick,from)>1 and ask(function(heard) return host.walkMove(n.actor,pick,heard) end,
-                function(taken,number,heard)
-                    if taken then n.lastOrder="server"; answer(true,copy(pick),nil,"server",number)
+            local pick=(route.cost or math.huge)<=SERVER_LEG and ground or farthest(nodes,from,SERVER_LEG,SERVER_MIN_PROGRESS)
+            if pick and distance(pick,from)>SERVER_MIN_PROGRESS and ask(function(heard) return host.walkMove(n.actor,pick,heard) end,
+                function(taken,number,heard,endpoint)
+                    if taken then n.lastOrder="server"; answer(true,copy(endpoint or pick),nil,"server",number)
                     -- No word from the server, or a fight begun since: no other order after it.
                     elseif not heard or n.actor.combat then answer(false,nil,reason)
                     else shorter() end

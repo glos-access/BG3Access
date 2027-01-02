@@ -340,7 +340,7 @@ function M.new()
     end
     -- A walk leg the controller refused, walked by the server (a11y-world-server, M.walkMove),
     -- which routes to the point again and refuses anything but a short complete route.
-    -- done(ok,number) gets its answer, from the network event. The number goes with the request, so
+    -- done(ok,number,endpoint) gets its answer, from the network event. The number goes with the request, so
     -- a late answer or the end of an older leg cannot be taken for this one's.
     h.walkCount=0
     local function askWalk(request,done)
@@ -529,11 +529,12 @@ function M.new()
             return false
         end
         if type(snapshot)=="table" and snapshot.moveResult then
-            h.diagnostic("combat-move-result",{ok=snapshot.ok,why=snapshot.why,number=snapshot.number})
+            local endpoint=vec(snapshot.endpoint)
+            h.diagnostic("combat-move-result",{ok=snapshot.ok,why=snapshot.why,number=snapshot.number,endpoint=endpoint})
             local asked=h.walkAsked
             if asked and asked.number==snapshot.number then
                 h.walkAsked=nil
-                if asked.done then asked.done(snapshot.ok==true,snapshot.number) end
+                if asked.done then asked.done(snapshot.ok==true,snapshot.number,endpoint) end
             end
             return false
         end

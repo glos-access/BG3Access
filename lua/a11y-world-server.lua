@@ -472,28 +472,31 @@ function M.walkMove(actor,user,point,number)
     if not px then return false,"position unknown" end
     local path=Ext.Level.BeginPathfindingImmediate(actor,{x,y,z})
     if not path then return false,"path allocation failed" end
-    local okPath,why=pcall(function()
+    local okPath,endpoint,why=pcall(function()
         path.CanUseLadders=true; path.CloseEnoughMin=0; path.CloseEnoughMax=0.5
         local found=Ext.Level.FindPath(path)
-        if found~=true or path.DestinationReached~=true or #path.Nodes==0 then return "no complete route" end
+        if found~=true or path.DestinationReached~=true or #path.Nodes==0 then return nil,"no complete route" end
         local last,walked={px,py,pz},0
         for _,node in ipairs(path.Nodes) do local p=node.Position; walked=walked+dist(last,{p[1],p[2],p[3]}); last={p[1],p[2],p[3]} end
-        if dist(last,{x,y,z})>1 then return "route ends away from the point" end
-        if walked>LEG_MAX then return string.format("leg %.0f m, more than %d",walked,LEG_MAX) end
+        if dist(last,{x,y,z})>1 then return nil,"route ends away from the point" end
+        if walked>LEG_MAX then return nil,string.format("leg %.0f m, more than %d",walked,LEG_MAX) end
+        return last
     end)
     Ext.Level.ReleasePath(path)
-    if not okPath then return false,tostring(why) end
-    if why then return false,why end
+    if not okPath then return false,tostring(endpoint) end
+    if not endpoint then return false,why end
     -- An order waits behind the one before it, so that one goes first, as in the game's scripts.
     number=math.tointeger(tonumber(number)) or 0
     local leg={number=number,id=id,user=user,event="A11yGuideMove"..number}
     M.endLeg(id)
     local ok,err=pcall(function()
         Osi.PurgeOsirisQueue(id)
-        Osi.CharacterMoveToPosition(id,x,y,z,"Run",leg.event,number)
+        -- The requested point can lie off the walkable ground. Use the end of the checked route.
+        Osi.CharacterMoveToPosition(id,endpoint[1],endpoint[2],endpoint[3],"Run",leg.event,number)
     end)
-    if ok then M.watchLeg(id,{px,py,pz},actor); M.going[id]=leg end
-    return ok,ok and nil or tostring(err)
+    if not ok then return false,tostring(err) end
+    M.watchLeg(id,{px,py,pz},actor); M.going[id]=leg
+    return true,nil,endpoint
 end
 -- Shift+Delete: stop a server leg the way the game's own scripts stop a scripted walk
 -- (PurgeOsirisQueue after CharacterMoveToPosition, 30 goal files).
@@ -774,12 +777,13 @@ function M.listen()
         if type(request)=="table" and type(request.actor)=="string"
             and (type(request.walk)=="table" or request.stop==true) then
             local actor=Ext.Entity.Get(request.actor)
-            local ok,why
-            if request.walk then ok,why=M.walkMove(actor,event.UserID,request.walk,request.number)
+            local ok,why,endpoint
+            if request.walk then ok,why,endpoint=M.walkMove(actor,event.UserID,request.walk,request.number)
             else ok,why=M.walkStop(actor,event.UserID) end
-            M.lastMove={ok=ok,why=why,point=request.walk,walk=true}
+            M.lastMove={ok=ok,why=why,point=request.walk,endpoint=endpoint,walk=true}
             if not ok then Ext.Utils.PrintWarning("[a11y] walk refused: "..tostring(why)) end
-            soft(function() Ext.Net.PostMessageToUser(event.UserID,M.channel,Ext.Json.Stringify({moveResult=true,ok=ok,why=why,number=request.number})) end)
+            soft(function() Ext.Net.PostMessageToUser(event.UserID,M.channel,
+                Ext.Json.Stringify({moveResult=true,ok=ok,why=why,number=request.number,endpoint=endpoint})) end)
             return
         end
         if type(request)=="table" and type(request.actor)=="string" and type(request.hotkey)=="table" then

@@ -845,6 +845,19 @@ do
     check(purged==nil,"a refused leg leaves the walk under way alone")
     check(Server.walkMove(player,65536,{0,0,2},11) and moved and moved.z==2 and moved.kind=="Run","a short checked leg is walked")
     check(moved.purged=="player" and moved.event=="A11yGuideMove11" and moved.move==11,"in place of the one before, under its own name and number")
+    local handler,reply
+    local post=Ext.Net.PostMessageToUser
+    Ext.Events.NetMessage={Subscribe=function(_,fn) handler=fn; return 7 end,Unsubscribe=function() end}
+    Ext.Net.PostMessageToUser=function(_,_,body) h.accept(Ext.Json.Parse(body)) end
+    Server.listen()
+    path.Nodes={{Position={0,0,2.73}}}
+    moved=nil
+    h.walkMove(actor,{0,0,2},function(ok,_,endpoint) if ok then reply=endpoint end end)
+    handler({Channel=Server.channel,UserID=65536,Payload=requests[#requests]})
+    check(moved and moved.z==2.73,"the server orders movement to the checked endpoint")
+    check(reply and reply[3]==2.73,"the client receives the same checked endpoint")
+    Server.stop()
+    Ext.Net.PostMessageToUser=post; Ext.Events.NetMessage=nil; path.Nodes=nodes
     -- The end of a leg, from the story's events: EntityEvent(object, event), CharacterMoveToCancelled
     -- (character, id). The character comes as name and uuid in one, as the Osiris log writes it.
     do

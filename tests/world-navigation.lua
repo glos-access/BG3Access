@@ -2091,6 +2091,34 @@ do
     g.tick(1.1); check(#g.spoken==before+1 and last()=="Movement unavailable" and g.nav.walkWatch==nil,"no answer is no walk: "..last())
     answers[9](true,9); g.tick(0.1); check(#g.spoken==before+1,"and one that comes after that changes nothing")
 end
+-- The route to Arron had no usable node within the 40 m limit (2026-12-31).
+for _,accepted in ipairs({true,false}) do
+    local g=fixture()
+    local from={209.13760375976563,28.2451171875,453.1844787597656}
+    local nearby={209.11834716796875,28.268356323242188,453.4610290527344}
+    local beyond={205.23577880859375,30.457910537719727,493.23443603515625}
+    local goal={204.75,27.257230758666992,516.75}
+    local trader={id="map/arron",name="Arron",kind="neutrals",position=goal,visible=true,mapMarker="Trader"}
+    g.host.mapScan=function() return {trader} end
+    g.host.act=function() return false,"Movement unavailable" end
+    g.route({reached=true,cost=64.2,nodes={nearby,beyond,goal},destination=goal})
+    local sent,reply
+    g.host.walkMove=function(_,point,done) sent,reply=point,done; return true end
+    g.actor({context="A/player",position=from,entity="player",id="player",name="Player",combat=false,keyboard=true,map=true})
+    g.tick(1)
+    g.nav.selected=trader.id; g.nav.touched="scanner"
+    g.key("DELETE")
+    check(sent and sent[3]>492 and sent[3]<beyond[3],"the map walk asks the server to check a point before the gap's far end")
+    check(g.nav.walkWatch==nil,"the walk waits for the server to validate the point")
+    local endpoint=sent and {sent[1],sent[2],sent[3]-0.73}
+    reply(accepted,1,accepted and endpoint or nil); g.tick(0.1)
+    if accepted then
+        check(g.nav.walkWatch and g.nav.walkWatch.position[3]==endpoint[3] and g.nav.walkWatch.final[3]==goal[3],
+            "the server leg watches the checked endpoint and keeps the map target")
+    else
+        check(g.nav.walkWatch==nil and g.spoken[#g.spoken]=="Movement unavailable","a point the server refuses starts no walk")
+    end
+end
 -- The live test's journal: a walk, and how it ended (2026-11-30).
 do
     local trip=fixture()
