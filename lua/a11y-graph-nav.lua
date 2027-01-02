@@ -40,6 +40,43 @@ local SKILLS_OPEN_KEYS = { "ESCAPE" }
 local READER_KEY = { LEFT = "HOME", RIGHT = "END" }
 
 local PAD_STEP = { UP = -1, LEFT = -1, DOWN = 1, RIGHT = 1 }
+-- The search by typing compares letters, not bytes: a label and what was typed are both
+-- put in lower case and without their accents, so "u" finds "Über", "e" finds "ёж" and a
+-- Polish name is found from a keyboard that types its base letters. The extender's Lua
+-- lowers ASCII only, so the letters of the game's languages are lowered here by their place
+-- in Unicode: Latin-1, Latin Extended-A, and Cyrillic. It needs Lua's utf8 library, which
+-- an older extender does not open: there the search is off (canSearch) and the table is
+-- never built, so every screen works as before.
+local BARE
+local function bare()
+    if BARE then return BARE end
+    BARE = {}
+    for base, marked in pairs({ a = "àáâãäåąā", c = "çćč", d = "ď", e = "èéêëęěē", g = "ğ", i = "ìíîïıī",
+        l = "ł", n = "ñńň", o = "òóôõöőō", r = "ř", s = "śšş", t = "ť", u = "ùúûüůűū", y = "ýÿ", z = "źżž",
+        ["е"] = "ё" }) do
+        for _, code in utf8.codes(marked) do BARE[code] = base end
+    end
+    BARE[0xDF] = "ss"
+    return BARE
+end
+function M.fold(text)
+    local BARE = bare()
+    local out = {}
+    for _, code in utf8.codes(text) do
+        if code >= 0x41 and code <= 0x5A then code = code + 32
+        elseif code >= 0xC0 and code <= 0xDE and code ~= 0xD7 then code = code + 32
+        elseif code == 0x178 then code = 0xFF
+        elseif (code >= 0x100 and code <= 0x137) or (code >= 0x14A and code <= 0x177) then
+            if code % 2 == 0 then code = code + 1 end
+        elseif (code >= 0x139 and code <= 0x148) or (code >= 0x179 and code <= 0x17E) then
+            if code % 2 == 1 then code = code + 1 end
+        elseif code >= 0x400 and code <= 0x40F then code = code + 80
+        elseif code >= 0x410 and code <= 0x42F then code = code + 32 end
+        out[#out + 1] = BARE[code] or utf8.char(code)
+    end
+    return table.concat(out)
+end
+
 function M.new(host, K, T, P)
     T = T or _G.Tooltips
     local n = { active = false, states = {}, stateContexts = {}, open = {}, widgetOf = {}, passiveSpeech = {}, gapsNoted = {}, serial = 0,
@@ -67,43 +104,8 @@ function M.new(host, K, T, P)
         return value ~= nil and tostring(value) or host.translate("h823595e6g550fg4614gb1ddgdcd323bb4c69", "empty")
     end
 
-    -- The search by typing compares letters, not bytes: a label and what was typed are both
-    -- put in lower case and without their accents, so "u" finds "Über", "e" finds "ёж" and a
-    -- Polish name is found from a keyboard that types its base letters. The extender's Lua
-    -- lowers ASCII only, so the letters of the game's languages are lowered here by their place
-    -- in Unicode: Latin-1, Latin Extended-A, and Cyrillic. It needs Lua's utf8 library, which
-    -- an older extender does not open: there the search is off (canSearch) and the table is
-    -- never built, so every screen works as before.
     local function canSearch() return utf8 ~= nil and host.canType ~= nil and host.canType() end
-    local BARE
-    local function bare()
-        if BARE then return BARE end
-        BARE = {}
-        for base, marked in pairs({ a = "àáâãäåąā", c = "çćč", d = "ď", e = "èéêëęěē", g = "ğ", i = "ìíîïıī",
-            l = "ł", n = "ñńň", o = "òóôõöőō", r = "ř", s = "śšş", t = "ť", u = "ùúûüůűū", y = "ýÿ", z = "źżž",
-            ["е"] = "ё" }) do
-            for _, code in utf8.codes(marked) do BARE[code] = base end
-        end
-        BARE[0xDF] = "ss"
-        return BARE
-    end
-    local function fold(text)
-        local BARE = bare()
-        local out = {}
-        for _, code in utf8.codes(text) do
-            if code >= 0x41 and code <= 0x5A then code = code + 32
-            elseif code >= 0xC0 and code <= 0xDE and code ~= 0xD7 then code = code + 32
-            elseif code == 0x178 then code = 0xFF
-            elseif (code >= 0x100 and code <= 0x137) or (code >= 0x14A and code <= 0x177) then
-                if code % 2 == 0 then code = code + 1 end
-            elseif (code >= 0x139 and code <= 0x148) or (code >= 0x179 and code <= 0x17E) then
-                if code % 2 == 1 then code = code + 1 end
-            elseif code >= 0x400 and code <= 0x40F then code = code + 80
-            elseif code >= 0x410 and code <= 0x42F then code = code + 32 end
-            out[#out + 1] = BARE[code] or utf8.char(code)
-        end
-        return table.concat(out)
-    end
+        local fold = M.fold
     -- A search stands only where it was made: on its screen, with the cursor on its hit. It has
     -- no time limit: a pause of 1.5 s ended it, and the same letter pressed again after
     -- listening to a name started anew on the entry the cursor was on instead of walking on
@@ -1352,7 +1354,17 @@ function M.new(host, K, T, P)
                 if (key or #pads > 0) and host.inputSeen then host.inputSeen(now) end
                 local snapshot, reason = host.snapshot()
                 n.lastScan = now
-                if not snapshot then detach(reason); return end
+                if not snapshot then
+                    -- The world uses this same input queue for typed place names. A game
+                    -- screen always takes priority. Do not reset the queue between letters.
+                    local world = _G.WorldUI and _G.WorldUI.nav
+                    if not n.active and world and world.placeTyping and world.placeTyping() then
+                        if context == world.context then world.placeInput(letter, key) end
+                        return
+                    end
+                    detach(reason)
+                    return
+                end
                 local attachDelay = snapshot.attachDelay
                 -- A dismissed confirmation can expose the old parent for a
                 -- few frames before loading replaces it. Settle that parent

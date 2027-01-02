@@ -2,7 +2,7 @@
 -- Original design/code: Bradley Renshaw (2026), zlib; license in assets/world-navigation/.
 -- Game queries/actions are injected: this module owns no engine pointers.
 local M={}
-local defaults={speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
+local defaults={speed=4.572,step=1.524,range=40,placesRange=100,includeUnvisited=false,sonarRange=12,wallRange=4.572,
     volume=0.6,walls="continuous",sonar="continuous",slope=true,wallSlide=false,
     primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
     rememberSeen=true,marks=true,usePassages=true,autoJump=true,confirmBattle=true,bindings={},radarSounds={},northUp=true,cameraFollows=true,sayLit=false,sayCreatureRace=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
@@ -85,6 +85,9 @@ function M.new(host,keys,audio,combat,field,minigames)
         local value=n.config[key]
         n.config[key]=type(value)=="number" and value==value and math.max(bounds[1],math.min(bounds[2],value)) or defaults[key]
     end
+    -- 0 follows the scanner. -1 covers the whole level.
+    local range=n.config.placesRange
+    if range~=-1 and (range<0 or range>500 or range%5~=0) then n.config.placesRange=defaults.placesRange end
     for _,key in ipairs({"walls","sonar"}) do
         if n.config[key]~="off" and n.config[key]~="moving" and n.config[key]~="continuous"
             and not (key=="walls" and n.config[key]=="changes") then n.config[key]="continuous" end
@@ -257,6 +260,10 @@ function M.new(host,keys,audio,combat,field,minigames)
         n.touched=kind
         diagnose("touched",{touched=kind})
     end
+    local function inPlaces() return not n.map and categories[n.category].id=="places" end
+    local function matchesPlace(item)
+        return not item.anonymous and host.foldPlace(item.name):find(n.placeQuery,1,true)
+    end
     local function rebuild()
         local started=clock()
         n.view={}; local cat=categories[n.category]; local sub=cat.subs[n.subcategory]
@@ -271,7 +278,11 @@ function M.new(host,keys,audio,combat,field,minigames)
             elseif sub=="searched" then -- n.looted fills it, below
             else
                 local inSub=sub=="all" or item.kind==sub or sub=="markers" and item.poi==true
-                if itemMatches(item,cat.id) and inSub then n.view[#n.view+1]=item end
+                if itemMatches(item,cat.id) and inSub then
+                    if not n.placeQuery or matchesPlace(item) then
+                        n.view[#n.view+1]=item
+                    end
+                end
             end
         end
         -- Searched and empty: out of every other list, here alone, so a body or chest already
@@ -281,6 +292,18 @@ function M.new(host,keys,audio,combat,field,minigames)
             for _,item in ipairs(n.looted or {}) do
                 if matches(item.kind,cat.id) then n.view[#n.view+1]=item end
             end
+        end
+        -- If the cursor is inside two places, read the smaller one first.
+        if cat.id=="places" then
+            table.sort(n.view,function(a,b)
+                if a.distance~=b.distance then return a.distance<b.distance end
+                if (a.inside==true)~=(b.inside==true) then return a.inside==true end
+                if a.inside then
+                    local sizeA,sizeB=a.nearbyPlace.area or 0,b.nearbyPlace.area or 0
+                    if sizeA~=sizeB then return sizeA<sizeB end
+                end
+                return a.id<b.id
+            end)
         end
         -- Followed quests first, then the journal's own order (main story, then its section's
         -- priority), then nearest. Other story items come last.
@@ -301,7 +324,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- On the journal's map (map mode) the list is what the map draws, nothing else.
         local found
         if n.map then found=host.mapScan and host.mapScan(n.cursor,n.actor,n.config)
-        else found=host.scan(n.cursor,n.config.range,n.actor,n.config,n.scanReach()) end
+        else found=host.scan(n.cursor,n.config.range,n.actor,n.config,n.scanReach(),n.placeQuery~=nil) end
         tally("scans",clock()-started,(force and "forced " or "")..(found and #found or 0)
             ..(host.scanParts and " ["..host.scanParts.."]" or ""))
         n.scanAvailable=found~=nil; n.items=found or {}
@@ -324,7 +347,8 @@ function M.new(host,keys,audio,combat,field,minigames)
             item.aside=n.config.hideFurnishings and item.clutter~=nil and not item.story
                 and not item.storyInside and not item.poi or nil
             if item.visible==true and item.id and item.position and not seen[item.id] and not targetless then
-                seen[item.id]=true; unique[item.id]=true; item.distance=(n.map and flat or distance)(n.cursor,item.position)
+                seen[item.id]=true; unique[item.id]=true
+                item.distance=item.placeDistance or (n.map and flat or distance)(n.cursor,item.position)
                 if looted then hidden[#hidden+1]=item else out[#out+1]=item end
             end
         end
@@ -334,6 +358,10 @@ function M.new(host,keys,audio,combat,field,minigames)
         table.sort(n.items,nearest); table.sort(n.looted,nearest)
         if n.selected and not unique[n.selected] then n.selected=nil end
         rebuild()
+        if n.placeQuery and n.selected then
+            local item=selected()
+            if item and not matchesPlace(item) then n.selected=nil end
+        end
         -- A trap the party has just found (the game shows one once a check spots it), said once
         -- with its place; a walk the mod started stops (n.danger), as a sighted player stops at
         -- the red outline.
@@ -430,6 +458,32 @@ function M.new(host,keys,audio,combat,field,minigames)
         speak(lead(prefix,text))
         if t and not n.map then n.audio.review(t,n) end
     end
+    local function describePassage(name,point,reference,estimate,entrance)
+        local dx,dz=point[1]-reference[1],point[3]-reference[3]
+        local bearing=dx*dx+dz*dz<0.01 and T("Here","here") or compass(math.atan(dx,dz)*180/math.pi)
+        local metres=length(estimate)
+        if entrance then
+            return F("PlaceViaNamed","%s, about %s, via %s, entrance %s",name,metres,entrance,bearing)
+        end
+        return F("PlaceVia","%s, about %s, passage %s",name,metres,bearing)
+    end
+    local function describePlace(item)
+        local point,name=item.position,item.name
+        if item.inside then return F("PlaceHere","%s, here",name) end
+        local blocked=item.noWay
+        if not item.via and not blocked and n.actor and not n.actor.combat and host.placeApproach then
+            local ground,route=host.placeApproach(item.nearbyPlace,n.actor,item.unvisited,true)
+            if ground and route then point=ground
+            elseif ground and same(ground,n.actor.position) then return F("PlaceHere","%s, here",name)
+            else blocked=true end
+        end
+        if item.via then
+            return describePassage(name,point,spatialFrom(),item.distance,item.entranceName)
+        end
+        local direction=spatial(point)
+        if blocked then return F("PlaceBlocked","%s, %s, no route found",name,direction) end
+        return F("PlaceDirection","%s, %s",name,direction)
+    end
     -- listed: the kind the list being stepped through is made of (a subcategory, or comma's
     -- allies); its name is not said again on every entry. Nor is "allies" on a party member.
     local function describe(item,index,count,prefix,listed,noCue)
@@ -500,7 +554,8 @@ function M.new(host,keys,audio,combat,field,minigames)
         if n.config.questHelp~="off" and item.story then
             text=text..", "..T("h489da407g8c63g442bgb59dg4f13763ceedd", "story item")
         end
-        text=text..", "..(item.inside and T("Here","here") or spatial(item.position))
+        if item.nearbyPlace then text=describePlace(item)
+        else text=text..", "..(item.inside and T("Here","here") or spatial(item.position)) end
         if item.breakable then text=text..", "..T("Breakable", "can be broken") end
         -- A downed creature has no health said (record leaves it out): its state is the game's own
         -- status in the effects below ("Sterbend"), not a word of ours from its 0, which said it
@@ -522,7 +577,8 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- A group key reviews what is near; the unexplored places stay in their subcategory.
         if group then list={}; for _,item in ipairs(n.items) do if itemMatches(item,group) and not item.placeRow then list[#list+1]=item end end end
         if #list==0 then
-            if group=="exits" and n.map then speak(lead(prefix,T("NoObjectsInThisCategory", "No objects in this category")))
+            if n.placeQuery and not group then speak(T("PlaceNoMatch","No matching places"))
+            elseif group=="exits" and n.map then speak(lead(prefix,T("NoObjectsInThisCategory", "No objects in this category")))
             elseif group=="exits" then
                 speak(lead(prefix,host.roomAt and host.roomAt(n.cursor) and T("NoExitsFromThisRoom", "No exits from this room")
                     or T("NoRoomMapYet", "No room map yet")))
@@ -646,6 +702,57 @@ function M.new(host,keys,audio,combat,field,minigames)
     local function release()
         host.release(); if host.padRelease then host.padRelease() end
         n.held={}; n.wasMoving=false; n.stepAt=0; n.serial=n.serial+1
+    end
+    local function releasePlaceTyping()
+        if not n.placeText then return end
+        n.placeText=nil
+        if host.releaseTyping then host.releaseTyping() end
+        release()
+    end
+    local function endPlaceSearch()
+        releasePlaceTyping()
+        if n.placeQuery then n.placeQuery=nil; n.lastScan=-math.huge end
+    end
+    local function openPlaces(search)
+        endPlaceSearch()
+        for i,cat in ipairs(categories) do if cat.id=="places" then n.category=i; break end end
+        n.subcategory=1
+        n.selected,n.tour,n.tourAnchor=nil,nil,nil
+        touch("scanner")
+        browse(1,nil,T("WorldCategoryplaces","Places"))
+        if search and host.canType and host.canType() and host.publishTyping and host.publishTyping(n.context) then
+            n.placeText=""
+            speak(T("PlaceSearchPrompt","Type a place name. Page Up and Page Down browse matches. Escape returns to nearby places"),false)
+        end
+    end
+    function n.placeTyping()
+        return n.placeText~=nil and n.actor and n.actor.keyboard~=false and not n.actor.combat
+            and not n.menu and inPlaces()
+    end
+    local function cancelPlaceSearch()
+        diagnose("place-search-cancel",{})
+        openPlaces()
+    end
+    function n.placeInput(letter,key)
+        if not n.placeTyping() then return end
+        if key=="ESCAPE" then cancelPlaceSearch(); return end
+        local text=n.placeText
+        if key=="BACKSPACE" then
+            local last=utf8.offset(text,-1)
+            if last then text=text:sub(1,last-1) end
+        elseif key=="SPACE" then text=text.." "
+        elseif letter then text=text..letter
+        else return end
+        local wasFiltering=n.placeQuery~=nil
+        n.placeText=text
+        n.placeQuery=text:find("%S") and host.foldPlace(text) or nil
+        n.selected,n.tour,n.tourAnchor=nil,nil,nil
+        if wasFiltering~=(n.placeQuery~=nil) then
+            refresh(host.time(),true)
+        else
+            rebuild()
+        end
+        browse(1,nil,n.placeQuery and text or T("WorldCategoryplaces","Places"),true)
     end
     -- A flick-stepped cell aims the game's hover each frame while it holds (a11y-combat-host
     -- aimPoint); whatever ends it gives the hover back to the game.
@@ -875,6 +982,11 @@ function M.new(host,keys,audio,combat,field,minigames)
     local useOnArrival
     -- A walk nobody takes: said, and the use that waited for its end goes with it.
     local function refused(reason) n.useOnArrival=nil; speak(reason or walkRefused()) end
+    local function placeStopped(name)
+        local at=host.place and host.place(n.actor.position,n.actor)
+        speak(at and F("PlaceStopped","Stopped at %s. No route to %s",at,name)
+            or T("GuideNoRoute","No route toward the target"))
+    end
     local function walkNow(target,guide,search)
         -- How many passages, jumps and hops the walk has behind it, set by the watchers for this
         -- walk alone: taken now, as its searches may go on in later frames (walk, below).
@@ -901,11 +1013,17 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- An unexplored opening or a room exit is walked to on the game's own path; the
         -- host checks it is still walkable navigation ground.
         local opening=not fresh and item and item.marker and host.resolve(item.id,n.actor)
-        local ground,route
+        local ground,route,placePass
         if place then
-            ground,route=host.placeApproach(place,n.actor)
-            if not ground then speak(T("GuideNoRoute","No route toward the target")); return end
-            if not route and same(ground,n.actor.position) then speak(T("Here","here")); return end
+            ground,route,placePass=host.placeApproach(place,n.actor,item.unvisited and n.config.includeUnvisited)
+            diagnose("place-approach",{id=item.id,point=ground,reached=route and route.reached or false,
+                passage=placePass and placePass.id})
+            if not ground then placeStopped(item.name); return end
+            if not route and same(ground,n.actor.position) then
+                if continued then speak(F("PlaceReached","Arrived at %s",item.name))
+                else speak(T("Here","here")) end
+                return
+            end
         elseif not fresh then
             ground=opening and copy(portal and opening.passageFrom or opening.position) or surface(n.cursor,0.4)
         end
@@ -927,7 +1045,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         if exact then ground=groundNear(ground) or ground end
         -- What the walk goes toward, kept for End (howFar): the target itself, also
         -- while walking to a door or an edge on the way.
-        local aim=copy(fresh and fresh.position or ground)
+        local aim=copy(placePass and placePass.position or fresh and fresh.position or ground)
         local near
         if not exact then near=opening and opening.near or guide and fresh and not fresh.entity and (item.near or 3) or nil end
         if not place then
@@ -953,10 +1071,10 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- side (usePassage, watchPassage), at most MAX_PASSAGES in one walk; off, it stops and
         -- says how to go through. A passage the game does route through needs none of this: the
         -- move order walks through it (host.path).
-        if (not route or not route.reached) and not place and host.passageOnWay and not n.actor.combat
+        if (not route or not route.reached) and (not place or placePass) and host.passageOnWay and not n.actor.combat
             and (passageChain or 0)<MAX_PASSAGES then
             local goal=fresh and fresh.position or ground
-            local pass=goal and host.passageOnWay(n.actor.position,goal,n.actor.entity)
+            local pass=placePass or goal and host.passageOnWay(n.actor.position,goal,n.actor.entity)
             if pass and pass.disabled then
                 -- The way on is a passage the game does not let be used plainly: said, and no
                 -- walk to it (a hop toward the goal would only circle the wall).
@@ -999,7 +1117,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         end
         -- No way but through a door the character cannot open: go to that door, as a sighted
         -- player walks up to the gate in the way; the arrival prompt uses the current bindings.
-        if (not route or not route.reached) and host.doorOnWay and not n.actor.combat then
+        if not placePass and (not route or not route.reached) and host.doorOnWay and not n.actor.combat then
             local door=host.doorOnWay(n.actor.position,fresh and fresh.position or ground,n.actor.entity,fresh and fresh.entity,near)
             -- Nearby places must not point out a hidden entrance.
             if place and door and not door.seen then door=nil end
@@ -1015,16 +1133,14 @@ function M.new(host,keys,audio,combat,field,minigames)
                         followed()
                         n.walkWatch={target=what.target,quest=what.quest,goal=aim,goalNear=near,named=item~=nil,position=copy(stop),started=host.time(),expect=toDoor.cost,
                             still=host.time(),last=copy(n.actor.position),final=leg and copy(toDoor.destination) or nil,legs=leg and 1 or nil,
-                            server=number,door=true}
+                            server=number,door=true,doorName=place and door.name or nil}
                         speak(F("MovingToDoor","Moving to the shut door on the way, %s",length(toDoor.cost or door.along)))
                     else refused(reason) end
                 end)
                 release(); return
             end
         end
-        if place and not route then
-            speak(T("GuideNoRoute","No route toward the target")); return
-        end
+        if place and not route then placeStopped(item.name); return end
         -- No way but a jump across a gap (host.jumpToward, GO Mods' idea): walk to the edge, and
         -- there the landing goes under the cursor. With "Jump across gaps on the way" on, the walk
         -- jumps itself with the game's own Jump, readied from its bar and used at the landing
@@ -1142,6 +1258,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                 -- target (live 2026-12-12: one hop of 30 m, then silence with 267 m to go).
                 -- Getting to a place's point counts it as stood in (host.placeVisited).
                 if item and item.placeRow and not item.entrance and not hopLeft then n.walkWatch.place=item.id end
+                if place then n.walkWatch.placeGoal=place end
                 -- An unexplored place's entrance row (another island): the passage there is used on
                 -- arrival as any other on the way, and the walk goes on to the place.
                 if item and item.entrance and item.passage and not hopLeft and (passageChain or 0)<MAX_PASSAGES then
@@ -1297,7 +1414,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- An exit used as the walk's target: crossing it is the end, the game names the place.
         if pw.passage and pw.passage.final then journal("arrive",{target=pw.passage.name,result="passageCrossed",passages=pw.count}); return end
         local item=pw.item
-        if item and item.id then
+        if item and item.id and not item.nearbyPlace then
             local found
             for _,it in ipairs(n.items) do if it.id==item.id then found=it; break end end
             -- The place set out for, its row gone because the party now stands in it or it is
@@ -1419,18 +1536,21 @@ function M.new(host,keys,audio,combat,field,minigames)
         end
         -- A jump needs a closer approach than an ordinary walk.
         local tolerance=w.jump and not w.final and 0.5 or 2
-        if ended then result=left<=tolerance and "arrived" or "stopped"
-        elseif left<=tolerance and not w.server then result="arrived"
+        -- Reaching an intermediate leg can happen outside the place.
+        local moreLegs=w.final and distance(here,w.final)>2.5
+        local reached=left<=tolerance and (moreLegs or not w.placeGoal or not host.insidePlace or host.insidePlace(w.placeGoal,here))
+        if ended then result=reached and "arrived" or "stopped"
+        elseif reached and not w.server then result="arrived"
         elseif distance(here,w.last)>0.2 then w.still=now; w.last=copy(here)
         elseif w.server then
-            if now-w.still>=WALK_UNKNOWN then result=left<=tolerance and "arrived" or "stopped" end
+            if now-w.still>=WALK_UNKNOWN then result=reached and "arrived" or "stopped" end
         else
             local over=host.walkEnded and host.walkEnded(n.actor)
             if now-w.still>=(over and WALK_OVER or over==false and WALK_STUCK or WALK_UNKNOWN) then result="stopped" end
         end
         -- The next leg: a fresh route from here to the end, ordered the same way. Not in a fight
         -- (the fight's own moves take over) and not past 60 legs.
-        if result=="arrived" and w.final and distance(here,w.final)>2.5 then
+        if result=="arrived" and moreLegs then
             local route=not n.actor.combat and w.legs<60 and reach(here,w.final,n.actor.entity,nil,1)
             local function nextLeg(ok,stop,_,leg,number)
                 local at=host.time()
@@ -1478,6 +1598,7 @@ function M.new(host,keys,audio,combat,field,minigames)
             n.walkWatch=nil
             journal("arrive",{target=w.target,quest=w.quest,result="passage",legs=w.legs,left=math.floor(distance(here,w.passage.position)+0.5)})
             if distance(here,w.passage.position)<=PASSAGE_NEAR then usePassage(w.passage)
+            elseif w.passage.item and w.passage.item.nearbyPlace then placeStopped(w.passage.item.name)
             else speak(T("GuideNoRoute", "No route toward the target")) end
             return
         elseif w.jump and result then
@@ -1492,8 +1613,12 @@ function M.new(host,keys,audio,combat,field,minigames)
         elseif result=="arrived" and w.door then
             n.useOnArrival=nil
             local use=n.keysFor("interactCursor")
-            speak(F("AtShutDoor", "At the shut door; %s selects it, %s acts on it", n.keysFor("objects"),
-                use=="RETURN" and T("KeyEnter", "Enter") or use))
+            local selectKey=n.keysFor("objects")
+            if use=="RETURN" then use=T("KeyEnter","Enter") end
+            speak(w.doorName and F("PlaceDoorStopped","Stopped at %s. The door is shut. %s selects it, %s acts on it",w.doorName,selectKey,use)
+                or F("AtShutDoor","At the shut door; %s selects it, %s acts on it",selectKey,use))
+        elseif result=="arrived" and w.placeGoal then
+            speak(F("PlaceReached","Arrived at %s",w.target))
         elseif result=="arrived" and (w.guide or w.marker) and not n.useOnArrival then speak(T("GuideArrived", "Arrived; the target is near")) end
         -- Stood still from the start: the game took the order and did nothing with it. Said, so
         -- a walk never ends in silence (the use waiting for its end goes with it).
@@ -1505,7 +1630,9 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- is still tried and speaks for itself. In a fight the plan has said what is left.
         local short=not w.jump and result=="stopped" and not n.actor.combat
             and F("WalkStoppedShort", "The walk stopped, %s to go", length(distance(here,w.final or w.position))) or nil
-        if short and not n.useOnArrival then speak(short) end
+        if short and not n.useOnArrival then
+            if w.placeGoal then placeStopped(w.target) else speak(short) end
+        end
         if result then
             n.walkWatch=nil
             if result=="arrived" and w.place and host.placeVisited then host.placeVisited(w.place); n.lastScan=-math.huge end
@@ -1627,6 +1754,7 @@ function M.new(host,keys,audio,combat,field,minigames)
             if not item then speak(noTargetText(row)); return end
         end
         if item.travel then speak(F("QuestFastTravelHow", "Open the map with Ctrl+%s and travel to this waypoint", gameKey("M"))); return end
+        if item.nearbyPlace then releasePlaceTyping() end
         return walk(item,true)
     end
     -- End: how far is left (the player's wish, 2026-12-13: while walking on, nothing
@@ -1636,8 +1764,22 @@ function M.new(host,keys,audio,combat,field,minigames)
     local function howFar()
         if not n.actor then speak(T("MovementUnavailable", "Movement unavailable")); return end
         local w=n.walkWatch
+        local passage=w and w.passage or n.passageWatch and n.passageWatch.passage
+        local place=passage and passage.item or not w and activeTarget(selected())
         local name,point,near
-        if w and w.goal then
+        if place and place.nearbyPlace then
+            local here=n.actor.position
+            local unvisited=place.unvisited and n.config.includeUnvisited
+            if host.placeTravelEstimate then
+                local entrance,metres,label=host.placeTravelEstimate(place.nearbyPlace,here,unvisited)
+                if entrance then speak(describePassage(place.name,entrance,here,metres,label)); return end
+                if entrance==false then placeStopped(place.name); return end
+            end
+            if host.placeApproach then point=host.placeApproach(place.nearbyPlace,n.actor,unvisited,true) end
+            if not point then placeStopped(place.name); return end
+            if same(point,here) then speak(F("PlaceHere","%s, here",place.name)); return end
+            name=place.name
+        elseif w and w.goal then
             name,point,near=w.named and w.target or nil,w.goal,w.goalNear
         else
             local item=activeTarget(selected())
@@ -1722,6 +1864,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         if not fightAsk(item.name,tostring(item.id),item.passageFrom or item.position,not item.marker and item.entity or nil,item.near) then return end
         -- A surface picked in the scanner is gone to: there is nothing on it to use.
         if item.surfaceType then return walk(item,true) end
+        if item.nearbyPlace then releasePlaceTyping() end
         if item.marker or item.nearbyPlace or n.actor.combat then return interact(item) end
         local fresh=host.resolve(item.id,n.actor)
         local inSight=fresh and fresh.visible==true and fresh.entity~=nil and fresh.position
@@ -2048,6 +2191,8 @@ function M.new(host,keys,audio,combat,field,minigames)
         {key="sonarRange",label="Sonar range",delta=1,min=2,max=50},
         {key="wallRange",label="Wall tone range",delta=0.3048,min=1,max=12},
         {key="range",label="Scanner range",delta=5,min=5,max=100},
+        {key="placesRange",label="Places range",delta=5,min=0,max=500},
+        {key="includeUnvisited",label="Include unvisited places",boolean=true},
         {key="sayCreatureRace",label="Speak species with names",boolean=true},
         {key="padChords",label="Pad chords",boolean=true},
         {key="padLayout",label="Pad layout",values={"dpad","chords"}},
@@ -2112,6 +2257,11 @@ function M.new(host,keys,audio,combat,field,minigames)
             return table.concat(labels,", ")
         elseif row.key then
             local v=n.config[row.key]
+            if row.key=="placesRange" then
+                if v==0 then return T("PlaceScannerRange","Scanner range") end
+                if v<0 then return T("PlaceWholeLevel","Whole level") end
+                return length(v)
+            end
             return type(v)=="boolean" and (v and T("On", "on") or T("Off", "off"))
                 or type(v)=="number" and string.format("%.2f",v) or E(v)
         end
@@ -2120,12 +2270,19 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- Left and Right on a setting (dir -1 or 1); an on/off one flips either way.
     function settings.change(row,dir)
         if not row.key then return false end
-        if row.boolean then n.config[row.key]=not n.config[row.key]
+        if row.key=="placesRange" then
+            local value=n.config.placesRange
+            if value<0 then value=dir>0 and 0 or row.max
+            elseif value==0 and dir<0 or value==row.max and dir>0 then value=-1
+            else value=value+dir*row.delta end
+            n.config.placesRange=value
+        elseif row.boolean then n.config[row.key]=not n.config[row.key]
         elseif row.values then
             local index=1; for i,v in ipairs(row.values) do if v==n.config[row.key] then index=i; break end end
             n.config[row.key]=row.values[(index-1+dir)%#row.values+1]
         else n.config[row.key]=math.max(row.min,math.min(row.max,n.config[row.key]+dir*row.delta)) end
         if row.key=="primary" then n.overlay=n.config.primary end
+        n.lastScan=-math.huge
         save(); return true
     end
     -- Each page restores its own: the settings leave the keys alone, the keys the settings.
@@ -2348,6 +2505,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     end
     local function helpIds(fight)
         local ids={}
+        if not fight then ids[#ids+1]="places" end
         for _,id in ipairs(HELP) do ids[#ids+1]=id end
         if fight then for _,id in ipairs(HELP_FIGHT) do ids[#ids+1]=id end end
         if n.minigames and n.minigames.current then ids[#ids+1]="minigameHelp" end
@@ -2477,9 +2635,13 @@ function M.new(host,keys,audio,combat,field,minigames)
     end
     function n.action(id)
         diagnose("command",{action=id})
+        if (n.placeText or n.placeQuery) and id~="next" and id~="previous" and id~="describe" and id~="move"
+            and id~="interactCursor" and id~="interactReview" and id~="guide" and id~="stopWalk"
+            and id~="howFar" and id~="places" then endPlaceSearch() end
         if id=="toggle" then n.enabled=not n.enabled; n.menu=nil; release(); n.audio.stop(); speak((n.enabled and T("NavigationFocusOn", "Navigation focus on") or T("NavigationFocusOff", "Navigation focus off"))); return end
         if not n.enabled then return end
         if id=="settings" then n.menu={index=1}; release(); n.audio.stop(); menuSpeak(); return end
+        if id=="places" and not n.map and not n.actor.combat then openPlaces(n.actor.keyboard~=false); return end
         if id=="keyHelp" then sayKeys(); return end
         if id=="padHelp" then sayPadKeys(); return end
         if id=="padHoldHelp" then sayPadHolds(); return end
@@ -2905,7 +3067,9 @@ function M.new(host,keys,audio,combat,field,minigames)
             else for _,key in ipairs({"UP","DOWN","LEFT","RIGHT","RETURN","KP_ENTER","ESCAPE","SPACE","HOME","END"}) do chords[#chords+1]=keys.chord(key) end end
         else
             for _,binding in ipairs(n.bindings) do
-                if n.enabled or binding.id=="toggle" then for _,chord in ipairs(binding.chords) do chords[#chords+1]=chord end end
+                local enabled=n.enabled or binding.id=="toggle"
+                if binding.id=="places" and (n.map or n.actor.combat) then enabled=false end
+                if enabled then for _,chord in ipairs(binding.chords) do chords[#chords+1]=chord end end
             end
             if n.enabled and n.actor.keyboard~=false and n.actor.plain and not n.map and host.summonSlot then
                 local slot=host.summonSlot(n.actor)
@@ -2915,9 +3079,16 @@ function M.new(host,keys,audio,combat,field,minigames)
                     chords[#chords+1]=key
                 end
             end
+            if n.placeTyping() or n.placeQuery and inPlaces() then chords[#chords+1]=keys.scan.ESCAPE end
         end
         n.context="world/"..n.actor.context.."/"..n.serial
-        if n.actor.keyboard~=false then host.publish(n.context,chords) end
+        if n.actor.keyboard~=false then
+            host.publish(n.context,chords)
+            if n.placeTyping() and host.publishTyping and not host.publishTyping(n.context) then
+                endPlaceSearch()
+                speak(T("PlaceSearchUnavailable","Place search is unavailable"))
+            end
+        end
         if not host.padPublish then return end
         local pads={}
         if n.menu then for chord in pairs(n.padMenu) do pads[#pads+1]=chord end
@@ -3072,6 +3243,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         if watch then watch.contextParts=host.contextParts end
         if not n.map and not (actor and actor.map) then forgetMap() end
         if not actor then
+            endPlaceSearch()
             dropSearch(true)
             -- The journal's map opens and closes through ticks with no context: the world
             -- cursor as it stood (leaveMap has given it back) is kept for the map's side of them.
@@ -3085,7 +3257,9 @@ function M.new(host,keys,audio,combat,field,minigames)
             forgetPad(); n.actor=nil; n.menu=nil; n.lastTime=nil; return
         end
         local now=host.time()
+        if (n.placeText or n.placeQuery) and (actor.combat or actor.map or actor.keyboard==false) then endPlaceSearch() end
         if not n.actor or actor.context~=n.actor.context then
+            endPlaceSearch()
             dropSearch()
             if n.map then leaveMap("scene changed") end
             release(); dropPadAim(); n.actor=actor; recenter(); n.items={}; n.view={}; n.selected=nil; n.menu=nil; n.trapsSaid={}
@@ -3285,6 +3459,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                         dropSearch()
                         return
                     end
+                elseif chord==keys.scan.ESCAPE and (n.placeTyping() or n.placeQuery and inPlaces()) then cancelPlaceSearch()
                 else
                     local binding=n.keymap[chord]
                     if binding then n.lastKey=binding.id end
@@ -3482,6 +3657,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     function n.stopWalk() if n.walking() then stopWalk() end end
     function n.stop()
         giveCamera()
+        endPlaceSearch()
         release(); dropPadAim(); n.audio.stop(); n.actor=nil; n.menu=nil; dropSearch()
         if n.minigames then n.minigames.stop() end
         if host.keepNorth then host.keepNorth(false) end

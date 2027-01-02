@@ -1423,4 +1423,22 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dolar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">nawias zamykający</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">gwiazdka</content>
+  <content contentuid="BG3AccessWorldBindingplaces" version="1">Otwórz listę miejsc</content>
+  <content contentuid="BG3AccessWorldBindingfindPlace" version="1">Szukaj miejsca</content>
+  <content contentuid="BG3AccessWorldSettingplacesRange" version="1">Zasięg listy miejsc</content>
+  <content contentuid="BG3AccessWorldSettingincludeUnvisited" version="1">Pokaż nieodwiedzone miejsca</content>
+  <content contentuid="BG3AccessPlaceScannerRange" version="1">Zasięg skanera</content>
+  <content contentuid="BG3AccessPlaceWholeLevel" version="1">Cały poziom</content>
+  <content contentuid="BG3AccessPlaceSearchPrompt" version="1">Wpisz nazwę miejsca. Klawisze Page Up i Page Down przeglądają wyniki. Escape przywraca listę pobliskich miejsc</content>
+  <content contentuid="BG3AccessPlaceSearchUnavailable" version="1">Wyszukiwanie miejsc jest niedostępne</content>
+  <content contentuid="BG3AccessPlaceNoMatch" version="1">Brak pasujących miejsc</content>
+  <content contentuid="BG3AccessPlaceHere" version="1">[1], tutaj</content>
+  <content contentuid="BG3AccessPlaceViaNamed" version="2">[1], około [2], przez [3], wejście [4]</content>
+  <content contentuid="BG3AccessPlaceVia" version="2">[1], około [2], przejście [3]</content>
+  <content contentuid="BG3AccessPlaceDirection" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessPlaceBlocked" version="1">[1], [2], nie znaleziono drogi</content>
+  <content contentuid="BG3AccessPlaceStopped" version="1">Postój przy [1]. Brak drogi do [2]</content>
+  <content contentuid="BG3AccessPlaceReached" version="1">Cel osiągnięty. [1]</content>
+  <content contentuid="BG3AccessRefectoryAntechamber" version="1">Przedsionek refektarza</content>
+  <content contentuid="BG3AccessPlaceDoorStopped" version="1">Postój przy [1]. Drzwi są zamknięte. [2] wybiera drzwi, [3] pozwala ich użyć</content>
 </contentList>

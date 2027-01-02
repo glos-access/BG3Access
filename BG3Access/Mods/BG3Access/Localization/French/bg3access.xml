@@ -1423,4 +1423,22 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">parenthèse fermante</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">astérisque</content>
+  <content contentuid="BG3AccessWorldBindingplaces" version="1">Ouvrir la liste des lieux</content>
+  <content contentuid="BG3AccessWorldBindingfindPlace" version="1">Rechercher un lieu</content>
+  <content contentuid="BG3AccessWorldSettingplacesRange" version="1">Portée de la liste des lieux</content>
+  <content contentuid="BG3AccessWorldSettingincludeUnvisited" version="1">Inclure les lieux non visités</content>
+  <content contentuid="BG3AccessPlaceScannerRange" version="1">Portée du scanner</content>
+  <content contentuid="BG3AccessPlaceWholeLevel" version="1">Niveau entier</content>
+  <content contentuid="BG3AccessPlaceSearchPrompt" version="1">Saisissez le nom d’un lieu. Utilisez Page précédente et Page suivante pour parcourir les résultats. Échap revient aux lieux proches</content>
+  <content contentuid="BG3AccessPlaceSearchUnavailable" version="1">Recherche de lieux indisponible</content>
+  <content contentuid="BG3AccessPlaceNoMatch" version="1">Aucun lieu correspondant</content>
+  <content contentuid="BG3AccessPlaceHere" version="1">[1], ici</content>
+  <content contentuid="BG3AccessPlaceViaNamed" version="2">[1], à environ [2], par [3], entrée [4]</content>
+  <content contentuid="BG3AccessPlaceVia" version="2">[1], à environ [2], passage [3]</content>
+  <content contentuid="BG3AccessPlaceDirection" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessPlaceBlocked" version="1">[1], [2], aucun chemin trouvé</content>
+  <content contentuid="BG3AccessPlaceStopped" version="1">Arrêt à [1]. Aucun chemin vers [2]</content>
+  <content contentuid="BG3AccessPlaceReached" version="1">Arrivée à [1]</content>
+  <content contentuid="BG3AccessRefectoryAntechamber" version="1">Antichambre du réfectoire</content>
+  <content contentuid="BG3AccessPlaceDoorStopped" version="1">Arrêt à [1]. La porte est fermée. [2] la sélectionne, [3] permet d’interagir avec elle</content>
 </contentList>

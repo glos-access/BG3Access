@@ -247,10 +247,18 @@ one who walks off or dies is dropped until seen again. Your party is never kept 
 - Home or Slash: move the exploration cursor to the selected object.
 - Semicolon: play a sound along the route to the selected object.
 
-Places lists areas you have visited in this save. It measures from the cursor to the
-nearest revealed edge within scanner range (40 m by default), or says “here” when
-the cursor is inside. Enter, I or Delete guides you to explored ground in the area.
-“Names of unexplored places” has no effect on this list.
+Ctrl+Shift+P opens Places. The default range is 100 m from the cursor. Type a
+place name to search the whole level. Use Page Up and Page Down to browse the
+matches. Press Escape to return to nearby places.
+
+Places lists visited areas by default. Change the range or include unvisited
+areas in Navigation settings. To search for an unvisited area, also enable
+“Names of unexplored places”. Places says “here” when the cursor is inside an
+area. For a route through passages, it gives an estimated distance to the area
+and the direction to the first entrance.
+
+Press Enter, I or Delete to walk to the selected place. After you stop a walk,
+press Delete to try again. Press End to check the distance from the character.
 
 Under Unexplored, the "unexplored places" subcategory lists the places of this level you have
 not been to and that are still mostly under fog on the map, to choose where to head. By default

@@ -210,3 +210,120 @@ off cliffs, and Delete already walks the whole route. The beacon is for walking 
   the player on the pad in one short pass. Claude cannot walk the stick itself yet: the mod has
   no virtual pad (session check item 6).
 - No spoilers: it leads only to what the quest guide or the scanner may name already.
+
+## Places test (2026-12-31, session 029)
+
+- The world log records five Find Place commands. The game menu opened after the first two
+  (world times 1171236 and 1171240, menu times 1171238 and 1171247 in the graph log).
+  The search prompt says Escape returns to nearby places. The logs show the menu opened.
+  They do not record which key opened it or which search text reached the mod.
+- The playtest journal records a 35 m route to the Stone Door for Enclave Library,
+  a successful passage crossing, and the start of a 71 m server walk. The player
+  stopped that walk. The world log then records two Delete commands with the library
+  selected (1171381.964 and 1171388.937). The actor stayed at the same position, and
+  the journal records no new walk. The first path sample had zero nodes and a
+  destination about 33 m away. The second sample had zero nodes and used the actor's
+  position as the destination. The final arrival at the library was not tested.
+- Compared the installed Lua files with the feat/places-navigation worktree. The
+  contents of a11y-world.lua and a11y-world-host.lua differ even after line ending
+  normalization. The contents of a11y-place-extras.lua, a11y-world-keys.lua and
+  a11y-graph-nav.lua match after that check. The session used the installed files.
+- The player asked for one shortcut. Ctrl+Shift+P opens the nearby list and accepts
+  typing immediately. The first typed text searches the whole level. Escape cancels
+  the search through either input queue. A new walk checks the last point that the
+  game could reach within the place, and checks the place's own point early if
+  another point is needed. The route and its destination still have to pass the
+  current checks for fog and place boundaries. The world log records the result
+  of each place approach and records when the mod processes Escape.
+- All 53 tests and check-lang passed on feat/places-navigation. The same edits
+  were applied to the three loose Lua files while keeping the other installed
+  changes. The Lua runner loaded those files, their installed hashes matched,
+  and A11yBoot.reload returned true. The world probe found no active world controls,
+  so the native key press and the walk from the player’s stop point are still to test.
+
+## Places retest (2026-12-31, session 030)
+
+- The world log records Ctrl+Shift+P at 1172643.882 with the nearby Druid Lair
+  selected. By 1172650.819 the selection was Enclave Library, before the next
+  browse command. The mod handled Escape at 1172655.737 and 1172684.136.
+  The graph log records no game menu at those times. The earlier game menu
+  opened before the Places test.
+- From the same position as the failed restart in session 029, the game found
+  a 67 m route to Enclave Library. The player stopped the walk, then pressed
+  Delete again. The world log shows the next route used the prior reachable
+  point as the target and the game adjusted the destination by half a metre.
+  The playtest journal records the new 39 m walk and arrival within 2 m of its
+  destination inside the library.
+- Some files for session number 030 have timestamps from 2026-12-25. The
+  retest evidence is in the files written on 2026-12-31.
+
+## Places distance (2026-12-31)
+
+- The player reported that Places spoke the distance to the door. The host used
+  the entrance as the scan position, so speech, sorting, and the range filter
+  all used that distance. For a route across islands, the host now uses the
+  portal graph's estimate of all walking sections. It subtracts the graph's
+  score for each passage and measures the first section from the scanner cursor.
+  Speech gives the estimated distance to the place and the bearing of the entrance.
+  On one island, the list still uses the nearest revealed edge for sorting and range.
+- World navigation, world host, nav routes, localization, localization install,
+  and check-lang passed. The two installed Lua files and six loose XML files
+  matched their prepared copies by hash. The console confirmed the reload and
+  that both English text overrides loaded, then formatted a sample row. With the
+  real portal data and the earlier grove test coordinates, the console reported
+  35.95 m to the entrance and 109.40 m estimated to Enclave Library. No player
+  speech was checked in this console test.
+
+## Places default range (2026-12-31)
+
+- After the distance update, the player's session 001 logs recorded Places
+  browsing before and after a settings change. The saved settings had a 100 m
+  Places range and a 50 m scanner range. No Places walk or spoken distance was
+  recorded. The graph reported one busy update when the inventory opened and
+  then attached to that screen.
+- The player chose 100 m as the default. Missing or invalid saved Places values
+  now use 100 m. Valid saved choices, including Scanner range and Whole level,
+  still apply. The related four CTest suites passed. The installed Lua parsed,
+  matched the prepared file by hash, and reloaded. The console confirmed the
+  effective Places and scanner ranges of 100 m and 50 m.
+
+## Places review (2026-12-31)
+
+- Staged the Places code, resources, tests, and notes on feat/places-navigation.
+  All 53 offline tests, check-lang, and the staged whitespace check passed.
+- Lua test fixtures reproduced two gaps. An 85 m walk stopped after its first
+  35 m server leg because arrival required the character to be inside the place
+  before the next leg could start. Starting a walk to a 151 m search result
+  cleared the search and selection, so Delete could not restart the walk.
+- Code inspection found that End measures to the entrance for a place across
+  passages. The Places list gives an estimate to the destination. The key guide
+  gave the scanner range as the default.
+
+- Fixed all four findings. Finishing an intermediate leg can start the next leg
+  outside the place. Final arrival still requires a position inside it. Starting
+  a walk releases typed input and keeps the search results for Delete and End.
+  Escape clears the results. End uses the character's position for the passage
+  estimate. The English and Russian key guides and the navigation guide cover
+  the new shortcut and range.
+- The regression tests cover two legs, a finish just outside, a retry outside
+  the nearby range, and End before and during the approach to a passage. All 53
+  CTest tests passed. The two installed Lua files passed the Lua load check
+  and matched the prepared files by hash. The running game confirmed the reload
+  and the 100 m range in places-review-reload.json. Actual walking and speech
+  with these fixes still need a live test.
+
+- Restart readiness: with the game closed, checked that both loose Lua files
+  still contain the review fixes. The installed pak predates the Places edits.
+  The previous boot report shows the loose world modules loaded and does not
+  list PlaceExtras. Loose localization overrides last for one game session.
+  A restart can test the core Places changes. The packaged text and optional
+  Refectory room need the updated package for a full test.
+
+- PR readiness: fetched glos-access main at 1037add. A trial merge of the
+  staged Places tree found conflicts in a11y-world.lua and the Korean
+  localization. The Lua conflicts overlap jump arrival and summon input
+  changes. Resolved the conflicts on main 1037add, keeping jump arrival
+  tolerance, summon input, and both sets of Korean text. Built the native
+  test programs and passed all 55 CTest tests, including localization install.
+  check-lang and the staged whitespace check passed. The integrated version
+  was checked offline.

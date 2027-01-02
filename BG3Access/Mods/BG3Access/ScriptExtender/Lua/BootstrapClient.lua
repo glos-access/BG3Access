@@ -37,6 +37,7 @@ local ORDER = {
     { name = "a11y-questdata", global = "QuestData", optional = true },
     { name = "a11y-questtriggers", global = "QuestTriggers", optional = true },
     { name = "a11y-placedata", global = "PlaceData", optional = true },
+    { name = "a11y-place-extras", global = "PlaceExtras", optional = true },
     { name = "a11y-portaldata", global = "PortalData", optional = true },
     { name = "a11y-rcdata",    global = "ReadyData",  optional = true },
     { name = "a11y-glossarydata", global = "GlossaryData", optional = true },

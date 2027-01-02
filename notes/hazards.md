@@ -29,3 +29,15 @@ Moved word for word from NOTEBOOK.md on 2026-12-16 (the notebook split); the dat
   wherever the cursor is, plus portal doors the party has seen within range ("ведёт из этой
   части местности"). Open: whether the guardian statue is in the scanner at all (if not, the
   source is said as the raw log line), and whether a hidden trap is listed before detection.
+
+- 2026-12-31, session 003: during the walk to Makeshift Prison, the combat trace
+  logged Tago's successful Perception check at 1174532.641. The world trace
+  logged a stop order at 1174532.646. The playtest journal recorded danger
+  before the first passage. The game logged "Trap! Be cautious." at 1174533.692
+  and Karlach's successful Perception check at 1174534.119. The dialogue
+  reader recorded that subtitles were off. The Places patch leaves the
+  trap detection and stop logic in place.
+  The warning does not identify a trap object. The player reported no trap.
+  A read-only probe of the scanner's last list found a Poison Cloud about 2 m
+  from the cursor and no entry in Traps. The game window was unfocused.
+  The probe does not establish a link between the cloud and the check.

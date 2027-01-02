@@ -18,15 +18,14 @@ below); design docs for players and developers in `docs/`. Replace stale lines.
 
 One short line per area; the details and history are in the notes file named.
 
-- 2026-12-02: harm out of a fight, trap and hazard warnings, the way back through a door
-  (notes/hazards.md). Installed; waits for the player's live test.
 - Goal list for the big live test: `ЦЕЛИ.txt` (goals 1-6 run in order; 7 needs the player
   in game; 8 is for Acts 2-3 later).
 - Releases: latest v0.12.1 (2026-12-14, installer 1.7, on blindadventurer). From now on a tag pushed to glos-access builds the release there (Actions, `.github/workflows/package.yml`); every push to its main updates the `dev` prerelease. Before a release: `just prove` after the test run, commit proven.txt. The first release there must also go to blindadventurer with installer 1.8, so installers 1.7 update themselves to the one pointing to glos-access (notes/installer-releases.md, 2026-12-18). After it on main, not released: handles of any shape (ecce4d2) and the pad's Reactions tab read (offline only). notes/installer-releases.md, notes/github.md, notes/combat.md.
 - First start: a Larian mod policy at 0 is proven to keep every mod from loading (installer 1.2 accepts it on the player's yes); why some testers' first start was silent is still open. notes/first-start.md.
 - World navigation (quest guide on Delete, walks on the game's routes, places, shut doors, passages, jumps): built, partly heard (the walk's own jump heard 2026-12-14). notes/navigation.md; design in docs/world-navigation.md.
+- Places, 2026-12-31: search, Escape, and restarting the library walk worked in session 030. The default Places range is 100 m. The review fixes reloaded in the game. The changes on feat/places-navigation use main 1037add and passed all 55 offline tests. See notes/navigation.md.
 - Quest helper and guide coverage: goals 1-6 of the big live test done 2026-11-30. notes/quest-guide.md.
-- Harm, traps and hazards out of a fight: built 2026-12-02, waits for a live test. notes/hazards.md.
+- Harm, traps and hazards out of a fight: session 003 confirmed a walk stopped after a successful Perception check. See notes/hazards.md.
 - Level-up, XP, "can level up": keyboard level-up heard 2026-12-13. notes/levelup.md.
 - Mod windows (IMGUI), alchemy, pad wheels: pad wheels heard 2026-12-13; alchemy checked live in parts (log-014). notes/screens.md.
 - Trials of Tav for testers: the set and the installer's Trials choice built. notes/trials.md, notes/installer-releases.md.

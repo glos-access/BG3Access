@@ -2878,6 +2878,16 @@ do
         ph.fogAt=function() return true end
         local spot,route=ph.placeApproach(pond.nearbyPlace,actor)
         check(attempts==2 and route and spot[1]>40,"a route ending outside the place is rejected")
+        actor.position={32,0,45}
+        local knownSpot=spot
+        local retry
+        ph.path=function(_,p)
+            retry=p
+            return {reached=true,destination=p}
+        end
+        spot,route=ph.placeApproach(pond.nearbyPlace,actor)
+        check(route and retry[1]==knownSpot[1] and retry[3]==knownSpot[3],
+            "restarting a walk checks the last reachable destination from the new actor position first")
         ph.fogAt=function(p) return p[1]~=51 end
         ph.path=function() return {reached=true,destination={51,0,50}} end
         check(not ph.placeApproach(pond.nearbyPlace,actor),"a path snapped to fogged ground is discarded")
@@ -2912,6 +2922,119 @@ do
     by=rows(nil,{-50,0,-50})
     check(not by.BIG and not by.POND and by.CAVE,"a place explored on the map is not listed, unless it lies on an island never stood on")
     _G.PlaceData,_G.Nav=places,nav
+end
+-- Places keeps the first entrance for routing and includes the distance beyond it.
+do
+    local places,nav=_G.PlaceData,_G.Nav
+    _G.PlaceData={sub={TST_PLACES={
+        {"HALL","hhall",500,0,500,-1,1,{490,490,510,490,510,510,490,510}},
+        {"LIBRARY","hlibrary",520,0,520,-1,1,{515,515,525,515,525,525,515,525}},
+        {"UPPER","hupper",0,8,0,7,9,{-4,-4,4,-4,4,4,-4,4}},
+        {"LOWER","hlower",0,0,0,-1,1,{-4,-4,4,-4,4,4,-4,4}}}}}
+    local portal={-36,0,0,495,0,493,1,2}
+    local searches=0
+    _G.Nav=setmetatable({regionOf=function(p) return p[1]>400 and 2 or 1 end,
+        portalTables=function() return {portal} end,
+        routesFrom=function()
+            searches=searches+1
+            return function(goal)
+                return {first=portal,firstIndex=1,hops=1,cost=36+30+(goal[1]==520 and 40 or 10)}
+            end
+        end,
+        routeTo=function() return {first=portal,firstIndex=1} end,
+        levelIndex=function() return {} end},{__index=module("a11y-nav")})
+    local ph=module("a11y-world-host").new()
+    ph.scene="TST_PLACES/hero"; ph.markers={}
+    ph.fogAt=function() return true end
+    ph.portalThingAt=function() return "stone" end
+    ph.passageName=function() return "Stone Door" end
+    local actor={id="hero",position={0,0,0}}
+    local function list(options,search)
+        local out,by={},{}
+        ph.unexploredPlaces(out,actor,options,actor.position,35,search)
+        for _,item in ipairs(out) do if item.nearbyPlace then by[item.nearbyPlace.id]=item end end
+        return by
+    end
+    ph.placeVisited("place/TST_PLACES/LIBRARY")
+    ph.placeVisited("place/TST_PLACES/UPPER")
+    local nearby=list({})
+    check(nearby.LOWER.inside and not nearby.UPPER.inside and nearby.UPPER.position[2]==7,"stacked places use the height band")
+    check(not nearby.LIBRARY and not nearby.HALL,"both places are outside the scanner range")
+    local wide=list({placesRange=36})
+    check(not wide.LIBRARY,"a nearby entrance does not put the library within range")
+    wide=list({placesRange=76})
+    check(wide.LIBRARY.position[1]==-36 and wide.LIBRARY.entranceName=="Stone Door" and wide.LIBRARY.placeDistance==76,
+        "the destination counts at the limit, without the portal penalty")
+    local between=list({placesRange=50,includeUnvisited=true,placeNames=true})
+    check(between.HALL and between.HALL.placeDistance==46 and not between.LIBRARY,
+        "one entrance can give different range results for two destinations")
+    check(not wide.HALL and not list({placeNames=true},true).HALL,"names alone cannot add an unvisited place")
+    local unnamed=list({includeUnvisited=true,placesRange=-1})
+    check(unnamed.HALL.anonymous and unnamed.HALL.name=="Unexplored place","the unvisited name is hidden")
+    check(not list({includeUnvisited=true},true).HALL,"the hidden name cannot enter the search")
+    local named=list({includeUnvisited=true,placeNames=true},true)
+    check(named.LIBRARY.id~=named.HALL.id and named.HALL.name=="Localized hhall","two destinations can share a named entrance")
+    check(searches==1,"one portal search serves both lists and repeated scans")
+    local entrance,metres,label=ph.placeTravelEstimate(wide.LIBRARY.nearbyPlace,actor.position)
+    check(entrance[1]==-36 and metres==76 and label=="Stone Door" and searches==1,
+        "End can reuse the portal route estimate from the character")
+    ph.fogAt=function() return false end
+    check(ph.placeTravelEstimate(wide.LIBRARY.nearbyPlace,actor.position)==false,"the estimate respects fog for a visited place")
+    ph.fogAt=function() return true end
+    local point,_,pass=ph.placeApproach(named.LIBRARY.nearbyPlace,actor)
+    check(point[1]==520 and pass.name=="Stone Door","walking keeps the distant goal and checks the first passage")
+    local paths=0
+    ph.surface=function(p) return p end
+    ph.path=function(_,p)
+        paths=paths+1
+        return {reached=true,destination=p}
+    end
+    local group=nearby.UPPER.nearbyPlace
+    local spot=ph.placeApproach(group,actor,false,true)
+    check(spot[2]==8,"use the reachable floor, not the height of the cursor")
+    ph.placeApproach(group,actor,false,true)
+    check(paths==1,"browsing twice reuses the preview")
+    ph.placeApproach(group,actor)
+    check(paths==2,"walking checks the route anew")
+    actor.id="other"
+    ph.placeApproach(group,actor,false,true)
+    check(paths==3,"another character gets its own route")
+    ph.surface=function(p) return {p[1],p[2]==8 and 0 or p[2],p[3]} end
+    ph.heights=function() return {0,8.5} end
+    local upper=ph.placeApproach(group,actor)
+    check(upper[2]==8.5,"the other height is tried when the sampler returns the lower floor")
+    ph.path=function(_,p) return {reached=true,destination={p[1],0,p[3]}} end
+    check(not ph.placeApproach(group,actor),"a path to the lower floor cannot reach the upper place")
+    _G.PlaceData,_G.Nav=places,nav
+end
+-- An optional point supplements the game's list only on its own floor.
+do
+    local places,nav,extras=_G.PlaceData,_G.Nav,_G.PlaceExtras
+    local data=module("a11y-place-extras")
+    local room=data.WLD_Main_A[1]
+    _G.Nav=module("a11y-nav")
+    _G.PlaceData=module("a11y-placedata")
+    local function scan(extra,position)
+        _G.PlaceExtras=extra
+        local ph=module("a11y-world-host").new()
+        ph.scene="WLD_Main_A/hero"; ph.markers={}
+        ph.fogAt=function() return true end
+        local out,by={},{}
+        ph.unexploredPlaces(out,{position=position},{placesRange=10},position,10)
+        for _,item in ipairs(out) do if item.nearbyPlace then by[item.nearbyPlace.id]=item end end
+        return by,ph
+    end
+    local before=scan(nil,room.point)
+    check(before[room.parent] and not before[room.id],"the game place works without the extra file")
+    local with,ph=scan(data,room.point)
+    check(with[room.parent] and with[room.id].inside,"the verified point adds a room inside the game place")
+    check(not ph.insidePlace(with[room.id].nearbyPlace,{room.point[1],room.point[2]+3,room.point[3]}),"the floor above is separate")
+    local duplicate={id=room.parent,handle="hduplicate",parent=room.parent,point=room.point}
+    local result=scan({WLD_Main_A={duplicate}},room.point)
+    check(result[room.parent].name==before[room.parent].name,"the game wins a duplicate id")
+    local gone=scan(nil,room.point)
+    check(gone[room.parent].name==before[room.parent].name and not gone[room.id],"removing the file leaves the game place intact")
+    _G.PlaceData,_G.Nav,_G.PlaceExtras=places,nav,extras
 end
 -- Nameless places behind the same door are one row with their count (live 2026-12-17: thirty
 -- identical rows); named, each keeps its own row.

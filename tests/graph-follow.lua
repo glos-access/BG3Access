@@ -437,4 +437,23 @@ do
     check(calls == 2, "one slot command per Enter")
     Nav.stop()
 end
+-- A world search uses the graph's letter queue, but a game screen takes priority.
+do
+    local oldWorld,oldPoll,oldSnapshot=_G.WorldUI,Host.poll,Host.snapshot
+    local received={}
+    _G.WorldUI={nav={context="world/test",placeTyping=function() return true end,
+        placeInput=function(letter,key) received[#received+1]=letter or key end}}
+    Host.snapshot=function() return nil,"no supported screen" end
+    Host.poll=function()
+        local event=table.remove(queue,1)
+        if event then return event.context,event.key,false,false,event.letter end
+    end
+    Nav.start()
+    queue={{context="world/test",key="L",letter="Л"},{context="world/test",key="SPACE"},
+        {context="old",key="M",letter="m"}}
+    tick(); tick(); tick()
+    check(table.concat(received,",")=="Л,SPACE","typed letters and space reach the current world search only")
+    Nav.stop()
+    _G.WorldUI,Host.poll,Host.snapshot=oldWorld,oldPoll,oldSnapshot
+end
 print("graph-follow: " .. checks .. " checks passed")

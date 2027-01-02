@@ -1366,4 +1366,22 @@
   <content contentuid="BG3AccessItemHolds" version="1">내용물: [1]</content>
   <content contentuid="BG3AccessItemHoldsNew" version="1">내용물: [1], 새 아이템 있음</content>
   <content contentuid="BG3AccessInventoryTakenOff" version="1">해제됨</content>
+  <content contentuid="BG3AccessWorldBindingplaces" version="1">장소 목록 열기</content>
+  <content contentuid="BG3AccessWorldBindingfindPlace" version="1">장소 검색</content>
+  <content contentuid="BG3AccessWorldSettingplacesRange" version="1">장소 목록 범위</content>
+  <content contentuid="BG3AccessWorldSettingincludeUnvisited" version="1">방문하지 않은 장소 포함</content>
+  <content contentuid="BG3AccessPlaceScannerRange" version="1">스캐너 범위</content>
+  <content contentuid="BG3AccessPlaceWholeLevel" version="1">전체 지역</content>
+  <content contentuid="BG3AccessPlaceSearchPrompt" version="1">장소 이름을 입력하세요. Page Up과 Page Down으로 검색 결과를 살펴보세요. Escape를 누르면 주변 장소 목록으로 돌아갑니다</content>
+  <content contentuid="BG3AccessPlaceSearchUnavailable" version="1">장소 검색을 사용할 수 없습니다</content>
+  <content contentuid="BG3AccessPlaceNoMatch" version="1">일치하는 장소가 없습니다</content>
+  <content contentuid="BG3AccessPlaceHere" version="1">[1], 현재 위치</content>
+  <content contentuid="BG3AccessPlaceViaNamed" version="2">[1], 약 [2], [3] 경유, 입구 [4]</content>
+  <content contentuid="BG3AccessPlaceVia" version="2">[1], 약 [2], 통로 [3]</content>
+  <content contentuid="BG3AccessPlaceDirection" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessPlaceBlocked" version="1">[1], [2], 경로를 찾지 못했습니다</content>
+  <content contentuid="BG3AccessPlaceStopped" version="1">[1]에서 멈췄습니다. [2]까지 가는 경로가 없습니다</content>
+  <content contentuid="BG3AccessPlaceReached" version="1">[1]에 도착했습니다</content>
+  <content contentuid="BG3AccessRefectoryAntechamber" version="1">식당 전실</content>
+  <content contentuid="BG3AccessPlaceDoorStopped" version="1">[1]에서 멈췄습니다. 문이 닫혀 있습니다. [2]로 선택하고 [3]으로 상호작용하세요</content>
 </contentList>

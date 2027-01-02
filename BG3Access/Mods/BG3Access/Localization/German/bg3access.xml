@@ -1423,4 +1423,22 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">Dollar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">runde Klammer zu</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">Sternchen</content>
+  <content contentuid="BG3AccessWorldBindingplaces" version="1">Orte öffnen</content>
+  <content contentuid="BG3AccessWorldBindingfindPlace" version="1">Ort suchen</content>
+  <content contentuid="BG3AccessWorldSettingplacesRange" version="1">Reichweite für Orte</content>
+  <content contentuid="BG3AccessWorldSettingincludeUnvisited" version="1">Unbesuchte Orte anzeigen</content>
+  <content contentuid="BG3AccessPlaceScannerRange" version="1">Scannerreichweite</content>
+  <content contentuid="BG3AccessPlaceWholeLevel" version="1">Gesamte Ebene</content>
+  <content contentuid="BG3AccessPlaceSearchPrompt" version="1">Gib einen Ortsnamen ein. Mit Bild auf und Bild ab wechselst du zwischen Treffern. Mit Escape kehrst du zu den Orten in der Nähe zurück</content>
+  <content contentuid="BG3AccessPlaceSearchUnavailable" version="1">Ortssuche nicht verfügbar</content>
+  <content contentuid="BG3AccessPlaceNoMatch" version="1">Keine passenden Orte</content>
+  <content contentuid="BG3AccessPlaceHere" version="1">[1], hier</content>
+  <content contentuid="BG3AccessPlaceViaNamed" version="2">[1], etwa [2], über [3], Eingang [4]</content>
+  <content contentuid="BG3AccessPlaceVia" version="2">[1], etwa [2], Durchgang [3]</content>
+  <content contentuid="BG3AccessPlaceDirection" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessPlaceBlocked" version="1">[1], [2], kein Weg gefunden</content>
+  <content contentuid="BG3AccessPlaceStopped" version="1">Halt bei [1]. Kein Weg zu [2]</content>
+  <content contentuid="BG3AccessPlaceReached" version="1">Angekommen bei [1]</content>
+  <content contentuid="BG3AccessRefectoryAntechamber" version="1">Vorraum des Refektoriums</content>
+  <content contentuid="BG3AccessPlaceDoorStopped" version="1">Halt bei [1]. Die Tür ist geschlossen. Mit [2] wählst du sie aus, mit [3] benutzt du sie</content>
 </contentList>

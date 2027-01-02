@@ -1106,11 +1106,15 @@ Not yet heard in play. Our extender's path request has `CheckLockedDoors` as a w
 
 ## Nearby places
 
-The world scanner's Places category uses the visit records in the current save.
-For each visited subregion, the scanner measures from the cursor to its nearest
-revealed edge within range. A cursor inside a revealed area gives “here”.
-If the map's shroud is unavailable, the category stays empty. The names setting
-for Unexplored applies only to that separate list.
+Ctrl+Shift+P opens Places and accepts a name search across the level. With no
+search text, Places shows areas within the configured range, 100 m by default.
+The list uses visit records in the save. Navigation settings can also include
+unvisited areas. Their names appear if “Names of unexplored places” is on.
+
+On the same navigation island, the list uses the nearest revealed edge for
+range and order. The list says “here” when the cursor is inside the area.
+Across passages, the list uses an estimate to the destination and gives the
+direction to the first entrance. End measures from the character.
 
 On a walk request the host checks the visit again, tries explored ground inside
 the outline and checks where the game actually ends the route. A closed door

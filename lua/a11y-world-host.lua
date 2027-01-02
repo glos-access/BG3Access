@@ -273,6 +273,13 @@ function M.new()
     function h.loadConfig() return soft(function() return Ext.Json.Parse(Ext.IO.LoadFile("A11y/world-navigation.json")) end) end
     function h.saveConfig(config) Ext.IO.SaveFile("A11y/world-navigation.json",Ext.Json.Stringify(config)) end
     function h.publish(context,chords) return api.SetInputContext(context,chords) end
+    -- Only the graph input broker supplies letters in the player's keyboard layout.
+    function h.canType() return _G.GraphHost and _G.GraphHost.canType() end
+    function h.publishTyping(context)
+        return _G.GraphHost.publish(context,{"ESCAPE","BACKSPACE","SPACE"},nil,true)
+    end
+    function h.releaseTyping() _G.GraphHost.release() end
+    function h.foldPlace(text) return _G.GraphUI.fold(text) end
     function h.release() api.ResetInput() end
     function h.poll() return api.PollInput() end
     function h.held() return api.GetHeldInput() end
@@ -4138,14 +4145,22 @@ function M.new()
         local state=id and h.states and h.states[id]
         return type(state)=="table" and state.locked==true
     end
-    function h.passageOnWay(from,goal,walker)
+    -- Prefer the game's passage. An optional hint is only valid at that same
+    -- entrance, never as a replacement for the route or its lock checks.
+    local function passageThing(level,index,row,hint)
+        local id=h.portalThingAt(level,index,row)
+        if id or not hint then return id end
+        local p=h.positionOf(hint)
+        if p and distance(p,row)<=5 then return hint end
+    end
+    function h.passageOnWay(from,goal,walker,hint)
         local nav=_G.Nav
         if not (nav and nav.routeTo and nav.portalTables and from and goal) then return nil end
         local route=soft(function() return nav.routeTo(goal,from,{uncapped=true}) end)
         if not (route and route.first and route.firstIndex) then return nil end
         local rows=nav.portalTables()
         local row=rows and rows[route.firstIndex]
-        local thing=row and h.portalThingAt(roomLevel(),route.firstIndex,row) or nil
+        local thing=row and passageThing(roomLevel(),route.firstIndex,row,hint) or nil
         -- The level index knows things by template, and may not be loaded: else the passage
         -- or ladder item itself nearest the portal's near end, within 5 m.
         if not thing and row then
@@ -4434,40 +4449,170 @@ function M.new()
         end
         return false
     end
-    -- Places recalls visits in this save. The Unexplored list's optional names
-    -- and partial map coverage never count as a visit here.
-    local function nearbyPlaces(out,level,groups,visits,center,range)
+    -- One portal search per origin, shared by Places and Unexplored. The first
+    -- door can change as the character moves, even on the same island.
+    local function placeEntrances(level,here,region,rows)
+        if not rows or not region then return function() end end
+        local nav=_G.Nav
+        local cache=h.placeVia
+        if not cache or cache.level~=level or cache.region~=region or distance(cache.from,here)>1 then
+            cache={level=level,region=region,from=copy(here),answers={}}
+            h.placeVia=cache
+        end
+        return function(g,target)
+            if g.regionPoint~=target then
+                g.regionPoint,g.region=target,placeRegion(target)
+            end
+            if not g.region or region==g.region then return nil end
+            local via=cache.answers[target]
+            if via==nil then
+                if not cache.routes then
+                    cache.routes=nav.routesFrom and soft(function() return nav.routesFrom(cache.from) end)
+                        or function(goal,opts) return nav.routeTo(goal,cache.from,opts) end
+                end
+                local route=soft(function() return cache.routes(target,{uncapped=true}) end)
+                via=false
+                if route and route.first then
+                    local point={route.first[1],route.first[2],route.first[3]}
+                    -- Keep the distance after the first entrance. The router's
+                    -- penalty for using each passage is not walking distance.
+                    local remaining=route.cost and route.cost-(nav.HOP_COST or 0)*(route.hops or 0)
+                        -distance(cache.from,point) or 0
+                    via={index=route.firstIndex,position=point,remaining=math.max(0,remaining)}
+                end
+                cache.answers[target]=via
+            end
+            return via
+        end
+    end
+    local function contains(group,p)
+        if group.point then return math.abs(p[2]-group.point[2])<1 and distance(p,group.point)<=2 end
+        for _,row in ipairs(group.rows) do if inRing(row,p) then return true end end
+    end
+    h.insidePlace=contains
+    local function placeGoal(g)
+        return g.target and contains(g,g.target) and g.target or g.center
+    end
+    function h.placeTravelEstimate(group,from,unvisited)
+        local nav=_G.Nav
+        local rows=nav and nav.portalTables and nav.portalTables()
+        local level=roomLevel()
+        local via=placeEntrances(level,from,placeRegion(from),rows)(group,placeGoal(group))
+        if not via then return via end
+        if not unvisited and h.fogAt(via.position)~=true then return false end
+        local row=rows[via.index]
+        local name=row and h.passageName(passageThing(level,via.index,row,group.entrance))
+        return via.position,distance(from,via.position)+via.remaining,name
+    end
+    -- Keep the generated groups intact. Only Places sees these extra points.
+    local function extraPlaces(level,groups)
+        local data=_G.PlaceExtras and _G.PlaceExtras[level]
+        if not data then return nil end
+        if h.extraLevel==level then return h.extraPlaces end
+        local ids,names,extra={},{},{}
+        for _,g in ipairs(groups) do
+            ids[g.id]=g
+            local name=loca(g.handle)
+            if name then names[name]=true end
+        end
+        for _,entry in ipairs(data) do
+            local parent=ids[entry.parent]
+            local name=loca(entry.handle)
+            local p=entry.point
+            if type(entry.id)=="string" and entry.id:match("^[%w_%-]+$") and not ids[entry.id]
+                and name and not names[name] and parent and type(p)=="table"
+                and type(p[1])=="number" and type(p[2])=="number" and type(p[3])=="number"
+                and contains(parent,p) then
+                local g={id=entry.id,handle=entry.handle,center=p,point=p,rows={},probes={p},entrance=entry.entrance}
+                extra[#extra+1]=g
+                ids[g.id],names[name]=g,true
+            end
+        end
+        h.extraLevel,h.extraPlaces=level,extra
+        return extra
+    end
+    -- A visit is saved per place. Fog coverage alone does not unlock its name.
+    local function nearbyPlaces(out,level,groups,visits,center,range,options,search,entrance,rows)
         local nav=_G.Nav
         if not center or not nav or not nav.placeDist then return end
+        local limit=options and options.placesRange or 0
+        if limit==0 then limit=range end
+        if search or limit<0 then limit=math.huge end
         for _,g in ipairs(groups) do
-            if visits[level.."/"..g.id] then
-                local best,point,inside
-                for _,row in ipairs(g.rows) do
-                    local d,edge=nav.placeDist(row,center)
-                    if d<=range and (not best or d<best) and h.fogAt(edge)==true then
-                        best,point,inside=d,edge,inRing(row,center)
+            local visited=visits[level.."/"..g.id]
+            local allowed=visited or options and options.includeUnvisited
+            local named=visited or options and options.placeNames
+            if allowed and (named or not search) then
+                local inside=contains(g,center)
+                local via
+                if not inside then via=entrance(g,placeGoal(g)) end
+                local point
+                if inside then
+                    point=center
+                elseif via then
+                    point=via.position
+                elseif g.point then
+                    point=g.point
+                else
+                    local best
+                    for _,row in ipairs(g.rows) do
+                        local _,edge=nav.placeDist(row,center)
+                        edge={edge[1],math.max(row[6],math.min(row[7],center[2])),edge[3]}
+                        local d=distance(center,edge)
+                        if d<=limit and (not best or d<best) and (not visited or h.fogAt(edge)==true) then
+                            best,point=d,edge
+                        end
                     end
                 end
-                local name=point and loca(g.handle)
-                if name then
-                    out[#out+1]={id="nearby/"..level.."/"..g.id,kind="places",nearbyPlace=g,visible=true,
-                        name=name,position=copy(point),inside=inside}
+                local metres=point and distance(center,point)+(via and via.remaining or 0)
+                if metres and metres<=limit and (not visited or h.fogAt(point)==true) then
+                    local name=named and loca(g.handle)
+                    if name or not named then
+                        local row=via and rows[via.index]
+                        local door=row and h.passageName(passageThing(level,via.index,row,g.entrance))
+                        out[#out+1]={id="nearby/"..level.."/"..g.id,kind="places",nearbyPlace=g,visible=true,
+                            name=name or h.translate("UnexploredPlace","Unexplored place"),position=copy(point),
+                            inside=inside,via=via and true or nil,entranceName=door,noWay=via==false,placeDistance=metres,
+                            unvisited=not visited,anonymous=not named}
+                    end
                 end
             end
         end
     end
-    -- A boundary can run through a wall. Only search on a walk request, using the character
-    -- rather than the cursor. Return a blocked target too so the normal door check can run.
-    function h.placeApproach(group,actor)
-        if not known("places")[roomLevel().."/"..group.id] then return nil end
-        local from=actor.position
-        local function inside(p)
-            for _,row in ipairs(group.rows) do if inRing(row,p) then return true end end
+    -- Resolve only the selected place. The sampler can return a different floor
+    -- at the same X and Z. Try the other heights at that point before moving on.
+    local function placeGround(p,allowed)
+        local ground=h.surface(p)
+        if allowed(ground) then return ground end
+        local floors=soft(function() return h.heights(p[1],p[3]) end) or {}
+        local best,gap
+        for _,y in ipairs(floors) do
+            local delta=math.abs(y-p[2])
+            if (not gap or delta<gap) and allowed({p[1],y,p[3]}) then
+                best,gap=y,delta
+            end
         end
-        if inside(from) then return from end
+        if best then
+            ground=h.surface({p[1],best,p[3]})
+            if allowed(ground) then return ground end
+        end
+    end
+    local function approach(group,actor,unvisited,preview)
+        local from=actor.position
+        if contains(group,from) then return from end
+        local nav=_G.Nav
+        local goal=placeGoal(group)
+        local region=placeRegion(from)
+        local other=placeRegion(goal)
+        if region and other and region~=other then
+            local pass=h.passageOnWay(from,goal,actor.entity,group.entrance)
+            if pass and (unvisited or h.fogAt(pass.position)==true) then return goal,nil,pass end
+            return nil
+        end
+        local function allowed(p) return p and contains(group,p) and (unvisited or h.fogAt(p)==true) end
         local candidates={}
         for _,row in ipairs(group.rows) do
-            local d,edge=_G.Nav.placeDist(row,from)
+            local d,edge=nav.placeDist(row,from)
             if d>0 then
                 local step=1+1.5/d
                 candidates[#candidates+1]={from[1]+(edge[1]-from[1])*step,row[4],from[3]+(edge[3]-from[3])*step}
@@ -4475,24 +4620,51 @@ function M.new()
         end
         for _,probe in ipairs(group.probes) do candidates[#candidates+1]=probe end
         table.sort(candidates,function(a,b) return distance(from,a)<distance(from,b) end)
-        local blocked,tries=nil,0
-        for _,p in ipairs(candidates) do
-            local ground=h.fogAt(p)==true and h.surface(p)
-            if ground and inside(ground) and h.fogAt(ground)==true then
+        if not preview then
+            -- Nearby samples can all sit behind the same wall. Check the place's
+            -- own point early, and recheck the last reachable destination first
+            -- when a player restarts a walk from a different position.
+            table.insert(candidates,math.min(2,#candidates+1),goal)
+            if group.lastApproach then table.insert(candidates,1,group.lastApproach) end
+        end
+        local blocked,tries,checked=nil,0,{}
+        for i,p in ipairs(candidates) do
+            if i>8 then break end
+            local ground=(unvisited or h.fogAt(p)==true) and placeGround(p,allowed)
+            local key=ground and table.concat(ground,":")
+            if key and not checked[key] then
+                checked[key]=true
                 local route=h.path(from,ground,actor.entity)
                 if route and route.reached then
-                    local dest=route.destination
-                    if dest and inside(dest) and h.fogAt(dest)==true then return dest,route end
+                    if allowed(route.destination) then
+                        if not preview then group.lastApproach=copy(route.destination) end
+                        return route.destination,route
+                    end
                 else
                     blocked=blocked or ground
                 end
                 tries=tries+1
-                if tries>=3 or (h.lastPath and h.lastPath.durationMs>=FAST_FAIL) then break end
+                if tries>=(preview and 1 or 4) or (tries>=2 and h.lastPath and h.lastPath.durationMs>=FAST_FAIL) then break end
             end
         end
         return blocked
     end
-    function h.unexploredPlaces(out,actor,options,center,range)
+    function h.placeApproach(group,actor,unvisited,preview)
+        local level=roomLevel()
+        if not unvisited and not known("places")[level.."/"..group.id] then return nil end
+        local now=h.time()
+        local kept=group.preview
+        if preview and kept and kept.actor==actor.id and kept.unvisited==unvisited
+            and distance(kept.from,actor.position)<0.1 and now<kept.untilTime
+            and not (h.routesFreshUntil and now<h.routesFreshUntil) then
+            return kept.point,kept.route,kept.pass
+        end
+        local point,route,pass=approach(group,actor,unvisited,preview)
+        group.preview={actor=actor.id,from=copy(actor.position),unvisited=unvisited,
+            untilTime=now+ROUTE_FOR,point=point,route=route,pass=pass}
+        return point,route,pass
+    end
+    function h.unexploredPlaces(out,actor,options,center,range,search)
         local here=actor and actor.position
         if not here then return end
         local level=roomLevel()
@@ -4512,14 +4684,20 @@ function M.new()
         end
         local open={}
         for _,g in ipairs(groups) do open[g]=not placeExplored(level,g,s) end
-        nearbyPlaces(out,level,groups,s.places,center,range)
-        h.placeVia=h.placeVia or {}
-        -- Nameless places behind the same door are one row (live 2026-12-17: thirty times
-        -- "Unexplored place, entrance: door, south, 3.2 m"). Named, each keeps its own.
-        local behind={}
         local nav=_G.Nav
         local rows=nav and nav.portalTables and nav.portalTables()
-        local routes
+        local entrance=placeEntrances(level,here,region,rows)
+        nearbyPlaces(out,level,groups,s.places,center,range,options,search,entrance,rows)
+        local extra=extraPlaces(level,groups)
+        if extra then
+            for _,g in ipairs(extra) do
+                local key=level.."/"..g.id
+                if not s.places[key] and contains(g,here) then remember({"places",key},true) end
+            end
+            nearbyPlaces(out,level,extra,s.places,center,range,options,search,entrance,rows)
+        end
+        -- Nameless places behind the same door are one row. Named places keep their own rows.
+        local behind={}
         for _,g in ipairs(groups) do
             local inside=false
             local p=g.parent
@@ -4541,10 +4719,6 @@ function M.new()
                     -- Only ground inside the place, its outline and its heights: a floor above
                     -- or below it is another place (live 2026-12-12, the owlbear's nest: a point
                     -- outside its band was "arrived at" again and again, never counted).
-                    local function inside(p)
-                        for _,row in ipairs(g.rows) do if inRing(row,p) then return true end end
-                        return false
-                    end
                     local plain
                     for i=1,math.min(#probes,8) do
                         local q=probes[i]
@@ -4554,7 +4728,7 @@ function M.new()
                         table.sort(floors,function(a,b) return math.abs(a-q[2])<math.abs(b-q[2]) end)
                         for _,y in ipairs(floors) do
                             local ground=h.surface({q[1],y,q[3]})
-                            if ground and inside(ground) then g.target=copy(ground); break end
+                            if ground and contains(g,ground) then g.target=copy(ground); break end
                         end
                         if g.target then break end
                     end
@@ -4568,20 +4742,7 @@ function M.new()
                         or h.translate("UnexploredPlace","Unexplored place")}
                 local goal=placeRegion(target)
                 if region and goal and region~=goal and rows then
-                    local key=level.."/"..g.id.."/"..tostring(region)
-                    local via=h.placeVia[key]
-                    if via==nil then
-                        -- One search from here for every place (Nav.routesFrom), kept with the
-                        -- answers it gave.
-                        if not routes then
-                            routes=nav.routesFrom and soft(function() return nav.routesFrom(here) end)
-                                or function(goal,opts) return nav.routeTo(goal,here,opts) end
-                        end
-                        local route=routes and soft(function() return routes(target,{uncapped=true}) end)
-                        via=route and route.first and {index=route.firstIndex,
-                            position={route.first[1],route.first[2],route.first[3]}} or false
-                        h.placeVia[key]=via
-                    end
+                    local via=entrance(g,target)
                     if via then
                         item.position=copy(via.position); item.entrance=true; item.door=via.index
                         local thing=h.portalThingAt(level,via.index,rows[via.index])
@@ -4623,7 +4784,7 @@ function M.new()
     -- estimate of the camera's leash; with the cursor as the camera, the leash itself
     -- (MaxDistFromChar) is what a sighted player can put on screen without walking. The room,
     -- hazards and openings stay around the cursor: they are what the camera looks at.
-    function h.scan(center,range,actor,options,reach)
+    function h.scan(center,range,actor,options,reach,search)
         h.scanParts=nil
         -- The people in the camera's picture, read here in the world tick for the next answer
         -- from the server (h.readCameraPeople, h.addCameraPeople); only while the cursor is the
@@ -4737,7 +4898,7 @@ function M.new()
         part("unexplored")
         h.leadToOtherLevels(out,actor,options)
         part("other levels")
-        h.unexploredPlaces(out,actor,options,center,range)
+        h.unexploredPlaces(out,actor,options,center,range,search)
         part("places")
         -- The exits of the room the cursor is in (WrathAccess/WH40KRTAccess): doors, ladders
         -- and transitions in or beside it, and the gaps to neighbouring rooms that have no

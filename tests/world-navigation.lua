@@ -193,6 +193,182 @@ do
     f.key("RETURN")
     check(#f.acted==4 and f.acted[4].move and not f.nav.useOnArrival,"Enter walks to a place without trying to use it")
 end
+-- Search uses the whole level, with the same visibility rules as the nearby list.
+do
+    local f=fixture()
+    local h,n=f.host,f.nav
+    local near={id="pool",name="Sacred Pool",kind="places",nearbyPlace={area=10},inside=true,position={0,0,0},visible=true}
+    local far={id="library",name="Enclave Library",kind="places",nearbyPlace={},via=true,entranceName="Stone Door",
+        position={-36,0,0},placeDistance=92,visible=true}
+    local grove={id="grove",name="Grove",kind="places",nearbyPlace={area=100},inside=true,position={0,0,0},visible=true}
+    local hidden={id="hidden",name="Unexplored place",kind="places",nearbyPlace={},anonymous=true,position={0,0,2},visible=true}
+    local chords,publish=nil,h.publish
+    h.publish=function(context,keys) chords=keys; publish(context,keys) end
+    h.canType=function() return true end
+    local typingContext
+    h.publishTyping=function(context) typingContext=context; return true end
+    h.releaseTyping=function() typingContext=nil end
+    h.foldPlace=module("a11y-graph-nav").fold
+    h.scan=function(_,_,_,_,_,search) return search and {far,near,hidden} or {grove,near,hidden} end
+    h.placeTravelEstimate=function(group,from)
+        check(group==far.nearbyPlace and from==n.actor.position,"End measures from the character")
+        return far.position,100,far.entranceName
+    end
+    local function said() return f.spoken[#f.spoken] end
+    f.tick()
+    check(not table.concat(chords,","):find(tostring(Keys.chord("F",2)),1,true),"Ctrl+F is free outside Places")
+    f.key("P",3)
+    check(n.selected==near.id and #n.view==3 and n.placeTyping() and typingContext==n.context
+        and said():find("Type a place name",1,true),"Ctrl+Shift+P selects the nearest place and starts taking letters immediately")
+    f.tick()
+    check(not table.concat(chords,","):find(tostring(Keys.chord("F",2)),1,true),"Places needs no second shortcut")
+    for letter in ("LIB"):gmatch(".") do n.placeInput(letter) end
+    check(#n.view==1 and n.selected==far.id and said():find("Enclave Library, about 92.0 metres, via Stone Door, entrance west",1,true),
+        "typing searches the whole level and gives the distance to the place and the bearing to the entrance: "..said())
+    f.key("END")
+    check(n.selected==far.id and said():find("about 100.0 metres, via Stone Door",1,true),
+        "End estimates the remaining distance to the destination and keeps the match")
+    n.placeInput("x")
+    check(not n.selected and said()=="No matching places","a miss clears selection")
+    f.key("DELETE")
+    check(#f.acted==0,"a miss cannot walk to a previous result")
+    n.placeInput(nil,"BACKSPACE")
+    check(n.selected==far.id,"Backspace removes the last letter")
+    n.placeInput(nil,"ESCAPE")
+    check(not n.placeTyping() and n.selected==near.id and #n.view==3,"Escape returns to the nearby list")
+    f.key("P",3)
+    f.tick()
+    local captured=false
+    for _,chord in ipairs(chords) do if chord==Keys.scan.ESCAPE then captured=true end end
+    check(captured,"the world also captures Escape while place search is active")
+    f.key("ESCAPE")
+    check(not n.placeTyping() and not typingContext and n.selected==near.id,"Escape from the world queue returns to the nearby list")
+    f.key("P",3)
+    n.placeInput("u"); n.placeInput("n")
+    check(not n.selected,"the anonymous label cannot match a search: "..tostring(n.placeQuery).." "..tostring(n.selected).." "..said())
+    f.key("P",3)
+    n.placeInput("e")
+    f.key("PAGEDOWN")
+    check(n.selected==far.id,"Page Down browses the matches")
+    f.key("PAGEUP")
+    check(n.selected==near.id,"Page Up browses back")
+    f.key("P",3)
+    n.placeInput("lib")
+    h.placeApproach=function() return {0,0,8},{reached=true,cost=8,destination={0,0,8}} end
+    f.key("DELETE")
+    check(not n.placeTyping() and #f.acted==1 and f.acted[1].position[3]==8,"Delete checks the selected place again and releases typing")
+    f.tick()
+    f.key("BACKSPACE",1)
+    f.key("DELETE")
+    check(#f.acted==3 and f.acted[3].position[3]==8 and n.selected==far.id,
+        "Delete restarts a stopped walk to a match outside the nearby list")
+    f.key("ESCAPE")
+    check(n.selected==near.id and not n.placeQuery,"Escape clears the matches after a walk")
+    local settings=n.settings
+    local range,include
+    for _,row in ipairs(settings.rows("navigation")) do
+        if row.key=="placesRange" then range=row elseif row.key=="includeUnvisited" then include=row end
+    end
+    check(settings.value(range)=="100.0 metres" and settings.value(include)=="off","Places defaults")
+    check(fixture(nil,{placesRange=103}).nav.config.placesRange==100,"an invalid saved Places range uses the default")
+    check(fixture(nil,{placesRange=175}).nav.config.placesRange==175,"a saved Places range overrides the default")
+    n.config.placesRange=fixture(nil,{placesRange=0}).nav.config.placesRange
+    check(settings.value(range)=="Scanner range","a saved scanner range choice is preserved")
+    settings.change(range,-1)
+    check(settings.value(range)=="Whole level","whole level is one step from scanner range")
+    settings.change(range,1)
+    settings.change(range,1)
+    settings.change(include,1)
+    local saved=fixture(nil,f.saved())
+    check(saved.nav.config.placesRange==5 and saved.nav.config.includeUnvisited and saved.nav.config.range==40,"the two settings persist independently")
+end
+-- A common entrance must not make two places equally far away.
+do
+    local f=fixture()
+    f.items[1]={id="a/far",name="Far place",kind="places",nearbyPlace={},via=true,
+        position={5,0,0},placeDistance=40,visible=true}
+    f.items[2]={id="z/near",name="Near place",kind="places",nearbyPlace={},via=true,
+        position={5,0,0},placeDistance=10,visible=true}
+    f.key("P",3)
+    check(f.nav.selected=="z/near" and f.spoken[#f.spoken]:find("about 10.0 metres",1,true),
+        "places with the same entrance are sorted by distance to their destinations")
+end
+-- A server leg can finish outside the place. Only the last leg can announce arrival.
+for _,inside in ipairs({true,false}) do
+    local f=fixture()
+    local h,n=f.host,f.nav
+    local target={0,0,85}
+    f.items[1]={id="library",kind="places",name="Library",nearbyPlace={},position=target,visible=true}
+    h.insidePlace=function(_,p) return inside and p[3]>=85 end
+    h.placeApproach=function()
+        return target,{reached=true,cost=85,destination=target,nodes={{0,0,0},{0,0,35},target}}
+    end
+    h.path=function() return {reached=true,cost=35,destination=target,nodes={{0,0,35},target}} end
+    h.act=function() return false end
+    local legs,ended={},nil
+    h.walkMove=function(_,p,done) legs[#legs+1]=p; done(true,#legs); return true end
+    h.legEnded=function(number) return ended and ended.number==number and ended end
+    local function finishLeg(number,z)
+        ended={number=number,position={0,0,z}}
+        f.actor({context="A/player",position=ended.position,entity="player",name="Player"})
+        f.tick()
+    end
+    f.key("P",3)
+    f.key("DELETE")
+    f.tick()
+    check(#legs==1 and legs[1][3]==35,"the first leg ends outside the place")
+    finishLeg(1,35)
+    check(#legs==2 and legs[2][3]==85,"the walk continues after the first leg")
+    f.tick()
+    finishLeg(2,inside and 85 or 84)
+    check(not n.walkWatch and f.spoken[#f.spoken]==(inside and "Arrived at Library" or "Stopped at Place. No route to Library"),
+        "arrival requires the final position to be inside the place")
+end
+-- Walk through the first entrance and recheck the original destination on the far side.
+for _,case in ipairs({"arrive","locked","blocked"}) do
+    local f=fixture()
+    local h,n=f.host,f.nav
+    local library={id="nearby/A/library",name="Library",kind="places",nearbyPlace={},via=true,
+        entranceName="Stone Door",position={0,0,9},visible=true}
+    local door={id="gate",name="Stone Door",entity="gate",position={0,0,9},visible=true}
+    f.items[1]=door
+    f.items[2]=library
+    h.passageOnWay=function() error("a place already has its passage") end
+    h.passageLocked=function() return case=="locked" end
+    h.placeTravelEstimate=function() return door.position,75,door.name end
+    h.placeApproach=function(group,actor)
+        check(group==library.nearbyPlace,"the original place remains the goal")
+        local target={500,6,25}
+        if actor.position[1]<100 then return target,nil,{id="gate",name=door.name,position=door.position} end
+        if case=="blocked" then return nil end
+        return target,{reached=true,cost=25,destination=target}
+    end
+    h.path=function() return {reached=true,cost=9,destination={0,0,9}} end
+    f.key("P",3)
+    f.key("DELETE")
+    check(#f.acted==1 and f.acted[1].position[3]==9,"the first walk ends at the gate")
+    f.key("END")
+    check(f.spoken[#f.spoken]:find("about 75.0 metres, via Stone Door",1,true),
+        "End gives the destination estimate while walking to its entrance")
+    f.actor({context="A/player",position={0,0,9},entity="player",name="Player"})
+    f.tick(0.1)
+    if case=="locked" then
+        check(#f.acted==1 and f.spoken[#f.spoken]:find("Stone Door on the way; it is locked",1,true),"stop at a locked passage")
+    else
+        check(#f.acted==2 and f.acted[2].target=="gate","use the first entrance")
+        f.items[2]=nil
+        f.actor({context="A/player",position={500,0,0},entity="player",name="Player"})
+        f.tick(0.1); f.tick(2); f.tick(0.1)
+        if case=="blocked" then
+            check(#f.acted==2 and f.spoken[#f.spoken]=="Stopped at Place. No route to Library","the blocked route names the stopping point")
+        else
+            check(#f.acted==3 and f.acted[3].position[2]==6 and f.acted[3].position[3]==25,"continue on the correct floor after the row disappears")
+            f.actor({context="A/player",position={500,6,25},entity="player",name="Player"})
+            f.tick(0.1)
+            check(f.spoken[#f.spoken]=="Arrived at Library","arrival is at the named place")
+        end
+    end
+end
 -- Delete goes onto a marker's very ground, as Home and Delete do; I stops within its
 -- nearness (the player's wish, 2026-12-12).
 for _,keyName in ipairs({"DELETE","RETURN"}) do
@@ -2276,7 +2452,7 @@ do
         h.actor(plainHud); h.tick()
         h.key("F1",2)
         local said=h.spoken[#h.spoken] or ""
-        check(said:find("^W, A, S, D, move the cursor%. Walk to and use the target, RETURN, I%. Walk to the target, DELETE")
+        check(said:find("^W, A, S, D, move the cursor%. Open Places, Ctrl%+Shift%+P%. Walk to and use the target, RETURN, I%. Walk to the target, DELETE")
             and said:find("Game menu for the target, BACKSPACE") and not said:find("Turn order"),"Ctrl+F1 names the world's keys: "..said)
         local planned=0; h.host.path=function() planned=planned+1; return {reached=true,cost=2,straight=true} end
         h.button("TRIGGERS")

@@ -1423,4 +1423,22 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">dollar</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">right parenthesis</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">asterisk</content>
+  <content contentuid="BG3AccessWorldBindingplaces" version="1">Open Places</content>
+  <content contentuid="BG3AccessWorldBindingfindPlace" version="1">Search for a place</content>
+  <content contentuid="BG3AccessWorldSettingplacesRange" version="1">Places range</content>
+  <content contentuid="BG3AccessWorldSettingincludeUnvisited" version="1">Include unvisited places</content>
+  <content contentuid="BG3AccessPlaceScannerRange" version="1">Scanner range</content>
+  <content contentuid="BG3AccessPlaceWholeLevel" version="1">Whole level</content>
+  <content contentuid="BG3AccessPlaceSearchPrompt" version="1">Type a place name. Page Up and Page Down browse matches. Escape returns to nearby places</content>
+  <content contentuid="BG3AccessPlaceSearchUnavailable" version="1">Place search is unavailable</content>
+  <content contentuid="BG3AccessPlaceNoMatch" version="1">No matching places</content>
+  <content contentuid="BG3AccessPlaceHere" version="1">[1], here</content>
+  <content contentuid="BG3AccessPlaceViaNamed" version="2">[1], about [2], via [3], entrance [4]</content>
+  <content contentuid="BG3AccessPlaceVia" version="2">[1], about [2], passage [3]</content>
+  <content contentuid="BG3AccessPlaceDirection" version="1">[1], [2]</content>
+  <content contentuid="BG3AccessPlaceBlocked" version="1">[1], [2], no route found</content>
+  <content contentuid="BG3AccessPlaceStopped" version="1">Stopped at [1]. No route to [2]</content>
+  <content contentuid="BG3AccessPlaceReached" version="1">Arrived at [1]</content>
+  <content contentuid="BG3AccessRefectoryAntechamber" version="1">Refectory antechamber</content>
+  <content contentuid="BG3AccessPlaceDoorStopped" version="1">Stopped at [1]. The door is shut. [2] selects it, [3] acts on it</content>
 </contentList>
