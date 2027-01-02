@@ -13,6 +13,7 @@
 //   meta.lsx     the module's identity for modsettings.lsx
 //   proven.txt   "<exe> <PE timestamp hex> <size>" of the game builds the release was tested on
 //   setup.txt    version=, sha256=, size= of the BG3Access-Setup.exe published with it
+//   build.txt    one line, "<commit date> UTC, <commit>": tells one dev build from another
 //   licenses\
 //
 // Steps: finds the game (Steam libraries, GOG, the installer's folder, or a folder by hand);
@@ -75,7 +76,7 @@
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "uuid.lib")
 
-static const wchar_t kSetupVersion[] = L"1.9";
+static const wchar_t kSetupVersion[] = L"1.10";
 #ifdef BG3ACCESS_REPO
 static const wchar_t kDefaultRepo[] = BG3ACCESS_REPO;
 #else
@@ -518,7 +519,7 @@ static bool HttpGet(const std::wstring& url, std::string& body, std::wstring& er
 }
 
 // A release ready to install: dir holds bin\, appdata\, meta.lsx and proven.txt.
-struct Package { std::wstring dir, version, source, tag; };
+struct Package { std::wstring dir, version, source, tag, build; };
 
 // Runs a command line without a window and waits for it; false when it could not start,
 // ran past the timeout (then it is ended) or exited with a code other than 0. With outPath
@@ -569,7 +570,7 @@ static std::wstring WorkDir() {
     return d;
 }
 
-static bool CheckPackage(const Package& p, std::wstring& err) {
+static bool CheckPackage(Package& p, std::wstring& err) {
     for (const wchar_t* f : {L"bin\\BG3ScriptExtender.dll", L"bin\\prism.dll", L"bin\\DWrite.dll",
                              L"appdata\\Mods\\BG3Access.pak", L"meta.lsx"}) {
         if (!FileExists(p.dir + L"\\" + f)) {
@@ -577,6 +578,8 @@ static bool CheckPackage(const Package& p, std::wstring& err) {
             return false;
         }
     }
+    std::string build;
+    if (ReadAll(p.dir + L"\\build.txt", build)) p.build = Widen(build.substr(0, build.find_first_of("\r\n")));
     return true;
 }
 
@@ -1303,6 +1306,7 @@ static Paths MakePaths(const std::wstring& game) {
 
 // Script Extender\A11y\install.txt: what this installer did.
 //   version=, setup=, source=, game=
+//   build=<commit date> UTC, <commit>   the package's build.txt
 //   file=bin:<path>|<sha256>[|keep]   a file in the game's bin folder (removed only while
 //                              unchanged; "keep": the same file was there before, so it stays)
 //   file=app:<path>            a file under %LOCALAPPDATA%\Larian Studios\Baldur's Gate 3
@@ -1319,7 +1323,7 @@ static Paths MakePaths(const std::wstring& game) {
 //                              (kept across updates; removal switches it back on if it was 0)
 struct Record {
     bool ok = false, keysCreated = false, modPolicy = false;
-    std::wstring version;
+    std::wstring version, build;
     std::string edgePan;  // DisableEdgePanning before this installer switched it off ("0", "missing")
     struct BinFile { std::wstring path; std::string sha; bool keep = false; };
     std::vector<BinFile> binFiles;
@@ -1334,6 +1338,7 @@ static Record ReadRecord(const Paths& p) {
     r.ok = true;
     for (const std::string& line : Lines(data)) {
         if (StartsWith(line, "version=")) r.version = Widen(line.substr(8));
+        else if (StartsWith(line, "build=")) r.build = Widen(line.substr(6));
         else if (StartsWith(line, "file=bin:")) {
             std::string v = line.substr(9);
             size_t bar = v.find('|');
@@ -1357,6 +1362,20 @@ static Record ReadRecord(const Paths& p) {
         else if (StartsWith(line, "wer=")) r.wer.push_back(Widen(line.substr(4)));
     }
     return r;
+}
+
+// Every dev build is called "dev", so there the build line tells them apart: the dev release only
+// ever moves forward, and another build than the installed one is a newer one. A dev install
+// without the line is from before the line existed.
+static bool IsUpdate(const Record& have, const Package& pkg) {
+    if (have.version.empty()) return true;
+    if (pkg.version == L"dev") return have.version != L"dev" || have.build != pkg.build;
+    return CompareVersions(have.version, pkg.version) < 0;
+}
+
+// The version as the player hears it: a dev build with its date and commit.
+static std::wstring VersionText(const std::wstring& version, const std::wstring& build) {
+    return version == L"dev" && !build.empty() ? version + L" (" + build + L")" : version;
 }
 
 static const Record::BinFile* RecordedBin(const Record& r, const std::wstring& rel) {
@@ -2768,7 +2787,7 @@ static void ClearCrashGuard(const Paths& p, std::wstring& report) {
 
 static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
     ok = false;
-    std::wstring head = std::wstring(kMod) + L" " + pkg.version + L":\n";
+    std::wstring head = std::wstring(kMod) + L" " + VersionText(pkg.version, pkg.build) + L":\n";
     std::wstring cancelled = head + T(L"установка отменена, ничего не изменено.", L"cancelled, nothing changed.");
 
     // The game build the release was proven on (proven.txt: "<exe> <timestamp hex> <size>").
@@ -2821,6 +2840,7 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
 
     std::string record = "version=" + Narrow(pkg.version) + "\r\nsetup=" + Narrow(kSetupVersion) + "\r\nsource=" +
                          Narrow(pkg.source) + "\r\ngame=" + Narrow(p.game) + "\r\n";
+    if (!pkg.build.empty()) record += "build=" + Narrow(pkg.build) + "\r\n";
     auto copy = [&](const std::wstring& from, const std::wstring& dest) {
         std::wstring err;
         std::string data;
@@ -3514,7 +3534,7 @@ static bool CollectWork(void* arg) {
     std::string rec;
     if (ReadAll(p.record, rec)) {
         for (const std::string& l : Lines(rec))
-            if (StartsWith(l, "version=") || StartsWith(l, "setup=") || StartsWith(l, "source=")) Info(b, L"install.txt " + Widen(l));
+            if (StartsWith(l, "version=") || StartsWith(l, "build=") || StartsWith(l, "setup=") || StartsWith(l, "source=")) Info(b, L"install.txt " + Widen(l));
     } else {
         Info(b, L"install.txt: none (not installed by this installer)");
     }
@@ -4031,18 +4051,18 @@ static std::wstring Run(std::wstring root) {
     if (got && SelfUpdate(pkg)) { g_handedOver = true; return L""; }
     if (installed) {
         std::wstring title = std::wstring(kMod) + T(L" уже установлен", L" is already installed") +
-                             (have.empty() ? L"" : T(L", версия ", L", version ") + have) + L".";
+                             (have.empty() ? L"" : T(L", версия ", L", version ") + VersionText(have, rec.build)) + L".";
         std::wstring text;
         std::vector<Choice> choices;
         enum { kUpdate = 201, kRemove = 202, kCollect = 203, kTrials = 204 };
         if (got) {
-            int cmp = have.empty() ? -1 : CompareVersions(have, pkg.version);
-            if (cmp < 0) {
-                text = T(L"Доступна новая версия ", L"A new version is available: ") + pkg.version + L".";
-                choices.push_back({kUpdate, T(L"Обновить до версии ", L"Update to version ") + pkg.version});
+            std::wstring offered = VersionText(pkg.version, pkg.build);
+            if (IsUpdate(rec, pkg)) {
+                text = T(L"Доступна новая версия ", L"A new version is available: ") + offered + L".";
+                choices.push_back({kUpdate, T(L"Обновить до версии ", L"Update to version ") + offered});
             } else {
                 text = T(L"У вас последняя версия.", L"You have the newest version.");
-                choices.push_back({kUpdate, T(L"Переустановить версию ", L"Reinstall version ") + pkg.version});
+                choices.push_back({kUpdate, T(L"Переустановить версию ", L"Reinstall version ") + offered});
             }
         } else {
             text = T(L"Не удалось проверить обновления: ", L"Could not check for updates: ") + err;

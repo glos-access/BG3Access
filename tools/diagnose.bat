@@ -23,7 +23,7 @@ $rec = Join-Path $a11y 'install.txt'
 if (Test-Path -LiteralPath $rec) {
     foreach ($l in (Get-Content -LiteralPath $rec -Encoding UTF8)) {
         if ($l -like 'game=*') { $game = $l.Substring(5) }
-        if ($l -like 'version=*' -or $l -like 'setup=*') { W ('install.txt ' + $l) }
+        if ($l -like 'version=*' -or $l -like 'build=*' -or $l -like 'setup=*') { W ('install.txt ' + $l) }
     }
 }
 W ('game folder: ' + $game)

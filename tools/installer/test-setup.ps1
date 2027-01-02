@@ -453,6 +453,38 @@ $log = Invoke-Old
 Check (($log | Select-String '^self-update: installer .* is current').Count -eq 1) 'a current installer does not update again'
 $log = Invoke-Setup (@('/auto', '/uninstall') + $common)
 
+Write-Host 'dev builds: each is told apart by its build line:'
+$dev = Join-Path $base 'release\BG3Access-dev'
+if (Test-Path -LiteralPath $dev) { Remove-Item -LiteralPath $dev -Recurse -Force }
+New-Item -ItemType Directory -Force $dev | Out-Null
+& "$env:SystemRoot\System32\tar.exe" -x -f $Zip -C $dev
+$recordPath = "$app\Script Extender\A11y\install.txt"
+# The dialog's text in either language, from the log's "choose:" line.
+$newer = '^choose: .*(A new version is available: |Доступна новая версия )'
+$newest = '^choose: .*(You have the newest version|У вас последняя версия)'
+function Install-Dev([string]$build) {
+    [IO.File]::WriteAllText("$dev\build.txt", "$build`r`n")
+    Invoke-Setup (@('/auto', "/source:$dev") + $common)
+}
+$first = '2026-01-01 10:00 UTC, aaaaaaaaa'
+$second = '2026-01-02 11:30 UTC, bbbbbbbbb'
+$log = Install-Dev $first
+Check ((Read-Text $recordPath) -match "build=$first") 'the record holds the build'
+$log = Install-Dev $first
+Check (($log | Select-String $newest).Count -eq 1 -and ($log | Select-String $newer).Count -eq 0) 'the same dev build: the newest version'
+$log = Install-Dev $second
+Check (($log | Select-String ($newer + "dev \($second\)")).Count -eq 1 -and ($log | Select-String "^choose: .* dev \($first\)\.").Count -eq 1) 'another dev build: an update, both builds named'
+Check ((Read-Text $recordPath) -match "build=$second") '...and the record holds the new build'
+[IO.File]::WriteAllText($recordPath, ((Read-Text $recordPath) -replace 'build=[^\r\n]*\r\n', ''))
+$log = Install-Dev $second
+Check (($log | Select-String $newer).Count -eq 1) 'a dev build from before the build line: an update'
+[IO.File]::WriteAllText($recordPath, ((Read-Text $recordPath) -replace 'version=dev', 'version=0.12.1'))
+$log = Install-Dev $second
+Check (($log | Select-String $newer).Count -eq 1) 'a release: the dev build is an update'
+$log = Invoke-Setup (@('/auto', "/source:$rel") + $common)
+Check (($log | Select-String ($newer + '0\.0\.1')).Count -eq 1) 'a dev build: a release is an update'
+$log = Invoke-Setup (@('/auto', '/uninstall') + $common)
+
 Remove-Item "HKCU:\Software\BG3AccessSetupTest" -Recurse -Force -ErrorAction SilentlyContinue
 if ($failures) { throw "$failures check(s) failed" }
 Write-Host 'all checks passed'

@@ -8,6 +8,8 @@
 #   proven.txt the game builds this release was tested on: "<exe> <PE timestamp hex> <size>"
 #   setup.txt  version, sha256 and size of the BG3Access-Setup.exe built here, which must be
 #              published with the zip: installers older than it update themselves to it
+#   build.txt  "<commit date> UTC, <commit>": every dev build has the version "dev", and by this
+#              line the installer tells whether there is a newer one
 #   licenses\  the licences of everything shipped
 #
 # The build outputs must exist (`just build`). DWrite.dll is the Script Extender loader the
@@ -99,6 +101,13 @@ $setupInfo = @(
     "sha256=$((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant())",
     "size=$((Get-Item -LiteralPath $setup).Length)")
 [IO.File]::WriteAllText((Join-Path $stage 'setup.txt'), (($setupInfo -join "`r`n") + "`r`n"), (New-Object Text.ASCIIEncoding))
+
+# The commit this was built from.
+$commitTime = & git -C $root log -1 --format=%ct
+$commit = & git -C $root rev-parse --short=9 HEAD
+if ($LASTEXITCODE -ne 0 -or -not $commitTime) { throw 'git could not name the commit being packed' }
+$commitDate = [DateTimeOffset]::FromUnixTimeSeconds([long]$commitTime).UtcDateTime.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)
+[IO.File]::WriteAllText((Join-Path $stage 'build.txt'), "$commitDate UTC, $commit`r`n", (New-Object Text.ASCIIEncoding))
 
 # tar.exe makes the zip (forward-slash entry names, which tar.exe on the testers' side reads).
 Push-Location $stage
