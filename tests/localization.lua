@@ -171,7 +171,7 @@ language.layout = "auto"
 -- 2026-12-20: the lobby's slots, kick and the character assignment's arrows, in all five
 -- languages). A bare "%" before a word ("[1] % de chances") is no placeholder; a space flag
 -- is left out of the pattern for that reason.
-for _, name in ipairs({ "English", "French", "German", "Polish", "Russian" }) do
+for _, name in ipairs({ "English", "French", "German", "Korean", "Polish", "Russian" }) do
     for handle, text in pairs(Fixture.read(root, name)) do
         local spec = text:match("%%[-+#0]*%d*%.?%d*[cdiouxXeEfgGqs]")
         check(not spec, name .. " " .. handle .. " has a printf placeholder " .. tostring(spec) .. "; write [1], [2]: " .. text)
@@ -184,8 +184,21 @@ language.lang = "de"
 check(language.keyboardLayout() == "qwertz" and language.keyName("Y") == "Z" and language.keyLabel("CTRL + Z") == "CTRL + Z",
     "German names the mod's keys as printed on QWERTZ and leaves the game's labels alone")
 language.lang = "fr"
+-- The mod's own keys are named in the player's language: "PAGEDOWN" and "RETURN" were said until 2026-12-25.
+do
+    language = Fixture.install(root, "German")
+    WorldKeys = assert(loadfile(root .. "/lua/a11y-world-keys.lua"))()
+    check(WorldKeys.label(WorldKeys.chord("PAGEDOWN")) == "Bild ab" and WorldKeys.label(WorldKeys.chord("RETURN")) == "Enter"
+        and WorldKeys.label(WorldKeys.chord("DELETE")) == "Entf" and WorldKeys.label(WorldKeys.chord("COMMA", 2)) == "Strg+Komma"
+        and WorldKeys.label(WorldKeys.chord("LEFTBRACKET")) == "Ü",
+        "keys by their word in the player's language, signs as printed: " .. WorldKeys.label(WorldKeys.chord("PAGEDOWN")))
+    check(language.tenths(3.46) == "3,5" and language.tenths(-2) == "-2,0", "one decimal place with the language's own sign")
+    WorldKeys = nil
+end
 -- All executable source files are parsed using the same Lua dialect as SE.
-local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))
+local list = package.config:sub(1, 1) == "\\" and 'cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'
+    or 'cd "' .. root .. '/lua" && ls *.lua'
+local pipe = assert(io.popen(list))
 local parsed = 0
 for path in pipe:lines() do
     check(loadfile(root .. "/lua/" .. path) ~= nil, "parse " .. path)

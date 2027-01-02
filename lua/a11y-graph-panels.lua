@@ -271,7 +271,9 @@ function M.new(ui)
             return value and ui.format(fmtKey, fallback, value) or nil
         end
         local modeLabel = barter and ui.translate("TradeModeBarter", "Barter mode") or ui.translate("TradeModeTrade", "Trade mode")
-        local modifier = number(read(model, "PriceModifierPercentage"))
+        -- Whole, as the game shows it.
+        local modifier = tonumber(read(model, "PriceModifierPercentage"))
+        modifier = modifier and string.format("%.0f", modifier)
         local prices = modifier and ui.format("TradePriceModifier", "Prices: %s%%", modifier) or nil
         local partyGold = money("TradePartyGold", "Party gold: %s", read(model, "TradePartyGold"))
         local traderGold = money("TradeTraderGold", "Trader's gold: %s", read(model, "TraderInventoryGold"))

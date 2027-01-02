@@ -32,8 +32,8 @@ local upper=entity("upper",{0,6,0},{["ecl::Character"]=true,["esv::Character"]=t
 local hidden=entity("hidden",{0,0,1},{["ecl::Item"]=true})
 local door=entity("door",{1,0,0},{["ecl::Item"]=true,["eoc::item::DoorComponent"]=true,Door=true,["eoc::lock::LockComponent"]=true})
 local openDoor=entity("openDoor",{2,0,0},{["ecl::Item"]=true,["eoc::item::DoorComponent"]=true,Door=true})
-local chest=entity("chest",{1,0,1},{["ecl::Item"]=true,InventoryOwner=true})
-local looted=entity("looted",{1,0,2},{["ecl::Item"]=true,InventoryOwner=true,HasOpened=true})
+local chest=entity("chest",{1,0,1},{["ecl::Item"]=true,InventoryOwner=true,UseAction=true}); chest.UseAction={UseActions={{Type="OpenClose"}}}
+local looted=entity("looted",{1,0,2},{["ecl::Item"]=true,InventoryOwner=true,UseAction=true,HasOpened=true}); looted.UseAction=chest.UseAction
 -- Bodies: one with no inventory at all (nothing to search), one never searched.
 local bareBody=entity("bareBody",{2,0,2},{["ecl::Character"]=true}); bareBody.Death={}
 local lootBody=entity("lootBody",{2,0,3},{["ecl::Character"]=true,["esv::Character"]=true,InventoryOwner=true}); lootBody.Death={}
@@ -762,6 +762,43 @@ do
     check(row and row.contents=="unsearched","a body without the opened flag stays unsearched")
     lootBody.Loot=nil; lootBody.bodyItems=nil; _G.Nav=nav
 end
+-- What the game opens as a container is one, not what has an inventory (live 2026-12-28: the pods of
+-- the Nautiloid's first room, used a dozen times and still "container, not searched").
+do
+    local function seen(id,components,uses,hp)
+        local e=entity(id,{1,0,1},components); e.UseAction=uses and {UseActions=uses} or nil
+        e.Health=hp and {Hp=hp,MaxHp=hp} or nil
+        h.visible[id]="visible"
+        local row; for _,entry in ipairs(h.scan({0,0,0},10,actor)) do if entry.id==id then row=entry end end
+        h.visible[id]=nil; h.facts[id]=nil; entities[id]=nil
+        return row
+    end
+    local pod=seen("pod",{["ecl::Item"]=true,InventoryOwner=true,UseAction=true},{{Type="StoryUse"}})
+    check(pod and pod.kind=="objects" and pod.contents==nil,"a pod the game does not open is an object, and never unsearched")
+    local both=seen("both",{["ecl::Item"]=true,InventoryOwner=true,UseAction=true},{{Type="StoryUse"},{Type="OpenClose"}})
+    check(both and both.kind=="containers" and both.contents=="unsearched","one opening action among several makes a container")
+    local ribs=seen("ribs",{["ecl::Item"]=true,InventoryOwner=true})
+    check(ribs==nil,"loot in a thing nobody can use is not listed")
+    local loose=seen("loose",{["ecl::Item"]=true,InventoryOwner=true,["eoc::item_template::CanMoveComponent"]=true})
+    check(loose and loose.kind=="items" and loose.contents==nil,"one that can only be moved is an item")
+    local jar=seen("jar",{["ecl::Item"]=true,InventoryOwner=true,CanBeTargeted=true,Health=true})
+    check(jar==nil,"without hit points it cannot be broken either")
+    local vein=seen("vein",{["ecl::Item"]=true,InventoryOwner=true,CanBeTargeted=true,Health=true},nil,10)
+    check(vein and vein.kind=="objects" and vein.breakable and vein.contents==nil,"loot in a thing that can be broken: an object, and breakable")
+    local blind=seen("blind",{["ecl::Item"]=true,InventoryOwner=true,UseAction=true})
+    check(blind and blind.kind=="containers" and blind.contents=="unsearched","use actions that cannot be read leave the inventory's word")
+    blind=seen("lever",{["ecl::Item"]=true,UseAction=true})
+    check(blind and blind.kind=="objects","and without an inventory it stays an object")
+    -- Enter has nothing to do with a crate that can only be climbed on or pushed (2026-12-29).
+    local CLIMB="eoc::item_template::ClimbOnComponent"
+    local function used(components)
+        local yes=h.hasUse({id="crate",entity=entity("crate",{1,0,1},components)}); h.facts.crate=nil; entities.crate=nil
+        return yes
+    end
+    check(not used({["ecl::Item"]=true,[CLIMB]=true}) and used({["ecl::Item"]=true,[CLIMB]=true,UseAction=true})
+        and used({["ecl::Item"]=true,[CLIMB]=true,InventoryOwner=true}) and used({["ecl::Item"]=true}),
+        "Enter has a use for all but what can only be climbed on or pushed")
+end
 local queriedHidden=false; for _,id in ipairs(reads) do if id=="hidden" then queriedHidden=true end end
 check(not queriedHidden,"scanner never resolves a hidden entity")
 -- One question at a time (multiplayer, 2026-12-19): while an answer is owed the next waits until
@@ -971,6 +1008,24 @@ local near=h.path({0,0,0},{0,2.3,2.7},player,nil,3)
 check(near.reached and near.destination[3]==2 and path.CloseEnoughMax==3,
     "a quest point above the floor is reached at the walkable ground within its radius")
 check(not h.path({0,0,0},{0,6,4},player,nil,3).reached,"a quest point on another deck is not reached from this one")
+-- The game's search never ends on the ground the character itself stands on (live 2026-12-25,
+-- beside the transponder: 5.6 m round it to the other side, and back from there). As near as was
+-- asked, with no end that is nearer by half a metre, is there already.
+do
+    local kept=path.Nodes
+    path.Nodes={{Position={0,0,1}},{Position={0,0,3.3}}}
+    local r=h.path({0,0,0},{0,0,1.56},player,nil,3)
+    check(r.reached and r.here and r.cost==0 and #r.nodes==0 and r.destination[3]==0 and h.lastPath.here,
+        "within the asked nearness, an end on the other side is no walk")
+    r=h.path({0,0,0},{0,0,3.2},player,nil,3)
+    check(r.reached and not r.here and r.cost==3.3,"an end that brings the character nearer is walked")
+    r=h.path({0,0,0},{0,0,1.56},player,item)
+    check(not r.here,"an object's own approach is left to the game")
+    path.DestinationReached=false
+    check(h.path({0,0,0},{0,0,0.4},player).here,"the ground under the character's feet is reached, though the search finds none")
+    check(not h.path({0,0,0},{0,0,1.5},player).reached,"ground a step away without a route is not")
+    path.DestinationReached=true; path.Nodes=kept
+end
 local flatNodes=path.Nodes
 local function portalEntity(text,fields)
     return setmetatable(fields or {},{__tostring=function() return text end})
@@ -1012,6 +1067,27 @@ check(math.abs(through.cost-3)<0.01,"the step through a passage is not counted a
 check(#through.nodes==2 and through.nodes[2][3]==2 and through.destination[1]==500,
     "a route's nodes stop at the passage and its destination is on the far side")
 check(through.passages[1].landing[1]==500,"a passage keeps where the route comes out")
+-- A fall that hurts is named with the route; a ladder down, a slope and a small step are none.
+path.Nodes={{Position={0,6,1}},{Position={0,1.4,2}},{Position={0,1.4,8}}}
+local falling=h.path({0,6,0},{0,1.4,8},player)
+check(falling.reached and falling.drop and math.abs(falling.drop.height-4.6)<0.01 and math.abs(falling.drop.at-1)<0.01,"a fall of 4.6 m is told with the route")
+path.Nodes={{Position={0,6,1}},{Position={0,2.5,2}},{Position={0,2.5,8}}}
+check(h.path({0,6,0},{0,2.5,8},player).drop==nil,"3.5 m down hurts nobody")
+path.Nodes={{Position={0,6,1}},{Position={0,1,12}}}
+check(h.path({0,6,0},{0,1,12},player).drop==nil,"nor does a slope")
+path.Nodes={{Position={0,6,1},Portal=ladderEntity},{Position={0,0,1}},{Position={0,0,8}}}
+check(h.path({0,6,0},{0,0,8},player).drop==nil,"nor a ladder")
+-- The search gets the game's own price of a fall, where the game tells it.
+do
+    local stats=Ext.Stats
+    Ext.Stats={GetStatsManager=function() return {ExtraData={FallDamageMinimumDistance=4,FallDamageMaximumDistance=21,
+        FallMinDamagePathfindingCost=1000,FallMaxDamagePathfindingCost=2000,FallDeadPathfindingCost=10000}} end}
+    local fh=module("a11y-world-host").new()
+    path.Nodes=flatNodes; fh.path({0,0,0},{0,0,2},player)
+    check(path.FallDamageMinimumDistance==4 and path.FallDamageDistanceEstimate==21 and path.FallMinDamagePathfindingCost==1000
+        and path.FallMaxDamagePathfindingCost==2000 and path.FallDeadPathfindingCost==10000,"a fall costs our search what it costs the game's")
+    Ext.Stats=stats
+end
 path.Nodes=flatNodes
 -- A target on a rock above the ground (live 2026-11-30: heights 26.7 and 22.8 under a quest
 -- character, no route to her): the guide goes to the ground under her that the game routes to.
@@ -1048,7 +1124,7 @@ do
         return {reached=false,errorCause=1}
     end
     local far=h.reach({0,0,0},{0,0,2},player)
-    check(far and far.reached and far.cost==270 and #horizons==2 and horizons[1]=="default" and horizons[2]==256000,
+    check(far and far.reached and far.cost==270 and #horizons==2 and horizons[1]=="default" and horizons[2]==65535,
         "a route whose search ran out is asked again with the larger horizon")
     horizons={}
     h.path=function(_,_,_,_,_,horizon) horizons[#horizons+1]=horizon or "default"; return {reached=false,errorCause=3} end
@@ -1058,7 +1134,7 @@ do
     horizons={}
     h.path=function(_,_,_,_,_,horizon) horizons[#horizons+1]=horizon or "default"; return {reached=false,errorCause=1} end
     h.reach({0,0,0},{3,6,4},player)
-    local ringsLong=#horizons>2; for i=2,#horizons do if horizons[i]~=256000 then ringsLong=false end end
+    local ringsLong=#horizons>2; for i=2,#horizons do if horizons[i]~=65535 then ringsLong=false end end
     check(ringsLong,"after the larger horizon the ground around the target is searched with it too")
     h.path=realPath
 end
@@ -1135,7 +1211,7 @@ do
         if horizon then return {reached=true,cost=40,nodes={{0,0,10}},destination={0,0,40}} end
         return {reached=false,errorCause=1}
     end
-    check(h.doorOnWay({0,0,0},{0,0,40},player) and #calls==2 and calls[2].horizon==256000 and calls[2].doors,
+    check(h.doorOnWay({0,0,0},{0,0,40},player) and #calls==2 and calls[2].horizon==65535 and calls[2].doors,
         "a door search whose horizon ran out is asked with the larger one")
     h.doorRoutes={}
     h.path=function() return {reached=false,errorCause=3} end
@@ -1230,7 +1306,7 @@ do
     local jump=h.jumpToward({0,0,0},{0,0,30},player,3)
     check(seen.blocked and seen.open,"the jump search rejects WalkBlock2 tiles under the dock and accepts clear ground")
     check(jump and jump.gap==6 and seen.o.gapMax==8 and seen.o.up==1.2,"the reach and ceiling are the game's Jump's: "..tostring(seen.o.gapMax))
-    check(froms[1].source and froms[1].source[3]==9 and froms[2].horizon==256000 and not froms[3].source,
+    check(froms[1].source and froms[1].source[3]==9 and froms[2].horizon==65535 and not froms[3].source,
         "the landing is asked from itself, with the larger horizon when the default runs out")
     local before=#froms
     check(froms[4].source and froms[4].source[3]==9,"the next takeoff is checked from the previous landing")
@@ -1637,6 +1713,9 @@ do
         "an object the journal's flag rules name is a target to open, an unseen one called by what to do")
     check(r["trigger/book"] and r["trigger/book"].act=="read" and not r["trigger/book"].storyTarget,
         "an object the scripts name is a target too, with what the story wants done")
+    check(r["trigger/book"].thing=="book" and r["objective/CaptiveMk/captive"].thing=="captive" and rune.thing=="thrall"
+        and guide["questrow/story"].targets[1].thing=="loose",
+        "a target knows the object to act on; for an item on a body that is the body")
     -- Done with: a step heard from the story, a step in the journal, an item the party took.
     _G.Nav.stepsHeard={["RES/FoundRune"]=true}
     check(not ids(questRows({questHelp="guide"})["questrow/hrescue"])["trigger/rune"],
@@ -1692,6 +1771,37 @@ do
     check(not questRows({questHelp="lead",range=5})["questrow/story"],"loose story items stay within the scanner range")
     h.storyItems=nil; _G.Nav=nav; _G.QuestTriggers=nil; _G.QuestData.steps=nil; entities.captive=nil; entities.book=nil; entities.later=nil
     entities.guard=nil; entities.stranger=nil; entities.lockbox=nil
+end
+-- The object a quest target stands for (h.questThing): what I on the target acts on, live
+-- 2026-12-25 the transponder that ends the prologue. The map's marker names none, but lies where
+-- its object stands; the object must be in sight, and is never an enemy or one of the party.
+do
+    local function marker(x,z,more)
+        local t={id="quest/x",name="Transponder",questMarker=true,marker=true,near=3,position={x,0,z}}
+        for k,v in pairs(more or {}) do t[k]=v end
+        return t
+    end
+    local before,at=h.visible,h.sightAt
+    local console=entity("console",{0,0,-9},{["ecl::Item"]=true,UseAction=true})
+    local foe=entity("foe",{0,0,-15},{["ecl::Character"]=true})
+    local mate=entity("mate",{0,0,-20},{["ecl::Character"]=true}); mate.PartyMember={}
+    local crowd=entity("crowd",{0.3,0,-9},{["ecl::Item"]=true,UseAction=true})
+    h.visible={console="visible",crowd="visible",scenery="visible",foe="enemies",mate="allies"}; h.sightAt=h.time()
+    local found=h.questThing(marker(0,-9),actor)
+    check(found and found.id=="console" and found.entity==console and found.visible,"the object nearest the marker's own place is the target's")
+    check(not h.questThing(marker(0,-10),actor),"a marker with no object at it is a place to walk to")
+    check(not h.questThing(marker(0,3),actor),"set dressing at a marker is nothing to act on")
+    check(not h.questThing(marker(0,-15),actor) and not h.questThing(marker(5,5,{thing="foe"}),actor),"an enemy is never acted on through a quest target")
+    check(not h.questThing(marker(0,-20),actor),"nor one of the party")
+    found=h.questThing(marker(5,5,{thing="crowd"}),actor)
+    check(found and found.id=="crowd","a target that names its object needs no place to match")
+    check(not h.questThing(marker(0,-9,{thing="chest"}),actor),"an object out of sight is walked to, whatever else stands there")
+    check(not h.questThing(marker(0,-9,{explore=true}),actor) and not h.questThing(marker(0,-9,{travel=true}),actor)
+        and not h.questThing(marker(0,-9,{otherLevel=true}),actor),"an unexplored place, a shrine to travel to and a way out stand for no object")
+    h.sightAt=h.time()-5
+    check(not h.questThing(marker(0,-9),actor),"nor does anything the party's sight no longer answers for")
+    h.visible,h.sightAt=before,at
+    entities.console=nil; entities.foe=nil; entities.mate=nil; entities.crowd=nil
 end
 -- Goal 4 (2026-11-30): a quest whose target stands on another level. The journal's marker names
 -- the level; a found shrine there is the way, else the nearest unexplored opening here, and
@@ -1882,7 +1992,7 @@ do
     -- The reach is across the ground, as the cursor's leash: a chest 49 m out and 12 m below,
     -- where the cursor goes, is listed in sight and remembered; without the reach the range
     -- is measured as before.
-    local low=entity("lowChest",{0,-12,49},{["ecl::Item"]=true,InventoryOwner=true})
+    local low=entity("lowChest",{0,-12,49},{["ecl::Item"]=true,InventoryOwner=true,UseAction=true}); low.UseAction=chest.UseAction
     local function lowListed(reach)
         for _,entry in ipairs(h.scan({0,0,0},50,actor,options,reach)) do if entry.id=="lowChest" then return entry end end
     end
@@ -2103,6 +2213,13 @@ gameState="LoadLevel"; h.context(); gameState="PrepareRunning"; h.context(); h.g
 check(not h.context() and #spoken==saidBefore+1,"PrepareRunning behind a loading screen is not a film")
 canvas.children=hud
 gameState="Running"; check(h.context(),"the world comes back when the game runs")
+-- The game's own save, for the walk it stops (a11y-world, goOn).
+do
+    local at=h.time()
+    check(not h.savedSince(at),"no save seen yet")
+    gameState="Save"; h.context(); gameState="Running"; h.context()
+    check(h.savedSince(at) and h.savedSince(at+0.5) and not h.savedSince(at+5),"a save is known by the game's state, and not taken for a later one")
+end
 Ext.Utils.GetGameState=nil
 player.ClientCharacter.Flags="Active"; keyboard=false; check(not h.context(),"controller and background mode yield input")
 check(not h.padPublish,"no pad chords on an extender without PadInput")
@@ -2626,6 +2743,17 @@ do
     check(#log==steps,"after a 30 ms step the work rests the next frames: "..table.concat(log,","))
     for _=1,3 do frame() end
     check(#log==steps+1,"and goes on once the overrun is paid back: "..table.concat(log,","))
+    -- With the game held to 10 pictures a second the work gets 20 ms of each 100, not 4.
+    do
+        local slowly=module("a11y-world-host").new(); local steps=0
+        slowly.startJob("s",function() for _=1,1000 do steps=steps+1; t=t+1000; slowly.pace() end end)
+        for _=1,30 do t=t+100000; slowly.advanceJobs() end
+        local before=steps; t=t+80000; slowly.advanceJobs()
+        check(steps-before>=18 and steps-before<=21,"a frame of 100 ms gives the background work 20 ms: "..(steps-before))
+        for _=1,60 do t=t+16000; slowly.advanceJobs() end
+        before=steps; t=t+16000; slowly.advanceJobs()
+        check(steps-before<=5,"and a frame of 16 ms gives it 4: "..(steps-before))
+    end
     -- One call held for 900 ms rests the work half a second at most, and an empty list no rest.
     wh.jobs={}; wh.workRestUntil=nil
     wh.startJob("z",function() t=t+900000; wh.pace(); log[#log+1]="z2" end)
@@ -2736,6 +2864,29 @@ do
     ih.actChecked(upMe,{6,2.5,0},"COCOON",function() end); frames()
     said=nil; now=now+1600; ih.followAct(false,false); frames()
     check(said=="Nothing happened","with a route and no reason, that nothing happened: "..tostring(said))
+    -- A Shift or Ctrl that stayed held for the game (2026-12-27 and 28): both modes are left first; an
+    -- attack previewed on something that is no enemy is not what "interact" means; and where the game
+    -- takes the order as a mere walk, that is what the caller is told.
+    local fight=_G.WorldUI.combatHost
+    local left=0; fight.leaveModes=function() left=left+1 end
+    local controller={PreviewTask=previewTask}
+    local held={id="me",position={0,0,0},entity={ClientCharacter={InputController=controller}}}
+    local function ask(point,target)
+        result=nil; acted=0
+        ih.actChecked(held,point,target,function(ok,why,walks,provokes) result={ok=ok,why=why,walks=walks,provokes=provokes} end); frames()
+    end
+    preview={canExecute=true,info={}}; previewTask.TaskType="ItemUse"
+    ask({1,0,0},"LEVER")
+    check(left==1 and acted==1 and result.ok==true and not result.walks,"the game's climbing and attack modes are left before I acts")
+    preview={canExecute=false,info={"Target is too far away!"}}; previewTask.TaskType="Spell"
+    ask({6,0,0},"LEVER")
+    check(acted==0 and result.ok==false and result.why=="Target is too far away!","an attack on a lever is no interaction, and nothing is ordered")
+    preview={canExecute=true,info={}}; controller.RunningTask={TaskType="MoveTo"}; previewTask.TaskType="MoveTo"
+    ih.actWatch=nil; ask({6,0,0},"LEVER")
+    check(acted==1 and result.ok==true and result.walks==true and ih.actWatch==nil,"what the game only walks to is told as a walk")
+    ask({1,0,0},"LEVER")
+    check(result.ok==false and result.walks==nil,"and beside it as no interaction at all")
+    controller.RunningTask=nil; previewTask.TaskType="ItemUse"
     _G.WorldUI.combatHost=realCombat; Ext.OnNextTick=onNext
     -- The walk is over once the controller runs no task; a controller that cannot be read says nothing.
     local controller={RunningTask={TaskType="MoveTo"}}
@@ -2766,6 +2917,21 @@ do
     check(not built(5,0,1),"another floor under the feet waits for the map to be 5 s old")
     check(built(5,0,6),"another floor under the feet rebuilds once the map is 5 s old")
     check(built(9,9,0),"a character beyond the map's layer rebuilds at once")
+    -- A map that holds only a window of the explored ground knows nothing outside it: built anew at
+    -- once, where the party now is. A whole map waits for the explored area to change, as before.
+    built(0,0,1); rh.roomMap.cut=true; rh.roomJob=nil; rh.actor={position={900,0,500}}
+    rh.advanceRooms()
+    check(rh.roomJob~=nil,"outside the window of a cut map a new one is begun")
+    built(0,0,1); rh.roomJob=nil; rh.actor={position={900,0,500}}
+    rh.advanceRooms()
+    check(rh.roomJob==nil,"outside a whole map nothing is built until the explored area changes")
+    -- Carried away, the build and the search for the place left are given up.
+    rh.jobs={{name="rooms"},{name="openings"},{name="other"}}; rh.roomJob={level="A"}
+    rh.frontierCache={actor="x"}; rh.frontierBy={x={}}; rh.frontierBorrowed={}
+    rh.carriedOff()
+    check(#rh.jobs==1 and rh.jobs[1].name=="other" and rh.roomJob==nil and rh.frontierCache==nil and next(rh.frontierBy)==nil
+        and rh.frontierBorrowed==nil,"a teleport gives up what was being worked out for the place left")
+    rh.jobs={}
     -- The next party member's turn in a fight changes the scene, not the level.
     rh.scene="A/wyll"
     check(not built(0,0,6),"another character of the party on the same level keeps the map")

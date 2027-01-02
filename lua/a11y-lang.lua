@@ -245,6 +245,11 @@ function M.months()
     return result
 end
 function M.decimal() return M.t("DecimalSeparator", ".") end
+--- A number with one decimal place, with the sign the language puts there: "3.5", "3,5". The
+--- formats write a point everywhere; German, Polish and Russian speech reads "3.5" as "3 point 5".
+function M.tenths(value)
+    return (string.format("%.1f", value):gsub("%.", M.decimal()))
+end
 function M.dice() return M.t("DiceSeparator", "d") end
 
 --- Things worth walking to, recognised by the name the game gives them.

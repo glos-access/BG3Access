@@ -255,6 +255,11 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   on a Wicker Basket while the scanner was on a Vase (the aim moved, the click followed 38 ms
   later, the Vase was not touched). The refusal, "The game has not readied ...", the second
   press and the preview that never comes are tested offline only.
+- Enter with the cursor still on the character (within `OWN_SPOT`, 1 m) means nobody's own feet:
+  nothing is spent, and what is missing is said. An area action asks for a second Enter first,
+  whatever the setting. Until 2026-12-25 a fire arrow with "100% to hit" just said went into the
+  character's own place. Escape cancels targeting as Backspace and Delete do; it is taken from the
+  game only while an action is readied.
 - An action used at the ground only, whose SpellFlags say it cannot target a character or an
   item (Jump), takes no creature as its target, and where the cursor rests is where it goes:
   no walking route and no planned spot there, but the game's own answer for that point once

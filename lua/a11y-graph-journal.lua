@@ -179,7 +179,8 @@ function M.new(host)
 
         local snapshot = { key = "JournalQuests", title = text(TITLE) or host.translate("Journal", "Journal"),
             entries = {},
-            stopTitles = { objectives = text(OBJECTIVES), actions = text(ACTIONS) },
+            -- The game's caption has its colon ("Objectives:"), which a title before a row has not.
+            stopTitles = { objectives = (text(OBJECTIVES) or "Objectives"):gsub("%s*:%s*$", ""), actions = text(ACTIONS) },
             -- Selection, scrolling and expansion change the tree, not the screen.
             context = widget.name .. ":" .. id(root) .. ":" .. id(model) }
         local bindings, used = {}, {}
@@ -300,7 +301,9 @@ function M.new(host)
         -- The selected quest as the right panel draws it.
         for i, detail in ipairs(details) do
             local line = host.renderedText(detail.object)
-            if line then
+            -- The caption over the objectives is their title already; for a finished quest it is
+            -- another one ("Quest Completed!"), which is news.
+            if line and not (detail.name == "ObjectivesLabel" and line == text(OBJECTIVES)) then
                 local done = detail.name == "QuestObjectiveTitle"
                     and read(read(detail.object, "DataContext"), "IsCompleted") == true
                 add({ key = "detail/" .. i, label = line, stop = "objectives", role = "Text",

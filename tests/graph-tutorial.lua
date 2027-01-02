@@ -134,7 +134,7 @@ local function noticesLog(line)
     if type(line) == "string" and line:find("[notices]", 1, true) == 1 then logged[#logged + 1] = line; return end
     error(line)
 end
-local notices = Notices.new({ ui = Host.ui, time = Host.time, log = noticesLog, sentences = Host.sentences,
+local notices = Notices.new({ ui = Host.ui, keyboard = function() return true end, time = Host.time, log = noticesLog, sentences = Host.sentences,
     speak = function(line, interrupt) spoken[#spoken + 1] = { text = line, interrupt = interrupt } end,
     root = function() return canvas end, available = function() return true end })
 local function pass() now = now + 300; notices.tick() end
@@ -150,6 +150,28 @@ check(#spoken == count + 1, "a banner still showing is not repeated")
 side.children = { node("ContentPresenter", {}, { text("Hiding"), text("Press C to sneak.") }) }
 pass()
 check(last() == "Hiding. Press C to sneak.", "only the new side tutorial is spoken")
+-- A hint whose keys are pictures, all of it in one Span as the game builds it (live 2026-12-25).
+do
+    local kept = side.children
+    local function picture(shortcut) return node("InlineUIContainer", { Child = node("ContentControl", { Content = node("gui::VMInputEvent", { IEventID = 7, Shortcut = shortcut }) }) }) end
+    side.children = { node("ContentPresenter", {}, { node("TextBlock", { Text = "Use   or  , to turn the camera.", Inlines = { node("Span", { Inlines = {
+        node("Run", { Text = "Use " }), picture("DELETE"), node("Run", { Text = " or " }), picture("END"), node("Run", { Text = ", to turn the camera." }) } }) } }) }) }
+    pass()
+    check(last() == "Use DELETE or END, to turn the camera.", "a hint names its key pictures: " .. tostring(last()))
+    -- The loading tips' way: the control has no content, its template draws the key and carries the event.
+    local function drawn(shortcut) return node("InlineUIContainer", { Child = node("ContentControl", {}, { node("Border", {}, {
+        node("TextBlock", { Text = shortcut, DataContext = node("ls.VMInputEvent", { IEventID = "HighlightCharacters", Shortcut = shortcut }) }) }) }) }) end
+    side.children = { node("ContentPresenter", {}, { node("TextBlock", { Text = "Mark everyone with   and see them.", Inlines = { node("Span", { Inlines = {
+        node("Span", { Inlines = { node("Run", { Text = "Mark everyone with " }) } }), drawn("Grave"),
+        node("Span", { Inlines = { node("Run", { Text = " and see them." }) } }) } }) } }) }) }
+    pass()
+    check(last() == "Mark everyone with Grave and see them.", "a key drawn by a template is named too: " .. tostring(last()))
+    -- A picture that is no key (the thieves' tools in the tip about locks) leaves its brackets empty.
+    side.children = { node("ContentPresenter", {}, { text("Use your thieves' tools ( ) to pick a lock.") }) }
+    pass()
+    check(last() == "Use your thieves' tools to pick a lock.", "empty brackets are not read: " .. tostring(last()))
+    side.children = {}; pass(); side.children = kept; pass()
+end
 banner.children = {}
 pass()
 banner.children = { text("Quest updated"), text("Escape the Nautiloid") }

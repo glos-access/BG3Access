@@ -698,7 +698,9 @@ between ticks, and action-time re-resolution remains mandatory.
 
 MessageBox priority no longer depends on difficulty or character creation being
 present. After closing a modal, the parent must settle for 250 ms before speech
-and input ownership resume; loading cancels that pending announcement. Dialog
+and input ownership resume; loading cancels that pending announcement. A page whose own way back was
+pressed and that shows the same rows in another state (its Close disabled while it fades out) is not
+announced again for 600 ms (`n.closing`); one that stays open after that is. Dialog
 titles do not repeat when the first focused line already contains the title.
 The September 29 regression fixtures cover these corrections. BG3 was closed
 during validation; corrected live speech and scan timings still need testing.
@@ -1708,6 +1710,11 @@ none of the three.
   from available to added. A bonus is keyed by its view-model, so the keyboard cursor follows
   it into the added group. While the dice roll the game's focus is not followed
   (`noGameFocus`); it parks on rows that are no choice.
+- What a screen says about itself for the navigator (`a11y-graph-nav.lua`, `attach`): `scope` names the window and
+  what it shows; while it is the same, a rebuild says only what changed under the cursor, not the title. `anew`:
+  the window can show another thing while it stays open (the next container, letter or slot), so another `scope`
+  begins on its `initialKey`, as every screen does that has closed and opens again (`forgetClosed`).
+  `resetFocus` forgets the place with every context.
 - `DialogueHistory_c` takes no focus; the right stick scrolls it. It opens on the line said
   last, with its place. The d-pad up and down there belong to the graph, which walks the lines
   with a cursor of its own (see the pad section below); the game's stick still scrolls.

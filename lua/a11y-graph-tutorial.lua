@@ -38,24 +38,50 @@ local CATEGORY = { "he162765ega290g4934ga287g65430dcac222", "h470a1dcfg4daag4f70
 function M.inputGlyphText(ui, object)
     local inlines = ui.read(object, "Inlines")
     if not inlines or #inlines == 0 then return ui.renderedText(object), 0 end
-    local parts, named = {}, 0
-    for i = 1, math.min(#inlines, 2048) do
-        local child = ui.read(inlines[i], "Child")
-        local name
-        if child then
-            for _, property in ipairs({ "Content", "DataContext" }) do
-                local event = ui.read(child, property)
-                if event and type(event) ~= "string" and ui.read(event, "IEventID") ~= nil then
-                    name = ui.inputName(event)
-                    break
+    local parts, named, seen = {}, 0, 0
+    -- A tip is one Span with the words and the pictures inside it (live 2026-12-25): read from the
+    -- outside it had no picture, and "Use + or , to turn the camera" was said.
+    local SPANS = { Span = true, Bold = true, Italic = true, Underline = true, Hyperlink = true }
+    local function take(list, depth)
+        for i = 1, #list do
+            seen = seen + 1
+            if seen > 2048 then return end
+            local inline = list[i]
+            local kind = tostring(inline.Type or ""):match("([%w_]+)$")
+            local nested = SPANS[kind] and depth < 8 and ui.read(inline, "Inlines")
+            if nested and #nested > 0 then take(nested, depth + 1)
+            else
+                local child = ui.read(inline, "Child")
+                local name
+                if child then
+                    for _, property in ipairs({ "Content", "DataContext" }) do
+                        local event = ui.read(child, property)
+                        if event and type(event) ~= "string" and ui.read(event, "IEventID") ~= nil then
+                            name = ui.inputName(event)
+                            break
+                        end
+                    end
                 end
+                if child and not name and ui.walk then
+                    -- In a loading tip the control has neither: its template draws a TextBlock with the
+                    -- key (on the pad a picture), and that carries the event (live 2026-12-25).
+                    ui.walk(child, function(drawn)
+                        if name then return true end
+                        local event = drawn ~= child and ui.read(drawn, "DataContext") or nil
+                        if event and type(event) ~= "string" and ui.read(event, "IEventID") ~= nil then
+                            name = ui.inputName(event)
+                            return true
+                        end
+                    end, 64, 8)
+                end
+                if name then
+                    parts[#parts + 1] = " " .. name .. " "
+                    named = named + 1
+                else parts[#parts + 1] = ui.renderedText(inline) end
             end
         end
-        if name then
-            parts[#parts + 1] = " " .. name .. " "
-            named = named + 1
-        else parts[#parts + 1] = ui.renderedText(inlines[i]) end
     end
+    take(inlines, 1)
     -- The picture sat before punctuation without a space of its own: "Use A, to ...".
     local joined = table.concat(parts):gsub("%s+([,%.;:!?])", "%1")
     return joined, named
@@ -108,7 +134,7 @@ function M.new(ui)
     local sentences = ui.sentences
     -- A controller description puts each pad button in as a picture: an inline container whose
     -- ContentControl holds the input event (IEventID). Say the button's name in its place.
-    local glyphs = { read = read, renderedText = ui.renderedText,
+    local glyphs = { read = read, walk = walk, renderedText = ui.renderedText,
         inputName = function(event) return ui.buttonName(read(event, "IEventID")) end }
     local function inputGlyphText(object) return clean((M.inputGlyphText(glyphs, object))) end
     -- A prompt on a controller window: its caption and the pad button the game binds to it.

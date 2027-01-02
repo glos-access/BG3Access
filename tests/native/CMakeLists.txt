@@ -118,6 +118,11 @@ set_tests_properties(guide-coverage PROPERTIES TIMEOUT 15)
 add_test(NAME cleanup COMMAND lua-check "${ROOT}/tests/cleanup.lua" "${ROOT}")
 set_tests_properties(cleanup PROPERTIES TIMEOUT 30)
 
+add_test(NAME reasons COMMAND lua-check "${ROOT}/tests/reasons.lua" "${ROOT}")
+set_tests_properties(reasons PROPERTIES TIMEOUT 15)
+add_test(NAME shown COMMAND lua-check "${ROOT}/tests/shown.lua" "${ROOT}")
+set_tests_properties(shown PROPERTIES TIMEOUT 15)
+
 add_test(NAME playtest COMMAND lua-check "${ROOT}/tests/playtest.lua" "${ROOT}")
 set_tests_properties(playtest PROPERTIES TIMEOUT 15)
 add_test(NAME log COMMAND lua-check "${ROOT}/tests/log.lua" "${ROOT}")

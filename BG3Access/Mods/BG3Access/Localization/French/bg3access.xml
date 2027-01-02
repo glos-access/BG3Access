@@ -1415,6 +1415,50 @@
   <content contentuid="BG3AccessLiftLowerEnd" version="1">extrémité basse</content>
   <content contentuid="BG3AccessLiftUpperEnd" version="1">extrémité haute</content>
   <content contentuid="BG3AccessLiftOnPlatform" version="1">sur la plateforme</content>
+  <content contentuid="BG3AccessRandomLookNone" version="1">aucune créée pour l'instant</content>
+  <content contentuid="BG3AccessWalkArrived" version="1">Arrivée</content>
+  <content contentuid="BG3AccessAlreadyThere" version="1">déjà sur place</content>
+  <content contentuid="BG3AccessArrivedActsOnIt" version="1">Arrivée ; la cible est proche, Entrée agit dessus</content>
+  <content contentuid="BG3AccessRouteFall" version="1">sur le chemin : une chute de [1]</content>
+  <content contentuid="BG3AccessWorldBindingcancelAim" version="1">Annuler l'action préparée</content>
+  <content contentuid="BG3AccessCombatCursorOnSelf" version="1">Le curseur est sur le personnage. Choisissez une cible pour [1] ou déplacez le curseur</content>
+  <content contentuid="BG3AccessCombatOnOwnSpot" version="1">[1] toucherait l'endroit où se tient le personnage. Entrée encore une fois l'utilise là</content>
+  <content contentuid="BG3AccessKeyNameKeypadEnter" version="1">Entrée du pavé numérique</content>
+  <content contentuid="BG3AccessKeyNameEscape" version="1">Échap</content>
+  <content contentuid="BG3AccessKeyNameBackspace" version="1">Retour arrière</content>
+  <content contentuid="BG3AccessKeyNameTab" version="1">Tab</content>
+  <content contentuid="BG3AccessKeyNameSpace" version="1">Espace</content>
+  <content contentuid="BG3AccessKeyNameHome" version="1">Début</content>
+  <content contentuid="BG3AccessKeyNameEnd" version="1">Fin</content>
+  <content contentuid="BG3AccessKeyNamePageUp" version="1">Page précédente</content>
+  <content contentuid="BG3AccessKeyNamePageDown" version="1">Page suivante</content>
+  <content contentuid="BG3AccessKeyNameDelete" version="1">Suppr</content>
+  <content contentuid="BG3AccessKeyNameUp" version="1">Flèche haut</content>
+  <content contentuid="BG3AccessKeyNameDown" version="1">Flèche bas</content>
+  <content contentuid="BG3AccessKeyNameLeft" version="1">Flèche gauche</content>
+  <content contentuid="BG3AccessKeyNameRight" version="1">Flèche droite</content>
+  <content contentuid="BG3AccessKeyNameKeypad5" version="1">5 du pavé numérique</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">crochet ouvrant</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">crochet fermant</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrophe</content>
+  <content contentuid="BG3AccessKeySignPeriod" version="1">point</content>
+  <content contentuid="BG3AccessKeySignSlash" version="1">barre oblique</content>
+  <content contentuid="BG3AccessKeyNameCtrl" version="1">Ctrl</content>
+  <content contentuid="BG3AccessKeyNameShift" version="1">Maj</content>
+  <content contentuid="BG3AccessKeyNameAlt" version="1">Alt</content>
+  <content contentuid="BG3AccessOneenemies" version="1">ennemi</content>
+  <content contentuid="BG3AccessOneallies" version="1">allié</content>
+  <content contentuid="BG3AccessOneneutrals" version="1">neutre</content>
+  <content contentuid="BG3AccessOnecorpses" version="1">cadavre</content>
+  <content contentuid="BG3AccessOnecontainers" version="1">conteneur</content>
+  <content contentuid="BG3AccessOnedoors" version="1">porte</content>
+  <content contentuid="BG3AccessOneexits" version="1">sortie</content>
+  <content contentuid="BG3AccessOneobjects" version="1">objet interactif</content>
+  <content contentuid="BG3AccessOneitems" version="1">objet</content>
+  <content contentuid="BG3AccessOnehazards" version="1">danger</content>
+  <content contentuid="BG3AccessOnetraps" version="1">piège</content>
+  <content contentuid="BG3AccessOnemarkers" version="1">point d'intérêt</content>
+  <content contentuid="BG3AccessOnemarks" version="1">repère</content>
   <content contentuid="BG3AccessKeySignComma" version="1">virgule</content>
   <content contentuid="BG3AccessKeySignSemicolon" version="1">point-virgule</content>
   <content contentuid="BG3AccessKeySignColon" version="1">deux-points</content>

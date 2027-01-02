@@ -235,6 +235,7 @@ keyboardMode = true
 snapshot = assert(Host.snapshot())
 check(not snapshot.follow and snapshot.key == "Book" and snapshot.initialKey == "book/1" and snapshot.back == "close",
     "the keyboard book opens on its first paragraph and Escape closes it")
+check(snapshot.anew == true and snapshot.scope ~= nil, "each letter begins at its first line")
 local closes = 0
 for _, row in ipairs(snapshot.entries) do if row.key == "close" then closes = closes + 1 end end
 check(closes == 0 and Host.perform(snapshot.context, "close", "activate"),

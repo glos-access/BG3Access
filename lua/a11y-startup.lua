@@ -47,11 +47,12 @@ local function glyphText(object, controller)
     local tutorial, source, graph = _G.TutorialGraph, _G.TooltipSource, _G.GraphHost
     if not (tutorial and tutorial.inputGlyphText and source and graph and graph.ui) then return nil end
     local ui = graph.ui()
-    local glyphs = { read = read,
+    local glyphs = { read = read, walk = walk,
         renderedText = function(inline) return source.renderedText(ui, inline) end,
         inputName = function(event)
             if controller then return ui.buttonName and ui.buttonName(read(event, "IEventID")) end
-            return ui.text(read(event, "Shortcut"))
+            local key, lang = ui.text(read(event, "Shortcut")), _G.Lang
+            return lang and lang.keyLabel and lang.keyLabel(key) or key
         end }
     local ok, value, named = pcall(tutorial.inputGlyphText, glyphs, object)
     if not ok or not value or named == 0 then return nil end

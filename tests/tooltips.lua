@@ -151,6 +151,17 @@ check(page == nil and why == "hidden by the game", "a card the game hides for th
 slot.props.ToolTip.props.DataContext = object({})
 page, why = opener.control(slot, "New spell!")
 check(page == nil and why == "pending", "a hidden card still bound to another row is waited for")
+-- The page is named after its row: a count drawn over the item's picture is no name (2026-12-29).
+do
+    local cell = object({ DataContext = slotModel }, { object({ Text = "2" }) })
+    cell.props.ToolTip = object({ IsOpen = true, PlacementTarget = cell, DataContext = slotModel },
+        { object({ Text = "Healing Potion" }), object({ Text = "Heals you." }) })
+    local named = opener.control(cell, "Healing Potion")
+    check(named and named.title == "Healing Potion" and #named.lines == 1 and named.lines[1].text == "Heals you.",
+        "a card is titled by its row, and its own title is not said twice: " .. tostring(named and named.title))
+    named = opener.control(cell, "Healing Potion, quantity 2")
+    check(named and #named.lines == 1 and named.title == "Healing Potion, quantity 2", "nor when the row says more")
+end
 -- Hidden is not empty: the game holds a hotbar slot's card collapsed while it builds it, with the
 -- slot's action as its Content (ManagedTooltip; 2026-12-03 on the keyboard, Jump, Dip, Witch Bolt,
 -- Sleep and Thunderwave said "No tooltip" at once). Only a hidden card with nothing in it is none.

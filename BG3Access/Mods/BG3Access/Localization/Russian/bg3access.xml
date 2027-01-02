@@ -1415,6 +1415,50 @@
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Повернуться на север</content>
   <content contentuid="BG3AccessCameraReachEdge" version="1">Граница досягаемости камеры</content>
   <content contentuid="BG3AccessCursorAtReachEdge" version="1">[1] за пределами досягаемости камеры; курсор на её границе, [2] до цели</content>
+  <content contentuid="BG3AccessRandomLookNone" version="1">ещё не создано</content>
+  <content contentuid="BG3AccessWalkArrived" version="1">На месте</content>
+  <content contentuid="BG3AccessAlreadyThere" version="1">уже на месте</content>
+  <content contentuid="BG3AccessArrivedActsOnIt" version="1">На месте; цель рядом, Enter — действие с ней</content>
+  <content contentuid="BG3AccessRouteFall" version="1">на пути: падение с высоты [1]</content>
+  <content contentuid="BG3AccessWorldBindingcancelAim" version="1">Отменить готовое действие</content>
+  <content contentuid="BG3AccessCombatCursorOnSelf" version="1">Курсор на вашем персонаже. Выберите цель для «[1]» или сдвиньте курсор</content>
+  <content contentuid="BG3AccessCombatOnOwnSpot" version="1">[1] заденет место, где стоит ваш персонаж. Enter ещё раз применит здесь</content>
+  <content contentuid="BG3AccessKeyNameKeypadEnter" version="1">Enter на цифровом блоке</content>
+  <content contentuid="BG3AccessKeyNameEscape" version="1">Escape</content>
+  <content contentuid="BG3AccessKeyNameBackspace" version="1">Backspace</content>
+  <content contentuid="BG3AccessKeyNameTab" version="1">Tab</content>
+  <content contentuid="BG3AccessKeyNameSpace" version="1">Пробел</content>
+  <content contentuid="BG3AccessKeyNameHome" version="1">Home</content>
+  <content contentuid="BG3AccessKeyNameEnd" version="1">End</content>
+  <content contentuid="BG3AccessKeyNamePageUp" version="1">Page Up</content>
+  <content contentuid="BG3AccessKeyNamePageDown" version="1">Page Down</content>
+  <content contentuid="BG3AccessKeyNameDelete" version="1">Delete</content>
+  <content contentuid="BG3AccessKeyNameUp" version="1">Стрелка вверх</content>
+  <content contentuid="BG3AccessKeyNameDown" version="1">Стрелка вниз</content>
+  <content contentuid="BG3AccessKeyNameLeft" version="1">Стрелка влево</content>
+  <content contentuid="BG3AccessKeyNameRight" version="1">Стрелка вправо</content>
+  <content contentuid="BG3AccessKeyNameKeypad5" version="1">5 на цифровом блоке</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">левая квадратная скобка</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">правая квадратная скобка</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">апостроф</content>
+  <content contentuid="BG3AccessKeySignPeriod" version="1">точка</content>
+  <content contentuid="BG3AccessKeySignSlash" version="1">косая черта</content>
+  <content contentuid="BG3AccessKeyNameCtrl" version="1">Ctrl</content>
+  <content contentuid="BG3AccessKeyNameShift" version="1">Shift</content>
+  <content contentuid="BG3AccessKeyNameAlt" version="1">Alt</content>
+  <content contentuid="BG3AccessOneenemies" version="1">враг</content>
+  <content contentuid="BG3AccessOneallies" version="1">свой</content>
+  <content contentuid="BG3AccessOneneutrals" version="1">нейтральный персонаж</content>
+  <content contentuid="BG3AccessOnecorpses" version="1">труп</content>
+  <content contentuid="BG3AccessOnecontainers" version="1">контейнер</content>
+  <content contentuid="BG3AccessOnedoors" version="1">дверь</content>
+  <content contentuid="BG3AccessOneexits" version="1">переход</content>
+  <content contentuid="BG3AccessOneobjects" version="1">объект взаимодействия</content>
+  <content contentuid="BG3AccessOneitems" version="1">предмет</content>
+  <content contentuid="BG3AccessOnehazards" version="1">опасность</content>
+  <content contentuid="BG3AccessOnetraps" version="1">ловушка</content>
+  <content contentuid="BG3AccessOnemarkers" version="1">метка</content>
+  <content contentuid="BG3AccessOnemarks" version="1">метка</content>
   <content contentuid="BG3AccessKeySignComma" version="1">запятая</content>
   <content contentuid="BG3AccessKeySignSemicolon" version="1">точка с запятой</content>
   <content contentuid="BG3AccessKeySignColon" version="1">двоеточие</content>

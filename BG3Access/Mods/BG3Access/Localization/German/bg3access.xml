@@ -1415,6 +1415,50 @@
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Nach Norden ausrichten</content>
   <content contentuid="BG3AccessCameraReachEdge" version="1">Rand der Kamerareichweite</content>
   <content contentuid="BG3AccessCursorAtReachEdge" version="1">[1] liegt außerhalb der Kamerareichweite; Cursor an ihrem Rand, [2] davon entfernt</content>
+  <content contentuid="BG3AccessRandomLookNone" version="1">noch keines erstellt</content>
+  <content contentuid="BG3AccessWalkArrived" version="1">Angekommen</content>
+  <content contentuid="BG3AccessAlreadyThere" version="1">schon da</content>
+  <content contentuid="BG3AccessArrivedActsOnIt" version="1">Angekommen; das Ziel ist nah, Enter interagiert damit</content>
+  <content contentuid="BG3AccessRouteFall" version="1">auf dem Weg: ein Sturz, [1] tief</content>
+  <content contentuid="BG3AccessWorldBindingcancelAim" version="1">Bereite Aktion abbrechen</content>
+  <content contentuid="BG3AccessCombatCursorOnSelf" version="1">Der Cursor steht auf Eurer Figur. Wählt ein Ziel für [1] oder bewegt den Cursor</content>
+  <content contentuid="BG3AccessCombatOnOwnSpot" version="1">[1] würde Euch selbst treffen. Enter noch einmal führt es dort aus</content>
+  <content contentuid="BG3AccessKeyNameKeypadEnter" version="1">Enter im Ziffernblock</content>
+  <content contentuid="BG3AccessKeyNameEscape" version="1">Escape</content>
+  <content contentuid="BG3AccessKeyNameBackspace" version="1">Rücktaste</content>
+  <content contentuid="BG3AccessKeyNameTab" version="1">Tab</content>
+  <content contentuid="BG3AccessKeyNameSpace" version="1">Leertaste</content>
+  <content contentuid="BG3AccessKeyNameHome" version="1">Pos1</content>
+  <content contentuid="BG3AccessKeyNameEnd" version="1">Ende</content>
+  <content contentuid="BG3AccessKeyNamePageUp" version="1">Bild auf</content>
+  <content contentuid="BG3AccessKeyNamePageDown" version="1">Bild ab</content>
+  <content contentuid="BG3AccessKeyNameDelete" version="1">Entf</content>
+  <content contentuid="BG3AccessKeyNameUp" version="1">Pfeil hoch</content>
+  <content contentuid="BG3AccessKeyNameDown" version="1">Pfeil runter</content>
+  <content contentuid="BG3AccessKeyNameLeft" version="1">Pfeil links</content>
+  <content contentuid="BG3AccessKeyNameRight" version="1">Pfeil rechts</content>
+  <content contentuid="BG3AccessKeyNameKeypad5" version="1">5 im Ziffernblock</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">Eckige Klammer auf</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">Eckige Klammer zu</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">Apostroph</content>
+  <content contentuid="BG3AccessKeySignPeriod" version="1">Punkt</content>
+  <content contentuid="BG3AccessKeySignSlash" version="1">Schrägstrich</content>
+  <content contentuid="BG3AccessKeyNameCtrl" version="1">Strg</content>
+  <content contentuid="BG3AccessKeyNameShift" version="1">Umschalt</content>
+  <content contentuid="BG3AccessKeyNameAlt" version="1">Alt</content>
+  <content contentuid="BG3AccessOneenemies" version="1">Gegner</content>
+  <content contentuid="BG3AccessOneallies" version="1">verbündet</content>
+  <content contentuid="BG3AccessOneneutrals" version="1">neutral</content>
+  <content contentuid="BG3AccessOnecorpses" version="1">Leiche</content>
+  <content contentuid="BG3AccessOnecontainers" version="1">Behälter</content>
+  <content contentuid="BG3AccessOnedoors" version="1">Tür</content>
+  <content contentuid="BG3AccessOneexits" version="1">Ausgang</content>
+  <content contentuid="BG3AccessOneobjects" version="1">Objekt</content>
+  <content contentuid="BG3AccessOneitems" version="1">Gegenstand</content>
+  <content contentuid="BG3AccessOnehazards" version="1">Gefahr</content>
+  <content contentuid="BG3AccessOnetraps" version="1">Falle</content>
+  <content contentuid="BG3AccessOnemarkers" version="1">Markierung</content>
+  <content contentuid="BG3AccessOnemarks" version="1">Markierung</content>
   <content contentuid="BG3AccessKeySignComma" version="1">Komma</content>
   <content contentuid="BG3AccessKeySignSemicolon" version="1">Semikolon</content>
   <content contentuid="BG3AccessKeySignColon" version="1">Doppelpunkt</content>

@@ -300,8 +300,9 @@ i Ctrl+kropka), na obiekcie pod kursorem, a bez obiektu na ziemi w tym miejscu.
   zasięgu wzroku i nie dalej niż 50 m to kliknięcie samej gry, i to gra tam prowadzi; do
   wszystkiego innego mod idzie drogą gry, także poza zasięgiem wzroku, i używa celu po dojściu.
   Jeśli po dojściu cel jest poza zasięgiem wzroku, mod to mówi i niczego nie używa. Na zadaniu w
-  Celach zadań Enter prowadzi do jego bieżącego celu; cel w innym obszarze mówi, do którego
-  punktu orientacyjnego trzeba szybko podróżować.
+  Celach zadań Enter używa obiektu, który wskazuje jego bieżący cel, gdy drużyna go widzi, a
+  wcześniej prowadzi do niego; cel w innym obszarze mówi, do którego punktu orientacyjnego trzeba
+  szybko podróżować.
 - Delete: tylko przejście tam, bez użycia: by stanąć przy drzwiach bez otwierania ich albo
   obok kogoś bez rozmowy. Po kroku w skanerze marsz idzie drogą wyznaczoną przez grę, także poza
   zasięgiem wzroku, odcinek po odcinku, aż dojdziesz.
@@ -312,7 +313,8 @@ i Ctrl+kropka), na obiekcie pod kursorem, a bez obiektu na ziemi w tym miejscu.
   skacze tam Skokiem z gry, jeśli gra na to pozwala, a potem idzie dalej. Gdy to ustawienie jest
   wyłączone albo gra nie pozwala skoczyć, mod stawia kursor w miejscu lądowania i mówi, co
   zrobić: Ctrl+Z przygotowuje Skok z gry, Enter skacze. Gdy drogę zamykają zamknięte drzwi, mod
-  prowadzi do drzwi.
+  prowadzi do drzwi. Koniec drogi jest mówiony: „Na miejscu” albo ile jeszcze zostało, gdy postać
+  stanęła wcześniej. O upadku, który rani, usłyszysz przed wyruszeniem.
 - Przejścia na drodze (właz, kamienne drzwi, nora do innej części poziomu): gdy droga gry
   prowadzi przez takie przejście, marsz przechodzi przez nie jak kliknięcie w nim, a opis drogi
   mówi „przez przejście: Właz”, gdy już je widziałeś (wcześniej „przez przejście”). Gdy gra nie
@@ -428,9 +430,11 @@ Z przygotowaną akcją (celowanie):
 - O: pełne rozbicie szansy trafienia i obrażeń.
 - Enter po kroku w skanerze (kropka, przecinek, Page Down): użycie akcji na wybranej istocie.
 - Enter po przesunięciu kursora: użycie akcji w miejscu kursora eksploracji; jeśli pod kursorem jest istota lub obiekt,
-  który można obrać za cel, to na nim.
+  który można obrać za cel, to na nim. Dopóki kursor jest na twojej postaci, nic się nie zużywa:
+  mod mówi, że brakuje celu. Akcja obszarowa prosi o drugi Enter, zanim zostanie użyta w miejscu
+  postaci.
 - Shift+Enter: przy czarze z kilkoma celami rzucenie go z dotychczas wybranymi celami.
-- Backspace albo Delete: anulowanie akcji.
+- Backspace, Delete albo Escape: anulowanie akcji.
 
 Ruch i atak:
 
@@ -459,7 +463,7 @@ Enterem potwierdzasz albo odmawiasz.
 
 - Spacja: koniec tury w walce albo cofnięcie zakończonej tury.
 - F1 do F4, [ i ]: zmiana członka drużyny. Mod mówi, kim teraz sterujesz.
-- Escape: menu gry.
+- Escape: menu gry. Gdy akcja jest przygotowana, anuluje ją.
 - Ctrl+M: mapa; z niej podróż do punktu orientacyjnego.
 - J (na ekranie Ctrl+J): dziennik: zadania i cele.
 

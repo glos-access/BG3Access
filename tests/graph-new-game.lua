@@ -954,7 +954,8 @@ local random = entry(snapshot, "field/randomCarousel")
 check(random and random.label == "Random appearance" and random.value == "Random 3, 3 of 5" and random.stop == "actions"
     and not entry(snapshot, "button/randomCarouselPrev"), "the random look is one list saying which look it shows")
 ccModel.props.RandomAppearanceCount = 0
-check(entry(assert(Host.snapshot()), "field/randomCarousel").value == "empty",
+check(entry(assert(Host.snapshot()), "field/randomCarousel").enabled == false, "and its arrows, which do nothing then, are answered as unavailable")
+check(entry(assert(Host.snapshot()), "field/randomCarousel").value == "none made yet",
     "with no random look made yet the random look is empty, not the game's dash")
 ccModel.props.RandomAppearanceCount = 5
 local place = {}

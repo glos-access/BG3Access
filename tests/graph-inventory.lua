@@ -69,7 +69,7 @@ for i, it in ipairs({ potion, false, dagger }) do
     local slot = node("ls.VMInventorySlot", { Index = i - 1, Object = it or nil })
     slots[i] = slot
     local container, base = cell(slot, { { "Drink (Tav)" }, { "Send to", title = true }, { "Camp", indented = true },
-        { "Learn Spell", enabled = false } })
+        { "Learn Spell", enabled = false }, { "Give to", title = true }, { "Camp", indented = true }, { "Drink (Tav)" } })
     cells[i] = base
     list.children[#list.children + 1] = container
 end
@@ -414,6 +414,9 @@ check(opened[#opened] == cells[3] and cells[3].menu.props.IsOpen, "Backspace rai
 tick(nav)
 check(last():find("Dagger", 1, true) and last():find("Drink (Tav)", 1, true), "the open menu is announced with the item")
 snapshot = assert(Host.snapshot())
+check(entry(snapshot, "menu/3").label:find("Camp", 1, true) and entry(snapshot, "menu/6").label:find("Give to", 1, true)
+    and entry(snapshot, "menu/6").label:find("Camp", 1, true) and not entry(snapshot, "menu/7"),
+    "the same words under two titles are two entries, a repeated one is one")
 check(snapshot.key == "InventoryMenu" and entry(snapshot, "menu/2").role == "Text"
     and entry(snapshot, "menu/4").enabled == false and snapshot.back == "menu/close",
     "the menu lists its titles, entries and their availability; Escape closes it")
@@ -637,7 +640,7 @@ do
     chestBase.props.ToolTip = node("ls.LSTooltip", { PlacementTarget = chestBase, IsOpen = true },
         { node("DockPanel", { Name = "EnclosingPanel" }, { equipped, hovered }) })
     local card = assert(Host.tooltip(camp.context, camp.landKey))
-    check(card.lines[1].text == "Potion of Healing" and card.lines[2].text == "Regain hit points.",
+    check(card.title == "Potion of Healing, quantity 3" and card.lines[1].text == "Regain hit points.",
         "camp tooltip starts with the requested item even when the equipped comparison comes first")
     hovered.props.IsVisible = false
     local waitingCard, waitingReason = Host.tooltip(camp.context, camp.landKey)

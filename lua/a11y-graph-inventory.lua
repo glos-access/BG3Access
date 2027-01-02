@@ -482,8 +482,11 @@ function M.new(host)
         for i, item in ipairs(items) do
             local header = read(item, "Header")
             local label = header and text(read(header, "Header")) or host.label(item)
-            if label and not seen[label] then
-                seen[label] = true
+            -- Listed once, with its title: the same companion under two titles is two entries.
+            local under = section and header and read(header, "IsTitle") ~= true and read(header, "IsIndented") == true
+            local once = label and (under and section .. "/" .. label or label)
+            if label and not seen[once] then
+                seen[once] = true
                 local heading = header and read(header, "IsTitle") == true
                 -- An indented entry belongs to the title above it ("Give to" > a companion).
                 if heading then section = label
@@ -1382,6 +1385,8 @@ function M.new(host)
                     available.back = "available/close"
                 end
                 available.initialKey = available.initialKey or available.entries[1].key
+                -- What fits one slot: it begins at the first item whenever it opens.
+                available.scope, available.anew = id(popup.root) .. ":" .. tostring(popup.title), true
                 return available, availableBindings
             end
 

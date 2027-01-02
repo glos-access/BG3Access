@@ -162,7 +162,19 @@ snapshot = assert(snap())
 check(snapshot.title == "Loot" and snapshot.stopTitles["container/2"] == "Pouch", "several containers get their own groups")
 check(entry(snapshot, "empty/2").label == "Empty", "an empty container says so")
 
+-- What the navigator needs to open each container at its start (a11y-graph-nav, scope and anew).
+local both = snapshot.scope
 opened[2] = nil
+slots[1].props.Object = potion
+snapshot = assert(snap())
+local full = snapshot.scope
+check(snapshot.anew == true and full ~= nil and full ~= both, "the window says whose things it shows")
+slots[1].props.Object = game.none
+check(assert(snap()).scope == full, "an item taken leaves it the same window")
+opened[1] = bag
+snapshot = assert(snap())
+check(snapshot.initialKey == "empty/1" and snapshot.scope ~= full, "an empty container opens on Empty, not on Take all")
+opened[1] = body
 slots[1].props.Object = potion
 local nav = Nav.new(Host, K)
 nav.start(); tick(nav)

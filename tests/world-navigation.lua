@@ -8,7 +8,7 @@ local function fixture(combat,savedConfig)
     local clock,context,queue,held=0,nil,{},{}
     local pad={context=nil,chords={},queue={},enabled=nil,released=0,taps={}}
     local actor={context="A/player",position={0,0,0},entity="player",name="Player",combat=false}
-    local spoken,acted,cues,loops,diagnostics={},{},{},{},{}
+    local spoken,acted,cues,loops,diagnostics,interrupts={},{},{},{},{},{}
     local marks={}
     local items={
         {id="door",entity="door",name="Door",kind="doors",position={0,0,2},visible=true,roomExit=true},
@@ -19,7 +19,7 @@ local function fixture(combat,savedConfig)
     local host
     host={time=function() return clock end,context=function() return actor end,
         diagnostic=function(kind,data) diagnostics[#diagnostics+1]={kind=kind,data=data} end,
-        translate=function(key, fallback) return fallback or key end,format=function(_, fallback, ...) return string.format(fallback, ...) end,speak=function(s) spoken[#spoken+1]=s end,
+        translate=function(key, fallback) return fallback or key end,format=function(_, fallback, ...) return string.format(fallback, ...) end,speak=function(s,interrupt) spoken[#spoken+1]=s; interrupts[#interrupts+1]=interrupt end,
         plural=function(count,_,word) return count.." "..word..(count==1 and "" or "s") end,
         addMark=function(position,label) marks[#marks+1]={id="mark/"..(#marks+1),name="Mark "..(#marks+1)..(label and ", "..label or ""),position=position}; return marks[#marks] end,
         removeMark=function(id) for i,m in ipairs(marks) do if m.id==id then return table.remove(marks,i) end end end,
@@ -44,7 +44,7 @@ local function fixture(combat,savedConfig)
         audioActive=function() end,stopAudio=function() end,tone=function() end}
     function host.keepNorth(enabled) host.north=enabled end
     local nav=Core.new(host,Keys,Audio,combat,Field)
-    local f={nav=nav,spoken=spoken,acted=acted,cues=cues,loops=loops,items=items,host=host,diagnostics=diagnostics,pad=pad,marks=marks}
+    local f={nav=nav,spoken=spoken,interrupts=interrupts,acted=acted,cues=cues,loops=loops,items=items,host=host,diagnostics=diagnostics,pad=pad,marks=marks}
     function f.button(button,modifier)
         if not pad.context then f.tick(0) end
         pad.queue[#pad.queue+1]={pad.context,Keys.padChord(button,modifier)}; f.tick()
@@ -236,7 +236,7 @@ check((quest.spoken[#quest.spoken] or ""):find("no route",1,true),"an unreachabl
 local cats=fixture()
 local function said() return cats.spoken[#cats.spoken] or "" end
 cats.key("PAGEDOWN",2)
-check(said():find("^Characters, Upper, enemies"),"next category names itself with its first object: "..said())
+check(said():find("^Characters, Upper, enemy"),"next category names itself with its first object: "..said())
 cats.key("PAGEDOWN",2)
 check(said():find("^Exits, Door"),"a door is under Exits, not Interactables: "..said())
 cats.key("PAGEDOWN",2)
@@ -275,7 +275,7 @@ do
     -- Shown, a body with nothing on it says so, so the player knows not to walk there.
     loot.items[#loot.items+1]={id="bareBody",name="Mind flayer",kind="corpses",contents="none",position={0.5,0,0},visible=true}
     loot.tick(1); loot.key("PAGEDOWN")
-    check((loot.spoken[#loot.spoken] or ""):find("Mind flayer, corpses, nothing to search",1,true),
+    check((loot.spoken[#loot.spoken] or ""):find("Mind flayer, corpse, nothing to search",1,true),
         "a body with no inventory is announced as nothing to search")
 end
 -- Hidden from the lists is not hidden from the world: the pad's target or the cursor resting on
@@ -289,7 +289,7 @@ do
     check(loot.nav.describeEntity("emptyBody")==true and #loot.spoken==before+1,
         "the pad's target on a hidden empty body is described, not left to its bare name")
     local said=loot.spoken[#loot.spoken] or ""
-    check(said:find("Imp, corpses, empty",1,true) and not said:find(" of ",1,true),
+    check(said:find("Imp, corpse, empty",1,true) and not said:find(" of ",1,true),
         "it is said empty, with no place in a list it is not in: "..said)
     check(loot.nav.selected~="emptyBody","it does not become the lists' selection")
     loot.key("PAGEDOWN")
@@ -322,7 +322,7 @@ do
     check(not view(1,1).emptyBody and not view(5,2).emptyChest,"they stay out of Everything and containers")
     loot.nav.category,loot.nav.subcategory=5,5; loot.tick(1); loot.key("PAGEDOWN",1)
     local said=loot.spoken[#loot.spoken] or ""
-    check(said:find("^searched, Chest, containers, empty") and said:find("1 of 3",1,true),
+    check(said:find("^searched, Chest, container, empty") and said:find("1 of 3",1,true),
         "the subcategory names itself, then the nearest with its place: "..said)
     check(loot.nav.selected=="emptyChest","a searched one can be the selection, so I walks to it")
     loot.nav.config.hideLooted=false
@@ -371,10 +371,10 @@ do
     story.items[#story.items+1]={id="idol",name="Idol",kind="items",story=true,position={0.6,0,0},visible=true}
     story.tick(1); story.key("PAGEDOWN")
     local said=story.spoken[#story.spoken] or ""
-    check(said:find("Dead Thrall, corpses, not searched",1,true) and not said:find("story item",1,true),
+    check(said:find("Dead Thrall, corpse, not searched",1,true) and not said:find("story item",1,true),
         "a body holding a story item does not tell what is inside: "..said)
     story.key("PAGEDOWN")
-    check((story.spoken[#story.spoken] or ""):find("Idol, items, story item",1,true),
+    check((story.spoken[#story.spoken] or ""):find("Idol, item, story item",1,true),
         "a story item in sight is marked: "..tostring(story.spoken[#story.spoken]))
     story.nav.config.questHelp="off"; story.key("PAGEUP"); story.key("PAGEDOWN")
     check(not (story.spoken[#story.spoken] or ""):find("story item",1,true),"the quest helper off turns story-item hints off")
@@ -389,12 +389,12 @@ do
         effects={"Force Curtain"},facing="east",position={0.6,0,0},visible=true}
     shown.tick(1); shown.key("PAGEDOWN")
     local said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Gate, doors, locked",1,true) and not said:find("closed",1,true),"a locked door says locked alone: "..said)
+    check(said:find("Gate, door, locked",1,true) and not said:find("closed",1,true),"a locked door says locked alone: "..said)
     shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Lever, objects, on, upper end, platform below, Force Curtain, glowing, facing east",1,true) and not said:find("lit",1,true),
+    check(said:find("Lever, object, on, upper end, platform below, Force Curtain, glowing, facing east",1,true) and not said:find("lit",1,true),
         "a lever says its position, effects and facing, and no flame with the setting off: "..said)
     shown.nav.config.sayLit=true; shown.key("PAGEUP"); shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Lever, objects, on, upper end, platform below, lit, Force Curtain",1,true),"with the setting on a flame is said: "..said)
+    check(said:find("Lever, object, on, upper end, platform below, lit, Force Curtain",1,true),"with the setting on a flame is said: "..said)
 end
 -- A thing that belongs to someone outside the party says so after its name, as the game turns
 -- its name red; one that does not says nothing.
@@ -405,9 +405,9 @@ do
     shown.items[#shown.items+1]={id="crate",name="Crate",kind="containers",position={0.6,0,0},visible=true}
     shown.tick(1); shown.key("PAGEDOWN")
     local said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Old backpack, containers, steal",1,true),"a thing someone else owns says steal: "..said)
+    check(said:find("Old backpack, container, steal",1,true),"a thing someone else owns says steal: "..said)
     shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
-    check(said:find("Travel chest, containers, forbidden",1,true) and not said:find("steal",1,true),
+    check(said:find("Travel chest, container, forbidden",1,true) and not said:find("steal",1,true),
         "a thing only forbidden to open says forbidden: "..said)
     shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
     check(said:find("Crate",1,true) and not said:find("steal",1,true) and not said:find("forbidden",1,true),"a thing nobody owns does not: "..said)
@@ -460,6 +460,255 @@ do
     local all=fixture(); all.items[#all.items+1]=q.items[#q.items]; all.tick(1); all.key("PAGEDOWN")
     check(not (all.spoken[#all.spoken] or ""):find("Rescue",1,true),"a quest row is not listed under Everything")
 end
+-- I on a quest target in sight acts on the object it stands for, and one the character already
+-- stands at is not walked round (live 2026-12-25 on the Nautiloid: beside the transponder every
+-- press of I ran to its other side and back until the turn's movement was gone, and none used it).
+do
+    local function at(combat,movement)
+        local fight={status=function() return {} end,action=function() return false end,review=function() end}
+        local q=fixture(fight)
+        q.actor({context="A/player",position={0,0,0},entity="player",id="player",name="Player",combat=combat==true,movement=movement})
+        local nerves={id="quest/nerves",name="Transponder",kind="quests",questMarker=true,marker=true,near=3,position={0,0,1.6},visible=true}
+        q.items[#q.items+1]={id="questrow/escape",questRow=true,questId="ESC",name="Escape",objective="Connect the nerves",
+            kind="quests",marker=true,visible=true,position={0,0,1.6},targets={nerves}}
+        local resolve=q.host.resolve
+        q.host.resolve=function(id) if id==nerves.id then return nerves end return resolve(id) end
+        function q.said() return q.spoken[#q.spoken] or "" end
+        return q
+    end
+    local here={reached=true,here=true,cost=0,nodes={},destination={0,0,0}}
+    local thing={id="console",name="Transponder",kind="objects",entity="console",position={0,0,1.6},visible=true}
+    -- In sight: used, on the first press, with no walk of the mod's own.
+    local q=at(); q.host.questThing=function(t) return t.id=="quest/nerves" and thing or nil end
+    q.route(here); q.tick(1); q.key("PAGEDOWN",2)
+    check(q.said():find("Transponder, already there, ",1,true),"a target the character stands at has no route to say: "..q.said())
+    q.key("I")
+    check(#q.acted==1 and q.acted[1].target=="console" and not q.acted[1].move and q.said()=="Interacting with Transponder",
+        "I on a quest target in sight acts on its object: "..q.said())
+    -- Delete never acts: it says that the target is here and what does.
+    q.key("DELETE")
+    check(#q.acted==1 and q.said()=="Arrived; the target is near, Enter acts on it","Delete beside it neither walks nor acts: "..q.said())
+    -- Home says the cursor is on it, from beside it; Enter then acts on it, not on whoever stands there.
+    q.items[#q.items+1]={id="player",name="Player",kind="allies",entity="player",position={0,0,0},visible=true}
+    q.tick(1); q.key("HOME")
+    check(q.said():find("Cursor on Transponder",1,true),"Home puts the cursor on the target: "..q.said())
+    q.key("RETURN")
+    check(#q.acted==2 and q.acted[2].target=="console","Enter acts on what the cursor was said to be on: "..q.said())
+    -- Its menu, Examine and description are the object's as well.
+    local asked={}
+    q.host.contextMenu=function(i) asked.menu=i.id; return true end
+    q.host.inspect=function(i) asked.examine=i.id; return true end
+    q.host.description=function(i) asked.describe=i.id; return i.name end
+    q.key("BACKSPACE"); q.key("Y"); q.key("X")
+    check(asked.menu=="console" and asked.examine=="console" and asked.describe=="console",
+        "Backspace, Y and X on a quest target in sight ask about its object")
+    for _,key in ipairs({"RETURN","DELETE"}) do
+        q.key("C"); q.key(key)
+        check(#q.acted==2 and q.said()=="already there","the cursor brought back to the character is where it stands, no walk by "..key..": "..q.said())
+    end
+    q.key("HOME"); q.key("D"); q.key("RETURN")
+    check(q.acted[#q.acted].target~="console" or #q.acted==2,"and a moved one is not on the target any more")
+    -- Out of sight there is nothing to act on: walked to, and nothing walked once there.
+    q=at(); q.host.questThing=function() return nil end
+    q.route({reached=true,cost=9,destination={0,0,9}}); q.tick(1); q.key("PAGEDOWN",2); q.key("I")
+    check(#q.acted==1 and q.acted[1].move and not q.acted[1].target,"I on a target out of sight walks to it")
+    q.route(here); q.key("I")
+    check(#q.acted==1 and q.said():find("Transponder, already there, ",1,true),"and walks no more once there: "..q.said())
+    q.route({reached=true,here=true,approach=true,cost=0,nodes={},destination={0,0,0}}); q.key("I")
+    check(#q.acted==1 and q.said():find("Transponder, nearest reachable point, 1.6 metres from it, ",1,true),
+        "where the game has no way to the target itself, that is what is said: "..q.said())
+    -- The walk's end tells that the target can be acted on now.
+    q=at(); q.route({reached=true,cost=9,destination={0,0,9}}); q.tick(1); q.key("PAGEDOWN",2); q.key("I")
+    q.host.questThing=function() return thing end
+    q.actor({context="A/player",position={0,0,8},entity="player",id="player",name="Player",combat=false}); q.tick(0.1)
+    check(q.said()=="Arrived; the target is near, Enter acts on it","arriving says that Enter acts on it now: "..q.said())
+    -- In a fight the game's refusal is said, as for any object: part of the way is Delete's to walk.
+    q=at(true,9); q.host.questThing=function() return thing end
+    q.host.actChecked=function(_,_,_,done) done(false,"Not enough movement") end
+    q.route({reached=true,cost=12,nodes={{0,0,12}},destination={0,0,12}}); q.tick(1); q.key("PAGEDOWN",2); q.key("I")
+    check(#q.acted==0 and q.said()=="Not enough movement","a refusal in a fight is said, and nothing walked: "..q.said())
+    -- An object the character stands beside is not walked round either; from further off it is approached.
+    q=fixture(); function q.said() return q.spoken[#q.spoken] or "" end
+    q.actor({context="A/player",position={0,0,0.5},entity="player",id="player",name="Player",combat=false})
+    q.route({reached=true,cost=5,destination={0,0,3.4}}); q.tick(1); q.key("PAGEDOWN"); q.key("DELETE")
+    check(#q.acted==0 and q.said():find("Door, already there, ",1,true),"beside a door Delete does not run round it: "..q.said())
+    q.route({reached=true,cost=0.8,destination={0,0,1.3}}); q.key("DELETE")
+    check(#q.acted==1 and q.acted[1].position[3]==1.3,"an approach that brings the character nearer is walked")
+end
+-- A walk that ends far from its goal says so; one that ends beside it has nothing to add.
+do
+    local q=fixture(); function q.said() return q.spoken[#q.spoken] or "" end
+    q.actor({context="A/player",position={0,0,0},entity="player",id="player",name="Player",combat=false})
+    q.route({reached=true,cost=30,destination={0,0,30}}); q.tick(1); q.key("PAGEDOWN"); q.key("I")
+    q.nav.cursor={0,0,30}; q.nav.touched="spot"; q.key("DELETE")
+    check(q.nav.walkWatch~=nil,"a walk is watched: "..q.said())
+    q.actor({context="A/player",position={0,0,12},entity="player",id="player",name="Player",combat=false})
+    -- Ordered once more (below), then given up.
+    for _=1,20 do q.tick(0.5) end
+    check(q.said()=="The walk stopped, 18.0 metres to go" and q.nav.walkWatch==nil,"a walk that stands still on the way says how far is left: "..q.said())
+end
+-- Finds of the player's sessions of 26 to 28 December 2026.
+do
+    local function stand(q,z,combat) q.actor({context="A/player",position={0,0,z},entity="player",id="player",name="Player",combat=combat==true}) end
+    local function new(combat)
+        local q=fixture(combat); stand(q,0)
+        function q.said() return q.spoken[#q.spoken] or "" end
+        -- The game runs the walk no more whenever the character stands (host.walkEnded): 1 s of it counts.
+        q.host.walkEnded=function() return true end
+        function q.pause() for _=1,3 do q.tick(0.5) end end
+        return q
+    end
+    -- A walk to the cursor has a word at the end of the way, as one to a thing has.
+    local q=new(); q.route({reached=true,cost=20,destination={0,0,20}}); q.tick(1)
+    q.nav.cursor={0,0,20}; q.nav.touched="spot"; q.key("DELETE")
+    stand(q,19); q.tick(0.1)
+    check(q.said()=="Arrived" and q.nav.walkWatch==nil,"a walk to the cursor tells of its end: "..q.said())
+    check(q.interrupts[#q.interrupts]==false,"without cutting off what is being said")
+    -- Delete on something seen earlier walks there; once it is in sight again, Enter is said to act on it.
+    q=new(); q.route({reached=true,cost=20,destination={0,0,20}})
+    local chest={id="chest",name="Chest",kind="containers",position={0,0,20},visible=true,remembered=true,marker=true,near=3}
+    q.items[1]=chest; q.items[2]=nil; q.tick(1); q.key("PAGEDOWN"); q.key("DELETE")
+    check(#q.acted==1 and q.acted[1].move and q.nav.walkWatch~=nil,"something seen earlier is walked to: "..q.said())
+    q.items[1]={id="chest",name="Chest",kind="containers",entity="chest",position={0,0,20},visible=true}
+    stand(q,19); q.tick(0.1)
+    check(q.said()=="Arrived; the target is near, Enter acts on it","and once there, that Enter acts on it: "..q.said())
+    -- Not of what the game has no use for, a crate one can only push or climb: Enter had nothing to do there
+    -- (2026-12-29).
+    q=new(); q.route({reached=true,cost=20,destination={0,0,20}})
+    q.items[1]={id="crate",name="Crate",kind="items",position={0,0,20},visible=true,remembered=true,marker=true,near=3}; q.items[2]=nil
+    q.host.hasUse=function(item) return item.id~="crate" end
+    q.tick(1); q.key("PAGEDOWN"); q.key("DELETE")
+    q.items[1]={id="crate",name="Crate",kind="items",entity="crate",position={0,0,20},visible=true}
+    stand(q,19); q.tick(0.1)
+    check(q.said()=="Arrived; the target is near","of a crate nobody can use Enter is not promised: "..q.said())
+    -- The next thing done ends the watch: no "arrived" for a way that is no longer walked.
+    q=new(); q.route({reached=true,cost=20,destination={0,0,20}}); q.tick(1)
+    q.nav.cursor={0,0,20}; q.nav.touched="spot"; q.key("DELETE"); q.key("PAGEDOWN"); q.key("I")
+    check(q.nav.walkWatch==nil,"an interaction ends the watch over the walk before it")
+    local before=#q.spoken; stand(q,19); q.tick(0.1); for _=1,10 do q.tick(0.5) end
+    check(#q.spoken==before,"and nothing is said of that walk any more: "..q.said())
+    -- Nor in the turn of someone else.
+    local fight={status=function() return {} end,action=function() return false end,state={inCombat=true,myTurn=true},review=function() end}
+    q=new(fight); q.host.combatMove=function() return true end
+    stand(q,0,true); q.route({reached=true,cost=9,destination={0,0,9}}); q.tick(1); q.key("PAGEDOWN"); q.key("DELETE")
+    check(q.nav.walkWatch~=nil,"a walk in a fight is watched: "..q.said())
+    fight.state.myTurn=false; before=#q.spoken
+    for _=1,12 do q.tick(0.5) end
+    check(q.nav.walkWatch==nil and #q.spoken==before,"the end of the turn ends the watch unsaid: "..q.said())
+    -- A thing the game only walks to is said as a walk, and its end too.
+    q=new(); q.tick(1); q.key("PAGEDOWN")
+    q.host.actChecked=function(_,_,_,done) done(true,nil,true) end
+    q.key("I")
+    check(q.said()=="Walking to Door" and q.nav.walkWatch~=nil,"what the game has no use for is walked to, not interacted with: "..q.said())
+    -- It stops as near as it comes, below someone who hangs higher up: that is there (2026-12-29: "The walk
+    -- stopped, 2.3 metres to go").
+    q.nav.walkWatch.position[2]=2.1; stand(q,q.nav.walkWatch.position[3]-1.5); q.pause()
+    check(q.said()=="Arrived" and q.nav.walkWatch==nil,"as near as the game goes is there: "..q.said())
+    -- A walk the game gives up on the way is ordered again, unsaid, while it gets on; then it says so.
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}}); q.tick(1)
+    q.nav.cursor={0,0,60}; q.nav.touched="spot"; q.key("DELETE"); local orders=#q.acted; before=#q.spoken
+    stand(q,20); q.pause()
+    check(#q.acted==orders+1 and #q.spoken==before,"standing still on the way, the walk is ordered once more, unsaid: "..q.said())
+    stand(q,40); q.pause()
+    check(#q.acted==orders+2,"and again after it got on")
+    for _=1,12 do q.tick(0.5) end
+    check(#q.acted==orders+2 and q.said()=="The walk stopped, 20.0 metres to go","without getting on it is not ordered for ever: "..q.said())
+    -- To the same spot, even when the thing asked for lies elsewhere by then: a room's exit is another
+    -- point from the other side of it, and the character walked back (live 2026-12-28).
+    q=new(); q.items[1]={id="exit/1",name="Exit",kind="exits",marker=true,near=3,position={0,0,60},visible=true}; q.items[2]=nil
+    local resolve=q.host.resolve
+    q.host.resolve=function(id,actor) if id=="exit/1" then return q.items[1] end return resolve(id,actor) end
+    q.host.path=function(_,to) return {reached=true,cost=60,destination={to[1],to[2],to[3]}} end
+    q.tick(1); q.key("PAGEUP",2); q.key("PAGEDOWN",2); q.key("PAGEDOWN"); q.key("I"); orders=#q.acted
+    check(orders==1 and q.acted[1].position[3]==60,"I on an exit walks there: "..q.said())
+    q.items[1]={id="exit/1",name="Exit",kind="exits",marker=true,near=3,position={0,0,0},visible=true}
+    stand(q,50); for _=1,6 do q.tick(0.5) end
+    check(#q.acted==orders+1 and q.acted[#q.acted].position[3]==60,"ordered again, it still goes to where it was going: "..tostring(q.acted[#q.acted].position[3]))
+    -- Another character chosen on the way: the walk was the last one's, and the new one is not sent after it
+    -- (2026-12-29; walks are ordered again since the day before).
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}}); q.tick(1)
+    q.nav.cursor={0,0,60}; q.nav.touched="spot"; q.key("DELETE"); orders,before=#q.acted,#q.spoken
+    q.actor({context="A/other",position={0,0,20},entity="other",id="other",name="Other",combat=false})
+    for _=1,12 do q.tick(0.5) end
+    check(q.nav.walkWatch==nil and #q.acted==orders and #q.spoken==before,"another character is not sent after the last one's goal: "..q.said())
+    -- The game's own save takes the HUD away for a second and stops the walk: it goes on by itself, and Enter's
+    -- walk still ends in the use (live 2026-12-29, 37 m short of it).
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}})
+    q.items[1]={id="chest",name="Chest",kind="containers",entity="chest",position={0,0,60},visible=true}; q.items[2]=nil
+    q.tick(1); q.key("PAGEDOWN"); q.key("I"); orders=#q.acted
+    local use=q.nav.useOnArrival
+    check(orders==1 and q.acted[1].move and use~=nil,"Enter on something far off walks there to use it: "..q.said())
+    q.host.savedSince=function() return true end
+    q.actor(nil); q.tick(0.9); stand(q,20); before=#q.spoken; q.pause()
+    check(#q.acted==orders+1 and #q.spoken==before and q.nav.walkWatch~=nil,"after a save the walk goes on, unsaid: "..q.said())
+    check(q.nav.useOnArrival==use,"with what Enter does at its end")
+    -- One that lasted longer had something else in it.
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}}); q.tick(1)
+    q.host.savedSince=function() return true end
+    q.nav.cursor={0,0,60}; q.nav.touched="spot"; q.key("DELETE"); orders=#q.acted
+    q.actor(nil); q.tick(1); q.tick(9); stand(q,20); for _=1,12 do q.tick(0.5) end
+    check(#q.acted==orders and q.said():find("The walk stopped",1,true),"a long pause is no save: "..q.said())
+    -- After a screen on the way going on is the player's to say.
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}}); q.tick(1)
+    q.nav.cursor={0,0,60}; q.nav.touched="spot"; q.key("DELETE"); orders=#q.acted
+    q.actor(nil); q.tick(1); stand(q,20); for _=1,12 do q.tick(0.5) end
+    check(#q.acted==orders and q.said():find("The walk stopped",1,true),"a dialogue on the way: not ordered again: "..q.said())
+    -- Carried off within the level: the cursor comes along, and the list begins there.
+    q=new(); q.tick(1); q.nav.cursor={3,0,3}
+    q.actor({context="A/player",position={900,0,500},entity="player",id="player",name="Player",combat=false}); q.tick(0.1)
+    check(q.nav.cursor[1]==900 and q.nav.cursor[3]==500 and q.nav.selected==nil,"after a teleport the cursor is at the character")
+    -- A walk under way to the place left is over, unsaid; one the game leads through a passage goes on.
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}}); q.tick(1); q.key("PAGEDOWN"); q.nav.cursor={0,0,60}; q.nav.touched="spot"; q.key("DELETE")
+    before=#q.spoken; stand(q,-900); q.tick(0.1); for _=1,12 do q.tick(0.5) end
+    check(q.nav.walkWatch==nil and #q.spoken==before and q.nav.selected==nil,"carried away from its goal, a walk is no longer watched: "..q.said())
+    q=new(); q.route({reached=true,cost=60,destination={0,0,60}}); q.tick(1); q.key("PAGEDOWN"); q.nav.cursor={0,0,60}; q.nav.touched="spot"; q.key("DELETE")
+    stand(q,40); q.tick(0.1)
+    check(q.nav.walkWatch~=nil and q.nav.selected=="door" and q.nav.cursor[3]==40,"carried toward it, it is, and the choice stays")
+    q=new(); q.tick(1); q.actor({context="A/player",position={900,0,500},entity="player",id="player",name="Player",combat=false}); q.tick(0.1)
+    q.nav.cursor={903,0,503}
+    q.actor({context="A/player",position={905,0,500},entity="player",id="player",name="Player",combat=false}); q.tick(0.1)
+    check(q.nav.cursor[1]==903,"a walk leaves it where it is")
+    -- After C a list begins with the nearest, though something further off is still selected.
+    q=new()
+    for i=1,4 do q.items[i]={id="thing"..i,name="Thing "..i,kind="objects",entity="thing"..i,position={0,0,i},visible=true} end
+    q.tick(1); q.key("PAGEDOWN"); q.key("PAGEDOWN"); q.key("PAGEDOWN")
+    check(q.said():find("Thing 3",1,true),"three steps into the list: "..q.said())
+    q.key("C")
+    check(q.nav.selected=="thing3","C leaves the selection")
+    q.key("PAGEDOWN")
+    check(q.said():find("Thing 1",1,true),"and the list begins with the nearest: "..q.said())
+end
+-- Where the game leads only near a marker, how far its end is from it, and nothing when it is there.
+do
+    local q=fixture(); q.items[1]={id="exit/1",name="Exit",kind="exits",marker=true,near=3,position={0,0,20},visible=true}; q.items[2]=nil
+    local resolve=q.host.resolve
+    q.host.resolve=function(id,actor) if id=="exit/1" then return q.items[1] end return resolve(id,actor) end
+    q.route({reached=true,approach=true,cost=18,destination={0,0,17.5}}); q.tick(1); q.key("PAGEDOWN"); q.key("I")
+    check(q.spoken[#q.spoken]=="Moving to the nearest reachable spot, 2.5 metres from the target","the end's distance from the marker: "..tostring(q.spoken[#q.spoken]))
+    q.route({reached=true,approach=true,cost=18,destination={0,0,19.8}}); q.key("I")
+    check(q.spoken[#q.spoken]=="Moving","one that ends at it needs none: "..tostring(q.spoken[#q.spoken]))
+end
+-- A fall on the way that hurts is said before the walk begins, with the route and with the order.
+do
+    local q=fixture(); q.tick(1)
+    q.route({reached=true,cost=30,destination={0,0,30},drop={height=4.6,at=12}})
+    q.nav.cursor={0,0,30}; q.nav.touched="spot"; q.key("DELETE")
+    check((q.spoken[#q.spoken] or ""):find("on the way: a fall of 4.6 metres",1,true)~=nil,"a fall on the way is told: "..tostring(q.spoken[#q.spoken]))
+end
+-- Escape is the game's until an action is readied, and then gives it up.
+do
+    local taken={}
+    local fight={status=function() return {} end,action=function(id) taken[#taken+1]=id; return true end,review=function() end}
+    local q=fixture(fight); local chords
+    q.host.publish=function(context,list) chords={}; for _,chord in ipairs(list) do chords[chord]=true end; q.published=context end
+    q.tick(1)
+    check(not chords[Keys.chord("ESCAPE")] and chords[Keys.chord("BACKSPACE")],"without a readied action Escape stays with the game")
+    fight.armed={name="Fire Bolt"}; q.tick(0.1)
+    check(chords[Keys.chord("ESCAPE")]==true,"with one it is ours")
+    q.nav.action("cancelAim"); check(taken[#taken]=="cancelAim","and goes to the fight's layer")
+    fight.armed=nil; q.tick(0.1)
+    check(not chords[Keys.chord("ESCAPE")],"and is given back with the action")
+end
 -- A config saved with story hints off before the helper existed starts with the helper off.
 do
     local old=fixture(nil,{storyHints=false})
@@ -473,7 +722,7 @@ do
     seen.items[#seen.items+1]={id="crate",entity="crate",name="Crate",kind="containers",remembered=true,marker=true,
         near=3,position={0.5,0,0},visible=true}
     seen.tick(1); seen.key("PAGEDOWN")
-    check((seen.spoken[#seen.spoken] or ""):find("Crate, containers, seen earlier",1,true),
+    check((seen.spoken[#seen.spoken] or ""):find("Crate, container, seen earlier",1,true),
         "a remembered object is announced as seen earlier: "..tostring(seen.spoken[#seen.spoken]))
     local m=fixture()
     m.key("B",3)
@@ -538,8 +787,8 @@ do
     -- Period's line, with the kind: the game's d-pad cycle mixes kinds, period's list does not.
     -- Without period's place in the list: the game picked it, nobody stepped through a category.
     local kb=fixture(); kb.key("PERIOD"); local periodLine=kb.spoken[#kb.spoken]
-    local keyboardLine=periodLine:gsub("^Upper, ","Upper, enemies, "):gsub(", %d+ of %d+$","")
-    check(keyboardLine~=periodLine:gsub("^Upper, ","Upper, enemies, "),"period's line counts its place: "..periodLine)
+    local keyboardLine=periodLine:gsub("^Upper, ","Upper, enemy, "):gsub(", %d+ of %d+$","")
+    check(keyboardLine~=periodLine:gsub("^Upper, ","Upper, enemy, "),"period's line counts its place: "..periodLine)
     local p=fixture(); local before=#p.spoken
     check(p.nav.describeEntity("upper")==true and p.spoken[#p.spoken]==keyboardLine and #p.spoken==before+1,
         "the pad's target is said as period says it, with its kind and no place: "..tostring(p.spoken[#p.spoken]).." / "..tostring(keyboardLine))
@@ -556,7 +805,7 @@ do
     local farBefore=#far.spoken
     check(far.nav.describeEntity("far")==true and #far.spoken==farBefore+1,"a target outside the scanner is said once")
     local farLine=far.spoken[#far.spoken] or ""
-    check(farLine:find("^Barton, enemies, ")~=nil and farLine:find("20.0 metres",1,true)~=nil and farLine:find("13 of 18",1,true)~=nil
+    check(farLine:find("^Barton, enemy, ")~=nil and farLine:find("20.0 metres",1,true)~=nil and farLine:find("13 of 18",1,true)~=nil
         and farLine:find("health 13 of 18$")~=nil,"with kind, place and health, and no place in a list: "..farLine)
     check(#reviewed==1 and reviewed[1]=="far","and handed to the fight once, for its preview")
     -- The game's target is the spot's, in the scanner or not: bare A goes back to the game
@@ -692,13 +941,13 @@ check(party.spoken[#party.spoken]:find("^Characters, ")~=nil,"the scanner is on 
 local heard={}; for _=1,3 do party.key("PAGEDOWN"); heard[#heard+1]=party.spoken[#party.spoken] end
 local all=table.concat(heard," / ")
 check(all:find("Gale, ",1,true)~=nil and all:find("allies",1,true)==nil,"a party member is said without allies: "..all)
-check(all:find("Upper, enemies",1,true)~=nil,"others keep their kind in Characters, all: "..all)
+check(all:find("Upper, enemy",1,true)~=nil,"others keep their kind in Characters, all: "..all)
 check(allyPings(3)>0,"on Characters the sonar plays the party")
 check(enterCues("A")>0,"on Characters the cursor sounds over a companion again")
 party.items[#party.items]=nil; party.tick(0.5)
 check(allyPings(3)==0,"the player's own character never pings")
 party.key("PAGEDOWN",1)
-check(party.spoken[#party.spoken]:find("Upper",1,true)~=nil and party.spoken[#party.spoken]:find("Upper, enemies",1,true)==nil,
+check(party.spoken[#party.spoken]:find("Upper",1,true)~=nil and party.spoken[#party.spoken]:find("Upper, enemy",1,true)==nil,
     "the enemies subcategory does not repeat enemies: "..tostring(party.spoken[#party.spoken]))
 -- The change-only radar is the fourth wall-tone mode (a11y-world-radar, tests/world-radar.lua).
 -- A running minigame's sounds play by themselves, from the cursor like everything else, the
@@ -738,7 +987,7 @@ do
     c.nav.minigames={tick=function() end,stop=function() end,sounds=function() end,
         explain=function(actor,key) asked=key("reviewToCursor").."; "..key("stepForward","stepLeft").."; "..key("minigameHelp") end}
     c.key("F2",2)
-    check(asked=="HOME; Shift+W, Shift+A; Ctrl+F2","Ctrl+F2 explains, with the keys as bound: "..tostring(asked))
+    check(asked=="Home; Shift+W, Shift+A; Ctrl+F2","Ctrl+F2 explains, with the keys as bound: "..tostring(asked))
     c.key("F1",2)
     check(not c.spoken[#c.spoken]:find("Explain the minigame",1,true),"the key list leaves it out without a game")
     c.nav.minigames.current={}; c.key("F1",2)
@@ -2022,7 +2271,8 @@ do
     local ended; for _,e in ipairs(journal) do if e.kind=="arrive" then ended=e.detail end end
     check(ended and ended.result=="arrived" and ended.legs==2,"the journal counts the legs")
     here={0,0,0}; g.actor({context="A/player",position=here,entity="player",name="Player",combat=false}); g.tick(0.1)
-    g.key("DELETE"); local before=#g.acted
+    g.key("PAGEDOWN"); g.key("DELETE"); local before=#g.acted
+    check(g.nav.walkWatch~=nil,"selected again after the step back, it is walked to")
     g.key("BACKSPACE",1)
     local stopAt=g.acted[#g.acted]
     check(#g.acted==before+1 and stopAt.position[3]==0 and (g.spoken[#g.spoken] or ""):find("Stopped",1,true),
@@ -2068,14 +2318,19 @@ do
     answers[2](true,2); g.tick(0.1)
     check(g.nav.walkWatch.legs==2 and g.nav.walkWatch.server==2,"the next leg is watched by its own number")
     -- The event is no arrival: 2026-12-11, 17 m short of the leg's end in a web.
-    ended={number=2,how="over",position={0,0,56}}; at(56); g.tick(0.1)
-    check(g.nav.walkWatch==nil and last():find("The walk stopped",1,true),"a leg over short of its end says so at once: "..last())
-    at(0); g.tick(0.1); g.key("DELETE"); answers[3](true,3); g.tick(0.1)
+    -- Asked for once more (goOn), and when nobody takes it, said.
+    quiet=#g.spoken; ended={number=2,how="over",position={0,0,56}}; at(56); g.tick(0.1)
+    check(#g.spoken==quiet,"a leg over short of its end is ordered again first, unsaid: "..last())
+    g.tick(0.1)
+    check(g.nav.walkWatch==nil and last():find("The walk stopped",1,true),"refused, it says so at once: "..last())
+    -- Set back to the start (a step that far is a teleport, which gives up what was selected).
+    local function restart() at(0); g.tick(0.1); g.key("PAGEDOWN"); g.key("DELETE") end
+    restart(); answers[3](true,3); g.tick(0.1)
     g.key("BACKSPACE",1); check(stops==1 and not last():find("Stopped",1,true),"a stop waits for the server's word: "..last())
     answers[4](true,4); g.tick(0.1); check(last():find("Stopped",1,true),"Shift+Delete stops a server leg on the server")
     -- Refused: the shorter legs are tried, and only then is it said, once (2026-12-27: "Moving",
     -- then "Movement unavailable", four times).
-    at(0); g.tick(0.1); g.key("DELETE")
+    restart()
     local before=#g.spoken; local tried={}
     g.host.act=function(_,p) tried[#tried+1]=p[3]; return p[3]==30 end
     answers[5](false,5); g.tick(0.1)
@@ -2107,13 +2362,14 @@ do
     trip.host.path=function() return {reached=true,cost=6,destination={0,0,9}} end
     trip.key("DELETE"); trip.tick(0.1)
     trip.actor({context="A/player",position={0,0,5},entity="player",name="Player",combat=false})
-    for _=1,10 do trip.tick(0.5) end
+    -- Twice the wait: the walk is ordered once more in between (goOn).
+    for _=1,20 do trip.tick(0.5) end
     ended=nil; for _,e in ipairs(journal) do if e.kind=="arrive" then ended=e.detail end end
     check(ended and ended.result=="stopped" and ended.left>=1,"standing still short of it ends the walk as stopped")
     check(trip.spoken[#trip.spoken]=="The walk stopped, 4.0 metres to go","and says how far is left: "..tostring(trip.spoken[#trip.spoken]))
     -- A walk the game took but never began is said (the movement trial, 2026-12-19).
     trip.key("DELETE")
-    for _=1,10 do trip.tick(0.5) end
+    for _=1,20 do trip.tick(0.5) end
     ended=nil; for _,e in ipairs(journal) do if e.kind=="arrive" then ended=e.detail end end
     check(ended and ended.result=="notStarted" and trip.spoken[#trip.spoken]=="The walk did not start",
         "a walk that never moved says so: "..tostring(trip.spoken[#trip.spoken]))
@@ -2131,6 +2387,8 @@ do
     for _=1,12 do trip.tick(0.5) end
     check(arrives()==count,"six seconds held up, with the game still walking, end nothing")
     over=true; trip.tick(0.1)
+    check(arrives()==count,"over for the game, it is ordered once more")
+    for _=1,3 do trip.tick(0.5) end
     check(arrives()==count+1 and trip.spoken[#trip.spoken]:find("The walk stopped, 195",1,true),
         "over for the game, it is over here: "..tostring(trip.spoken[#trip.spoken]))
 end
@@ -2276,8 +2534,8 @@ do
         h.actor(plainHud); h.tick()
         h.key("F1",2)
         local said=h.spoken[#h.spoken] or ""
-        check(said:find("^W, A, S, D, move the cursor%. Walk to and use the target, RETURN, I%. Walk to the target, DELETE")
-            and said:find("Game menu for the target, BACKSPACE") and not said:find("Turn order"),"Ctrl+F1 names the world's keys: "..said)
+        check(said:find("^W, A, S, D, move the cursor%. Walk to and use the target, Enter, I%. Walk to the target, Delete")
+            and said:find("Game menu for the target, Backspace") and not said:find("Turn order"),"Ctrl+F1 names the world's keys: "..said)
         local planned=0; h.host.path=function() planned=planned+1; return {reached=true,cost=2,straight=true} end
         h.button("TRIGGERS")
         said=h.spoken[#h.spoken] or ""
@@ -2300,7 +2558,7 @@ do
         check(said:find("^Left stick, the game's cursor") and said:find("Turn order, View button %+ X"),"in a fight the pad list adds the fight's: "..said)
         h.key("F1",2)
         said=h.spoken[#h.spoken] or ""
-        check(said:find("Open the action bar, TAB") and said:find("Who can reach the spot, Shift%+SEMICOLON"),"in a fight Ctrl+F1 adds the fight's keys: "..said)
+        check(said:find("Open the action bar, Tab") and said:find("Who can reach the spot, Shift%+semicolon"),"in a fight Ctrl+F1 adds the fight's keys: "..said)
         check(planned==0,"asking for the keys plans no move")
     end
     -- Chords only.
@@ -2693,6 +2951,16 @@ end
 -- U and Shift+U: who is around, as groups, from the scanner's people (a11y-world-field). Out of
 -- a fight too; a creature seen earlier is not counted.
 do
+    -- Under a foot from the cursor a direction says nothing: a companion standing in the character.
+    local f=fixture(); local lae={id="lae",entity="lae",name="Lae'zel",kind="allies",party=true,position={0.2,0,0},visible=true}
+    f.items[#f.items+1]=lae
+    f.items[1].visible=false; f.items[2].visible=false
+    local function said() f.tick(3); f.key("K"); f.key("PAGEDOWN"); return f.spoken[#f.spoken] end
+    local close=said(); lae.position={0.4,0,0}; f.tick(3); local beside=said()
+    check(close:find("Lae'zel",1,true) and close:find("here",1,true) and not close:find("metre",1,true),"0.2 m is here: "..close)
+    check(beside:find("east, 0.4 metres",1,true),"0.4 m is not: "..beside)
+end
+do
     local PLURAL={enemy="enemies",ally="allies"}
     local function plural(count,_,word) return count.." "..(count==1 and word or PLURAL[word] or word.."s") end
     local f=fixture(); f.host.plural=plural
@@ -2834,7 +3102,7 @@ do
     for _=1,250 do m.hold("D") end
     m.unhold()
     m.key("RETURN")
-    check((m.spoken[#m.spoken] or ""):find("beyond the camera's reach. Press DELETE to walk there",1,true) and closes==0,
+    check((m.spoken[#m.spoken] or ""):find("beyond the camera's reach. Press Delete to walk there",1,true) and closes==0,
         "Enter beyond the camera's reach says so and does nothing: "..tostring(m.spoken[#m.spoken]))
     -- The key list on the map names the map's keys.
     m.key("F1",2)

@@ -1355,6 +1355,50 @@
   <content contentuid="BG3AccessMapCampChest" version="1">야영지 궤짝</content>
   <content contentuid="BG3AccessMapSpecialItem" version="1">특별한 아이템</content>
   <content contentuid="BG3AccessMapPing" version="1">핑</content>
+  <content contentuid="BG3AccessRandomLookNone" version="1">아직 만들지 않음</content>
+  <content contentuid="BG3AccessWalkArrived" version="1">도착했습니다</content>
+  <content contentuid="BG3AccessAlreadyThere" version="1">이미 그곳에 있음</content>
+  <content contentuid="BG3AccessArrivedActsOnIt" version="1">도착했습니다. 목표가 근처에 있습니다. Enter를 누르면 상호 작용합니다</content>
+  <content contentuid="BG3AccessRouteFall" version="1">경로상의 추락: [1]</content>
+  <content contentuid="BG3AccessWorldBindingcancelAim" version="1">준비한 행동 취소</content>
+  <content contentuid="BG3AccessCombatCursorOnSelf" version="1">커서가 캐릭터 위에 있습니다. 다음 행동의 대상을 고르거나 커서를 옮기십시오: [1]</content>
+  <content contentuid="BG3AccessCombatOnOwnSpot" version="1">캐릭터가 서 있는 자리에 맞습니다: [1]. Enter를 다시 누르면 그곳에 사용합니다</content>
+  <content contentuid="BG3AccessKeyNameKeypadEnter" version="1">숫자 패드 Enter</content>
+  <content contentuid="BG3AccessKeyNameEscape" version="1">Esc</content>
+  <content contentuid="BG3AccessKeyNameBackspace" version="1">Backspace</content>
+  <content contentuid="BG3AccessKeyNameTab" version="1">Tab</content>
+  <content contentuid="BG3AccessKeyNameSpace" version="1">스페이스바</content>
+  <content contentuid="BG3AccessKeyNameHome" version="1">Home</content>
+  <content contentuid="BG3AccessKeyNameEnd" version="1">End</content>
+  <content contentuid="BG3AccessKeyNamePageUp" version="1">Page Up</content>
+  <content contentuid="BG3AccessKeyNamePageDown" version="1">Page Down</content>
+  <content contentuid="BG3AccessKeyNameDelete" version="1">Delete</content>
+  <content contentuid="BG3AccessKeyNameUp" version="1">위쪽 화살표</content>
+  <content contentuid="BG3AccessKeyNameDown" version="1">아래쪽 화살표</content>
+  <content contentuid="BG3AccessKeyNameLeft" version="1">왼쪽 화살표</content>
+  <content contentuid="BG3AccessKeyNameRight" version="1">오른쪽 화살표</content>
+  <content contentuid="BG3AccessKeyNameKeypad5" version="1">숫자 패드 5</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">여는 대괄호</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">닫는 대괄호</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">작은따옴표</content>
+  <content contentuid="BG3AccessKeySignPeriod" version="1">마침표</content>
+  <content contentuid="BG3AccessKeySignSlash" version="1">슬래시</content>
+  <content contentuid="BG3AccessKeyNameCtrl" version="1">Ctrl</content>
+  <content contentuid="BG3AccessKeyNameShift" version="1">Shift</content>
+  <content contentuid="BG3AccessKeyNameAlt" version="1">Alt</content>
+  <content contentuid="BG3AccessOneenemies" version="1">적</content>
+  <content contentuid="BG3AccessOneallies" version="1">아군</content>
+  <content contentuid="BG3AccessOneneutrals" version="1">중립</content>
+  <content contentuid="BG3AccessOnecorpses" version="1">시체</content>
+  <content contentuid="BG3AccessOnecontainers" version="1">보관함</content>
+  <content contentuid="BG3AccessOnedoors" version="1">문</content>
+  <content contentuid="BG3AccessOneexits" version="1">출구</content>
+  <content contentuid="BG3AccessOneobjects" version="1">물체</content>
+  <content contentuid="BG3AccessOneitems" version="1">아이템</content>
+  <content contentuid="BG3AccessOnehazards" version="1">위험 요소</content>
+  <content contentuid="BG3AccessOnetraps" version="1">함정</content>
+  <content contentuid="BG3AccessOnemarkers" version="1">마커</content>
+  <content contentuid="BG3AccessOnemarks" version="1">내 표식</content>
   <content contentuid="BG3AccessKeySignComma" version="1">쉼표</content>
   <content contentuid="BG3AccessKeySignSemicolon" version="1">세미콜론</content>
   <content contentuid="BG3AccessKeySignColon" version="1">콜론</content>

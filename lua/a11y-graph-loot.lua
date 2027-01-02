@@ -426,8 +426,12 @@ function M.new(ui)
         add({ key = "takeAll", label = ui.translate(TAKE_ALL, "Take all"), stop = "actions",
             activate = true }, { command = "TakeAllAndCloseCommand", owner = model })
         snapshot.stopTitles.actions = ui.translate("LootActions", "Actions")
-        snapshot.initialKey = snapshot.initialKey or "takeAll"
+        -- With nothing inside, on "Empty": opened on "Take all", nobody was told that there is nothing.
+        snapshot.initialKey = snapshot.initialKey or snapshot.entries[1].key
         snapshot.context = table.concat(signature)
+        -- The window and whose things it holds: it begins at the first of them, or at "Empty", each
+        -- time it opens, and an item taken leaves the cursor among the rest (a11y-graph-nav.lua).
+        snapshot.scope, snapshot.anew = token(root) .. token(table.concat(names, "|")), true
         -- The mark for the host's refresh rule: which item lies in each slot. An item taken, by a
         -- key or by the game, changes it and the window is read again at once; a name or a
         -- count changing in place is heard at the host's one-second reread. The model is read from

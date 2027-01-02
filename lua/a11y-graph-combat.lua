@@ -822,7 +822,7 @@ function M.new(ui)
         local move = read(uiData, "MovementResourceCostPreview")
         local moveValue = tonumber(read(move, "Value") or read(read(move, "ActionResource"), "Value"))
         if moveValue then
-            add({ key = "character/movement", label = F("CombatMovementLeft", "%s movement", F("CombatMetres", "%s m", string.format("%.1f", moveValue))),
+            add({ key = "character/movement", label = F("CombatMovementLeft", "%s movement", F("CombatMetres", "%s m", _G.Lang and _G.Lang.tenths and _G.Lang.tenths(moveValue) or string.format("%.1f", moveValue))),
                 stop = "character", role = "Text" }, { passive = true })
         end
 

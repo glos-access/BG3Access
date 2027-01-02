@@ -177,12 +177,15 @@ function M.new(host)
                 index, count = tonumber(read(dc, spec.index)), tonumber(read(dc, spec.count))
                 index = index and index + 1
             end
-            if count == 0 then shown = choiceValue(nil)
+            -- The game draws "-" and its arrows do nothing: "empty", and then silence on Left and Right,
+            -- told nobody that a look is made by the button beside it first (2026-12-28).
+            local none = count == 0
+            if none then shown = host.translate("RandomLookNone", "none made yet")
             elseif shown and index and count then shown = choiceValue(shown, index, count) end
             -- The game disables the buttons, not the container (an origin's identity is fixed).
             add(destination, spec.key, label, { control = container, adjustButtons = { previous, nextButton } },
                 { value = shown, adjust = true, role = "ComboBox",
-                    enabled = read(previous, "IsEnabled") ~= false or read(nextButton, "IsEnabled") ~= false })
+                    enabled = not none and (read(previous, "IsEnabled") ~= false or read(nextButton, "IsEnabled") ~= false) })
         end
         -- A colour button steps its colour with the arrows, as the pad's colour rows do; Enter still
         -- opens the picker and its other settings. The colours are the picker's list, built though
@@ -449,6 +452,9 @@ function M.new(host)
         local snapshot = { key = pageKey, context = pageKey .. ":" .. tostring(root) .. ":" .. tostring(model)
             .. ":" .. tostring(read(model, "SelectedRace")) .. ":" .. tostring(read(model, "BodyTypeAndShape"))
             .. ":" .. tostring(popup) .. ":" .. table.concat(choiceModels, "|"), entries = {},
+            -- A body or a race chosen gives the page new choices, but it is the same page: what is said
+            -- is that it is chosen, not the title and the row once more (heard 2026-12-28).
+            scope = pageKey .. ":" .. tostring(root) .. ":" .. tostring(popup),
             title = popup and (popupTitle or heading) or header or (companion and host.translate("Guardian", "Guardian") or host.translate("h261cce55g1d1eg4c09g9675ge5c1be13e820", "Appearance")),
             regionTitles = regionTitles, modal = popup ~= nil, initialKey = initial or (controls[1] and controls[1].key) or (tabs[1] and tabs[1].key),
             back = popup and "button/confirm" or (bindings["button/avatarGameplay"] and "button/avatarGameplay"

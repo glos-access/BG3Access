@@ -1415,6 +1415,50 @@
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Face north</content>
   <content contentuid="BG3AccessCameraReachEdge" version="1">Edge of the camera's reach</content>
   <content contentuid="BG3AccessCursorAtReachEdge" version="1">[1] is beyond the camera's reach; cursor at its edge, [2] from it</content>
+  <content contentuid="BG3AccessRandomLookNone" version="1">none made yet</content>
+  <content contentuid="BG3AccessWalkArrived" version="1">Arrived</content>
+  <content contentuid="BG3AccessAlreadyThere" version="1">already there</content>
+  <content contentuid="BG3AccessArrivedActsOnIt" version="1">Arrived; the target is near, Enter acts on it</content>
+  <content contentuid="BG3AccessRouteFall" version="1">on the way: a fall of [1]</content>
+  <content contentuid="BG3AccessWorldBindingcancelAim" version="1">Cancel the readied action</content>
+  <content contentuid="BG3AccessCombatCursorOnSelf" version="1">The cursor is on the character. Choose a target for [1], or move the cursor</content>
+  <content contentuid="BG3AccessCombatOnOwnSpot" version="1">[1] would hit the character's own place. Enter again uses it there</content>
+  <content contentuid="BG3AccessKeyNameKeypadEnter" version="1">Keypad Enter</content>
+  <content contentuid="BG3AccessKeyNameEscape" version="1">Escape</content>
+  <content contentuid="BG3AccessKeyNameBackspace" version="1">Backspace</content>
+  <content contentuid="BG3AccessKeyNameTab" version="1">Tab</content>
+  <content contentuid="BG3AccessKeyNameSpace" version="1">Space</content>
+  <content contentuid="BG3AccessKeyNameHome" version="1">Home</content>
+  <content contentuid="BG3AccessKeyNameEnd" version="1">End</content>
+  <content contentuid="BG3AccessKeyNamePageUp" version="1">Page Up</content>
+  <content contentuid="BG3AccessKeyNamePageDown" version="1">Page Down</content>
+  <content contentuid="BG3AccessKeyNameDelete" version="1">Delete</content>
+  <content contentuid="BG3AccessKeyNameUp" version="1">Up</content>
+  <content contentuid="BG3AccessKeyNameDown" version="1">Down</content>
+  <content contentuid="BG3AccessKeyNameLeft" version="1">Left</content>
+  <content contentuid="BG3AccessKeyNameRight" version="1">Right</content>
+  <content contentuid="BG3AccessKeyNameKeypad5" version="1">Keypad 5</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">left bracket</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">right bracket</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrophe</content>
+  <content contentuid="BG3AccessKeySignPeriod" version="1">period</content>
+  <content contentuid="BG3AccessKeySignSlash" version="1">slash</content>
+  <content contentuid="BG3AccessKeyNameCtrl" version="1">Ctrl</content>
+  <content contentuid="BG3AccessKeyNameShift" version="1">Shift</content>
+  <content contentuid="BG3AccessKeyNameAlt" version="1">Alt</content>
+  <content contentuid="BG3AccessOneenemies" version="1">enemy</content>
+  <content contentuid="BG3AccessOneallies" version="1">ally</content>
+  <content contentuid="BG3AccessOneneutrals" version="1">neutral</content>
+  <content contentuid="BG3AccessOnecorpses" version="1">corpse</content>
+  <content contentuid="BG3AccessOnecontainers" version="1">container</content>
+  <content contentuid="BG3AccessOnedoors" version="1">door</content>
+  <content contentuid="BG3AccessOneexits" version="1">exit</content>
+  <content contentuid="BG3AccessOneobjects" version="1">object</content>
+  <content contentuid="BG3AccessOneitems" version="1">item</content>
+  <content contentuid="BG3AccessOnehazards" version="1">hazard</content>
+  <content contentuid="BG3AccessOnetraps" version="1">trap</content>
+  <content contentuid="BG3AccessOnemarkers" version="1">marker</content>
+  <content contentuid="BG3AccessOnemarks" version="1">mark</content>
   <content contentuid="BG3AccessKeySignComma" version="1">comma</content>
   <content contentuid="BG3AccessKeySignSemicolon" version="1">semicolon</content>
   <content contentuid="BG3AccessKeySignColon" version="1">colon</content>

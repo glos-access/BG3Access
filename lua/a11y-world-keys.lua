@@ -9,14 +9,31 @@ M.scan = { A=4,B=5,C=6,D=7,E=8,F=9,G=10,H=11,I=12,J=13,K=14,L=15,M=16,
     F7=64,F8=65,F9=66,F10=67,F11=68,F12=69,HOME=74,PAGEUP=75,DELETE=76,
     END=77,PAGEDOWN=78,RIGHT=79,LEFT=80,DOWN=81,UP=82,KP_ENTER=88,KP_5=93 }
 function M.chord(key, modifiers) return assert(M.scan[key],key)+(modifiers or 0)*512 end
+-- What a key is called: a letter or a sign as the player's keyboard prints it (a11y-lang, keyName),
+-- any other key by its name in the player's language. Until 2026-12-25 "PAGEUP" and "RETURN" were said.
+local WORDS={ RETURN={"KeyEnter","Enter"},KP_ENTER={"KeyNameKeypadEnter","Keypad Enter"},ESCAPE={"KeyNameEscape","Escape"},
+    BACKSPACE={"KeyNameBackspace","Backspace"},TAB={"KeyNameTab","Tab"},SPACE={"KeyNameSpace","Space"},
+    HOME={"KeyNameHome","Home"},END={"KeyNameEnd","End"},PAGEUP={"KeyNamePageUp","Page Up"},PAGEDOWN={"KeyNamePageDown","Page Down"},
+    DELETE={"KeyNameDelete","Delete"},UP={"KeyNameUp","Up"},DOWN={"KeyNameDown","Down"},LEFT={"KeyNameLeft","Left"},
+    RIGHT={"KeyNameRight","Right"},KP_5={"KeyNameKeypad5","Keypad 5"},MINUS={"NumberKeyMinus","Minus"},EQUALS={"NumberKeyEquals","Equals"},
+    LEFTBRACKET={"KeySignLeftBracket","left bracket"},RIGHTBRACKET={"KeySignRightBracket","right bracket"},
+    BACKSLASH={"KeyBackslash","Backslash"},SEMICOLON={"KeySignSemicolon","semicolon"},APOSTROPHE={"KeySignApostrophe","apostrophe"},
+    COMMA={"KeySignComma","comma"},PERIOD={"KeySignPeriod","period"},SLASH={"KeySignSlash","slash"} }
 function M.label(chord)
     local key,mods=chord%512,math.floor(chord/512)
+    local lang=_G.Lang
+    local function T(handle,fallback) return lang and lang.t and lang.t(handle,fallback) or fallback end
     local name="Key "..key
-    for k,v in pairs(M.scan) do if v==key then name=k; break end end
-    -- Said as printed on the player's keyboard (a11y-lang keyboard layouts).
-    if _G.Lang and _G.Lang.keyName then name=_G.Lang.keyName(name) end
-    return (mods&2~=0 and "Ctrl+" or "")..(mods&1~=0 and "Shift+" or "")
-        ..(mods&4~=0 and "Alt+" or "")..name
+    for place,scan in pairs(M.scan) do
+        if scan==key then
+            local word=WORDS[place]
+            if word then name=lang and lang.keyWord and lang.keyWord(place,word[1],word[2]) or word[2]
+            else name=lang and lang.keyName and lang.keyName(place) or place end
+            break
+        end
+    end
+    return (mods&2~=0 and T("KeyNameCtrl","Ctrl").."+" or "")..(mods&1~=0 and T("KeyNameShift","Shift").."+" or "")
+        ..(mods&4~=0 and T("KeyNameAlt","Alt").."+" or "")..name
 end
 local function bind(id,label,keys,mods,repeatable,held)
     local chords={}; for _,key in ipairs(keys) do chords[#chords+1]=M.chord(key,mods) end
@@ -109,7 +126,12 @@ M.defaults={
     bind("keyHelp","Name the keys",{"F1"},2),
     -- Beside the key list: how the minigame that waits or runs is played (a11y-minigames).
     bind("minigameHelp","Explain the minigame",{"F2"},2),
+    -- Taken only while an action is readied (aiming, below): Escape is the game's own way to its menu,
+    -- and with an action still readied the menu opened over it (twice in the player's log, 2026-12-28).
+    bind("cancelAim","Cancel the readied action",{"ESCAPE"}),
 }
+-- Actions whose keys are ours only while an action is readied; the game has them otherwise.
+M.aiming={cancelAim=true}
 -- The pad (controller plan 5a): hold B for navigation, hold Back for information; a lone
 -- tap of either goes back to the game. Same action ids as the keys above. SDL controller
 -- button numbers; a chord is button + (modifier + 1) * 32, as the extender's PadInput

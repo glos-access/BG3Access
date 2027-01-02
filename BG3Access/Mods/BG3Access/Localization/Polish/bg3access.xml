@@ -1415,6 +1415,50 @@
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Zwróć się na północ</content>
   <content contentuid="BG3AccessCameraReachEdge" version="1">Granica zasięgu kamery</content>
   <content contentuid="BG3AccessCursorAtReachEdge" version="1">[1] jest poza zasięgiem kamery; kursor na jego granicy, [2] od celu</content>
+  <content contentuid="BG3AccessRandomLookNone" version="1">jeszcze nie utworzono</content>
+  <content contentuid="BG3AccessWalkArrived" version="1">Na miejscu</content>
+  <content contentuid="BG3AccessAlreadyThere" version="1">już na miejscu</content>
+  <content contentuid="BG3AccessArrivedActsOnIt" version="1">Na miejscu; cel jest blisko, Enter działa na niego</content>
+  <content contentuid="BG3AccessRouteFall" version="1">na drodze: upadek z wysokości [1]</content>
+  <content contentuid="BG3AccessWorldBindingcancelAim" version="1">Anuluj przygotowaną akcję</content>
+  <content contentuid="BG3AccessCombatCursorOnSelf" version="1">Kursor jest na postaci. Wybierz cel dla [1] albo przesuń kursor</content>
+  <content contentuid="BG3AccessCombatOnOwnSpot" version="1">[1] trafi w miejsce, gdzie stoi postać. Enter jeszcze raz używa tam</content>
+  <content contentuid="BG3AccessKeyNameKeypadEnter" version="1">Enter na klawiaturze numerycznej</content>
+  <content contentuid="BG3AccessKeyNameEscape" version="1">Escape</content>
+  <content contentuid="BG3AccessKeyNameBackspace" version="1">Backspace</content>
+  <content contentuid="BG3AccessKeyNameTab" version="1">Tab</content>
+  <content contentuid="BG3AccessKeyNameSpace" version="1">Spacja</content>
+  <content contentuid="BG3AccessKeyNameHome" version="1">Home</content>
+  <content contentuid="BG3AccessKeyNameEnd" version="1">End</content>
+  <content contentuid="BG3AccessKeyNamePageUp" version="1">Page Up</content>
+  <content contentuid="BG3AccessKeyNamePageDown" version="1">Page Down</content>
+  <content contentuid="BG3AccessKeyNameDelete" version="1">Delete</content>
+  <content contentuid="BG3AccessKeyNameUp" version="1">Strzałka w górę</content>
+  <content contentuid="BG3AccessKeyNameDown" version="1">Strzałka w dół</content>
+  <content contentuid="BG3AccessKeyNameLeft" version="1">Strzałka w lewo</content>
+  <content contentuid="BG3AccessKeyNameRight" version="1">Strzałka w prawo</content>
+  <content contentuid="BG3AccessKeyNameKeypad5" version="1">5 na klawiaturze numerycznej</content>
+  <content contentuid="BG3AccessKeySignLeftBracket" version="1">lewy nawias kwadratowy</content>
+  <content contentuid="BG3AccessKeySignRightBracket" version="1">prawy nawias kwadratowy</content>
+  <content contentuid="BG3AccessKeySignApostrophe" version="1">apostrof</content>
+  <content contentuid="BG3AccessKeySignPeriod" version="1">kropka</content>
+  <content contentuid="BG3AccessKeySignSlash" version="1">ukośnik</content>
+  <content contentuid="BG3AccessKeyNameCtrl" version="1">Ctrl</content>
+  <content contentuid="BG3AccessKeyNameShift" version="1">Shift</content>
+  <content contentuid="BG3AccessKeyNameAlt" version="1">Alt</content>
+  <content contentuid="BG3AccessOneenemies" version="1">wróg</content>
+  <content contentuid="BG3AccessOneallies" version="1">sojusznik</content>
+  <content contentuid="BG3AccessOneneutrals" version="1">neutralny</content>
+  <content contentuid="BG3AccessOnecorpses" version="1">zwłoki</content>
+  <content contentuid="BG3AccessOnecontainers" version="1">pojemnik</content>
+  <content contentuid="BG3AccessOnedoors" version="1">drzwi</content>
+  <content contentuid="BG3AccessOneexits" version="1">wyjście</content>
+  <content contentuid="BG3AccessOneobjects" version="1">obiekt interaktywny</content>
+  <content contentuid="BG3AccessOneitems" version="1">przedmiot</content>
+  <content contentuid="BG3AccessOnehazards" version="1">zagrożenie</content>
+  <content contentuid="BG3AccessOnetraps" version="1">pułapka</content>
+  <content contentuid="BG3AccessOnemarkers" version="1">znacznik</content>
+  <content contentuid="BG3AccessOnemarks" version="1">znacznik</content>
   <content contentuid="BG3AccessKeySignComma" version="1">przecinek</content>
   <content contentuid="BG3AccessKeySignSemicolon" version="1">średnik</content>
   <content contentuid="BG3AccessKeySignColon" version="1">dwukropek</content>

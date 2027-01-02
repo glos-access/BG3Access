@@ -586,8 +586,24 @@ check(spoken[#spoken]:find("Имперская", 1, true) ~= nil, "choice announ
 check(not Host.perform(n.snapshot.context, "option/Units", "adjust", 1, false), "choice edge stays within items")
 step("TAB")
 check(n.status().focus == "button/ApplyButton", "Tab reaches action group")
+do
+    -- Enter on a button the game has disabled is answered too.
+    apply.props.IsEnabled = false; step(); local said, called = #spoken, calls
+    step("RETURN")
+    check(calls == called and #spoken > said and spoken[#spoken] == "недоступно", "Enter on a disabled button says so: " .. spoken[#spoken])
+    apply.props.IsEnabled = true; step()
+end
 step("TAB", true)
 check(n.status().focus == "option/Units", "Shift Tab restores group position")
+do
+    -- A list of one choice: the page greys the control out, the model still says it is enabled.
+    combo.props.IsEnabled = false; step(); local said, before = #spoken, changes
+    local locked
+    for _, e in ipairs(n.snapshot.entries) do if e.key == "option/Units" then locked = e.enabled == false end end
+    step("RIGHT")
+    check(locked and changes == before and #spoken > said and spoken[#spoken] == "недоступно", "Right on a locked list says so: " .. spoken[#spoken])
+    combo.props.IsEnabled = true; step()
+end
 
 -- Resolution and other dynamic names carry only ResStr handles in the model.
 -- The real dropdown Text is already resolved with the current arguments.
@@ -666,6 +682,15 @@ check(n.status().focus == "button/videoButton", "tabs form the first navigation 
 step("RETURN"); step()
 check(n.active and n.status().screen == "VideoOptions/VideoOptions", "tab command opens unnamed video widget")
 check(n.status().focus == "button/videoButton", "activated tab retains graph focus after rebuild")
+do
+    -- The game disables the open page's button: it is said as the selected one, not as unavailable,
+    -- and Enter on it is answered with that.
+    local line, called = "", calls
+    for _, row in ipairs(n.snapshot.entries) do if row.key == "button/videoButton" then line = tostring(row.selected) .. "/" .. tostring(row.enabled) end end
+    check(line == "true/true", "the open page is selected and nothing else: " .. line)
+    step("RETURN")
+    check(calls == called and spoken[#spoken] == Host.translate("h46206b54gae33g4546ga5dfg13de4a4c66aa", "selected"), "Enter on it says so: " .. spoken[#spoken])
+end
 step("DOWN"); step("RETURN"); step()
 check(n.active and n.status().focus == "button/keybindingButton", "keyboard tab activation retains focus")
 step("TAB")
@@ -1286,4 +1311,144 @@ do
 end
 assert(loadfile(root .. "/BG3Access/Mods/BG3Access/ScriptExtender/Lua/BootstrapClient.lua"))
 assert(loadfile(root .. "/lua/a11y-pad.lua"))
+-- A page that fades out after its Close was pressed shows its rows once more with that button
+-- disabled, so with another context (Examine, live 2026-12-25): it is not announced again. One
+-- that is still there after a moment is, and so is another page behind the same name at once.
+do
+    local clock, said, pressed, keys = 0, {}, 0, {}
+    local function page(enabled, extra)
+        local entries = { { key = "text/1", label = "High Elf", stop = "content", role = "Text", enabled = true },
+            { key = "button/Close", label = "Close", stop = "actions", role = "Button", enabled = enabled, activate = true } }
+        if extra then table.insert(entries, 2, { key = extra, label = extra, stop = "content", role = "Text", enabled = true }) end
+        return { key = "Examine", title = "Myrana", context = "Examine" .. tostring(enabled) .. tostring(extra), back = "button/Close",
+            initialKey = "text/1", entries = entries }
+    end
+    local shown = page(true)
+    local fake = setmetatable({ time = function() return clock end, speak = function(line) said[#said + 1] = line end,
+        snapshot = function() return shown, not shown and "no supported screen" or nil end, publish = function() return true end,
+        release = function() end, perform = function(_, key) if key == "button/Close" then pressed = pressed + 1 end return true end,
+        poll = function() local key = table.remove(keys, 1); if key then return key[1], key[2], false, false end end,
+        padPoll = function() end, padPublish = function() return false end, padAvailable = function() return false end,
+        inputSeen = function() end, clearTooltips = function() end, blackbox = function() end, playtest = function() end }, { __index = Host })
+    local nav = Navigator.new(fake, assert(loadfile(root .. "/lua/a11y-graph.lua"))(), Tooltips)
+    local function tick(ms) clock = clock + (ms or 100); nav.tick() end
+    tick(); tick()
+    check(#said == 1 and said[1]:find("Myrana", 1, true), "the page is announced: " .. tostring(said[1]))
+    local function escape() keys[1] = { nav.context, "ESCAPE" }; tick() end
+    escape(); check(pressed == 1, "Escape presses its Close")
+    shown = page(false); tick(); tick(); tick()
+    check(#said == 1, "the closing page says nothing more: " .. tostring(said[2]))
+    shown = nil; tick(); check(#said == 1 and not nav.active, "and is gone")
+    shown = page(true); tick(); check(#said == 2, "opened again it is announced")
+    escape(); shown = page(false); for _ = 1, 12 do tick() end
+    check(#said == 3, "a page that stays open after all is announced after a moment")
+    shown = page(true); tick(); escape(); local before = #said; shown = page(true, "text/2"); tick()
+    check(#said == before + 1, "another page under the same name is announced at once")
+    -- Rows that vanish one after the other under the cursor are the same closing page (the appearance
+    -- page after Back, 2026-12-28), and so is the button its own press turned off (the character panel).
+    before = #said
+    escape()
+    shown = page(true, "text/2"); table.remove(shown.entries, 1); tick()
+    table.remove(shown.entries, 1); tick()
+    check(#said == before, "a closing page that loses its rows says none of them: " .. tostring(said[#said]))
+    shown = nil; tick()
+    shown = page(true); tick(); keys[1] = { nav.context, "TAB" }; tick()
+    check(said[#said] == "Close", "on its Close button: " .. tostring(said[#said]))
+    -- So is a row under the cursor that goes grey while Escape closes the page (the character panel,
+    -- live 2026-12-28).
+    do
+        local held = page(true); shown = held; tick()
+        keys[1] = { nav.context, "TAB" }; tick()
+        if nav.state.curKey.key ~= "text/1" then keys[1] = { nav.context, "TAB" }; tick() end
+        check(nav.state.curKey.key == "text/1", "on a row that is not Close")
+        local lines = #said
+        escape()
+        local grey = page(true); grey.entries[1].enabled = false; shown = grey; tick(); tick()
+        check(#said == lines, "a row that goes grey with its page is not told: " .. tostring(said[#said]))
+        shown = nil; tick(); shown = page(true); tick()
+        if nav.state.curKey.key ~= "button/Close" then keys[1] = { nav.context, "TAB" }; tick() end
+    end
+    -- The same page with its button off, as a new reading of it (the context leaves such states out).
+    local function off() local p = page(false); p.context = page(true).context; return p end
+    before = #said; keys[1] = { nav.context, "RETURN" }; tick()
+    shown = off(); tick(); tick(); tick()
+    check(#said == before, "Close turned off by its own press is not told as unavailable: " .. tostring(said[#said]))
+    shown = nil; tick(); check(#said == before, "and the page is gone")
+    shown = page(true); tick()
+    check(nav.state.curKey.key == "button/Close", "an ordinary page keeps its place")
+    before = #said; keys[1] = { nav.context, "RETURN" }; tick()
+    shown = off(); for _ = 1, 12 do tick() end
+    check(#said == before + 1 and said[#said] == Host.translate("Unavailableba691ba0", "unavailable"), "while a page that stays says so after a second: " .. tostring(said[#said]))
+    shown = page(true); tick(); before = #said
+    shown = off(); tick()
+    check(#said == before + 1 and said[#said] == Host.translate("Unavailableba691ba0", "unavailable"), "and what no press did is told at once: " .. tostring(said[#said]))
+end
+-- Windows that show another thing each time they open begin at their start then, and keep the place
+-- while something in them changes (the player's sessions of 26 to 28 December 2026: every container
+-- opened on "Take all", a letter at its last line, each equipment slot at "Close").
+do
+    local clock, said, keys = 0, {}, {}
+    local function loot(name, items, late)
+        local entries = {}
+        for _, item in ipairs(items) do entries[#entries + 1] = { key = "item/" .. item, label = item, stop = "container", role = "Button", enabled = true, activate = true } end
+        if #items == 0 then entries[1] = { key = "empty", label = "Empty", stop = "container", role = "Text", enabled = true } end
+        if not late then entries[#entries + 1] = { key = "takeAll", label = "Take all", stop = "actions", role = "Button", enabled = true, activate = true } end
+        return { key = "Loot", title = name, context = name .. table.concat(items, ",") .. tostring(late), scope = "window " .. name, anew = true,
+            entries = entries, stopTitles = { container = name, actions = "Actions" }, initialKey = entries[1].key }
+    end
+    local shown
+    local fake = setmetatable({ time = function() return clock end, speak = function(line) said[#said + 1] = line end,
+        snapshot = function() return shown, not shown and "no supported screen" or nil end, publish = function() return true end,
+        release = function() end, perform = function() return true end, trace = function() end,
+        poll = function() local key = table.remove(keys, 1); if key then return key[1], key[2], key[3], false end end,
+        padPoll = function() end, padPublish = function() return false end, padAvailable = function() return false end,
+        inputSeen = function() end, clearTooltips = function() end, blackbox = function() end, playtest = function() end }, { __index = Host })
+    local nav = Navigator.new(fake, assert(loadfile(root .. "/lua/a11y-graph.lua"))(), Tooltips)
+    local function ticks(count) for _ = 1, count or 1 do clock = clock + 100; nav.tick() end end
+    local function key(name, shift) keys[1] = { nav.context, name, shift }; ticks() end
+    local function last() return said[#said] end
+    -- A row's place in its list follows it.
+    local function starts(text) return last() == text or last():sub(1, #text + 1) == text .. "," end
+    shown = loot("Barrel", { "Rope", "Gold" }); ticks()
+    check(starts("Barrel. Rope"), "a container opens on its first item: " .. last())
+    key("TAB"); check(starts("Actions. Take all"), "on to Take all: " .. last())
+    -- Everything taken: the window is rebuilt under the cursor and closes. Nothing is said twice.
+    local before = #said
+    key("RETURN"); shown = loot("Barrel", {}); ticks(3)
+    check(#said == before, "Take all is not said again while the window goes: " .. last())
+    shown = nil; ticks(12)
+    shown = loot("Barrel", { "Candle" }); ticks()
+    check(starts("Barrel. Candle"), "the next container opens on its first item, by the same name too: " .. last())
+    key("TAB"); shown = nil; ticks(12)
+    shown = loot("Crate", {}); ticks()
+    check(starts("Crate. Empty"), "and an empty one says so: " .. last())
+    -- One item taken: only the row the cursor comes to, without the title.
+    shown = nil; ticks(12); shown = loot("Chest", { "Rope", "Gold", "Shell" }); ticks()
+    key("DOWN"); check(starts("Gold"), "on the second item: " .. last())
+    key("RETURN"); shown = loot("Chest", { "Rope", "Shell" }); ticks()
+    check((starts("Shell") or starts("Rope")), "a taken item leaves the next one, without the title: " .. last())
+    -- A menu or Examine over it closes nothing: the place is kept, but the title is said again.
+    local place = nav.state.curKey.key
+    shown = { key = "Menu", title = "Menu", context = "menu", entries = { { key = "menu/1", label = "Examine", stop = "menu", role = "Button", enabled = true, activate = true } } }
+    ticks()
+    shown = nil; ticks(2)
+    shown = loot("Chest", { "Rope", "Shell" }); ticks()
+    check(nav.state.curKey.key == place, "a menu over it leaves the place: " .. tostring(nav.state.curKey.key))
+    -- Opened from a page and closed onto it, the next one starts anew, another scope or not.
+    local function panel() return { key = "Inventory", title = "Panel", context = "panel", entries = { { key = "slot/1", label = "Helmet", stop = "slots", role = "Button", enabled = true, activate = true } } } end
+    shown = nil; ticks(12); shown = panel(); ticks()
+    shown = loot("Bag", { "Ring", "Gem" }); ticks(); key("TAB")
+    check(nav.state.curKey.key == "takeAll", "at the end of what opened from the panel")
+    shown = panel(); ticks(); shown = loot("Bag", { "Ring", "Gem" }); ticks()
+    check(starts("Bag. Ring"), "back from the panel it begins at its start: " .. last())
+    -- Its Close button comes a moment after the page: nothing more to say (a book's title and first line).
+    shown = nil; ticks(12); shown = loot("Letter", { "Dear friend" }, true); ticks()
+    before = #said; shown = loot("Letter", { "Dear friend" }); ticks()
+    check(#said == before, "a button that comes late repeats nothing: " .. last())
+    shown = nil; ticks(12); shown = loot("Letter", { "Dear friend" }); ticks(); before = #said
+    -- A choice made on the page: its new state alone.
+    shown = loot("Letter", { "Dear friend" }); shown.context = "chosen"; shown.entries[1].selected = true; ticks()
+    check(#said == before + 1 and last() == Host.translate("h46206b54gae33g4546ga5dfg13de4a4c66aa", "selected"), "a choice that rebuilds the page is told once: " .. last())
+end
+
 print(string.format("%d graph host and navigation checks passed", checks))

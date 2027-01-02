@@ -50,7 +50,8 @@ function M.new(host)
     end
     local function number(v)
         if type(v) ~= "number" then return tostring(v) end
-        return v == math.floor(v) and string.format("%d", v) or string.format("%.1f", v)
+        if v == math.floor(v) then return string.format("%d", v) end
+        return _G.Lang and _G.Lang.tenths and _G.Lang.tenths(v) or string.format("%.1f", v)
     end
     local function metres(v) return F("CombatMetres", "%s m", number(v)) end
     -- The hazard a walk ends in or crosses (the world's hazardOnRoute), as the cursor's route says it.
@@ -552,10 +553,11 @@ function M.new(host)
             left and string.format("%.1f", left) or "-", tostring(c.armed and c.armed.key) }, "|")
     end
     -- True when the press goes ahead. what names the act and its target; text gives what is said.
-    -- must: asked with the setting off too, for what was not said before (the game's warning).
+    -- must: asked with the setting off and out of a fight too, for what was not said before (the
+    -- game's warning) or what nobody means by accident (an area on the character's own place).
     -- later: the words "press again" are left to c.watchWalk, which says them after the warning.
     function c.confirm(what, text, must, later)
-        if not c.fighting or not (must or c.asks and c.asks()) then return true end
+        if not must and not (c.fighting and c.asks and c.asks()) then return true end
         local key = what .. "|" .. situation()
         if c.asked == key then c.asked = nil; return true end
         c.asked = key
@@ -1151,6 +1153,9 @@ function M.new(host)
     local function planMove(ctx)
         local s = c.state
         if not s or not s.inCombat or not ctx or not ctx.cursor or not ctx.route then return false end
+        -- A plan for a character whose turn it is not could never be walked: "Reachable, costs ..."
+        -- and "Moving" cost the player twelve minutes over Lae'zel, chosen with F2 (2026-12-25).
+        if notMyTurn() then c.plan, c.partial = nil, nil; return true end
         -- The plan is for where the character stands, this turn and this movement too: after an
         -- attack that moved it, the cost said no longer held (review of #17, 2026-12-22).
         local key = string.format("%.1f/%.1f/%.1f|", ctx.cursor[1], ctx.cursor[2], ctx.cursor[3]) .. situation()
@@ -1170,6 +1175,7 @@ function M.new(host)
         c.partial = nil
         local route = ctx.route()
         if not route or not route.reached then c.plan = nil; say(T("NoPathToCursor", "No path to cursor")); return true end
+        if route.here then c.plan = nil; say(T("AlreadyThere", "already there")); return true end
         local left = s.resources and s.resources.movement
         local text
         -- With the confirmation off, a spot the cursor came to rest on had its path and cost said
@@ -1217,7 +1223,9 @@ function M.new(host)
         if not s or not s.actor then say(T("CombatNoCharacter", "No character")); return end
         -- Down, its state is the game's own status among the conditions, said once (2026-12-10).
         local hp = s.actor.health and s.actor.health.hp
-        local parts = { s.actor.name, endedText(s.actor), hp and hp > 0 and healthText(s.actor.health) or nil }
+        local ended = endedText(s.actor)
+        local parts = { s.actor.name, ended, hp and hp > 0 and healthText(s.actor.health) or nil }
+        if s.inCombat and not s.myTurn and not ended then parts[#parts + 1] = T("CombatNotYourTurn", "Not your turn") end
         if s.inCombat then parts[#parts + 1] = resources(s) end
         for _, condition in ipairs(s.actor.conditions or {}) do parts[#parts + 1] = condition end
         -- A shared turn: after the selected character, the others who can act now with what
@@ -1309,6 +1317,21 @@ function M.new(host)
         return c.confirm(string.format("at %.1f/%.1f/%.1f", point[1], point[2], point[3]),
             function() return F("CombatUsingAtCursor", "%s at the cursor", c.armed.name) end)
     end
+    -- How near a point counts as the character's own place.
+    local OWN_SPOT = 1
+    local function onOwnSpot(point, from)
+        local at = from or host.position and host.position()
+        return at ~= nil and gap(point, at) <= OWN_SPOT
+    end
+    -- An area on the character's own place can be meant, so that is asked instead, whatever the setting.
+    local confirmPlace = confirmAt
+    local function confirmAt(point)
+        local own = not c.destination and not c.thrown and onOwnSpot(point) and host.areaKind ~= nil and host.areaKind(c.armed.spell) == "area"
+        if not own then return confirmPlace(point) end
+        return c.confirm("own place", function()
+            return F("CombatOnOwnSpot", "%s would hit the character's own place. Enter again uses it there", c.armed.name)
+        end, true, true)
+    end
     -- Enter at a point (a Jump, a ground action, an area), decided on the game's answer there
     -- as I decides on a creature's (useTarget). match: the game's preview was for the point and
     -- has settled (true; settled, tick, c.pointAim.use), never was within PREVIEW_GIVE_UP
@@ -1392,6 +1415,13 @@ function M.new(host)
                     if c.pending then c.pending.use = under; c.pending.useCtx = ctx end
                     return true
                 end
+                -- The cursor still rests on the character: nobody means the ground under its own feet.
+                -- Without a target the action is not spent. Until 2026-12-25 a fire arrow with "100% to
+                -- hit" on an imp went into the character's own feet. An area can be meant there
+                -- (confirmAt asks), and a jump has the game's own answer for the spot.
+                if onOwnSpot(ctx.cursor, ctx.from) and not c.aimsAtGround() and not (host.areaKind and host.areaKind(c.armed.spell)) then
+                    say(F("CombatCursorOnSelf", "The cursor is on the character. Choose a target for %s, or move the cursor", c.armed.name)); return true
+                end
                 -- A place the game refuses for the second step is not clicked and called used:
                 -- "Scroll of Revivify at the cursor" was said twice over "Target is blocked!"
                 -- and "Target can't be a creature." (2026-12-15).
@@ -1435,8 +1465,8 @@ function M.new(host)
                 q.use, q.zone, q.key = true, zone, c.armed.key
                 return true
             end
-            if id == "menuReview" or id == "move" then
-                -- A right click cancels targeting before it can open a menu.
+            if id == "menuReview" or id == "move" or id == "cancelAim" then
+                -- A right click cancels targeting before it can open a menu, and so does Escape.
                 -- The game drops the readied slot a moment after its cancel command; until it
                 -- has, the slot is not read as readied anew (tick).
                 c.cancelled = { key = c.armed.key, at = host.time() }
@@ -1445,6 +1475,7 @@ function M.new(host)
             end
             return false
         end
+        if id == "cancelAim" then return true end
         if id == "interactReview" then return attack(ctx) end
         if id == "move" then return planMove(ctx) end
         if id ~= "move" then c.plan = nil; c.partial = nil end

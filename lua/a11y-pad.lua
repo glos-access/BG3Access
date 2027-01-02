@@ -4335,12 +4335,12 @@ local SLOT_LABELS = {
     VanityBody = T("VanityClothes", "vanity clothes"), VanityBoots = T("VanityBoots", "vanity boots"),
 }
 
---- A number said the way a listener takes it: one decimal, and a comma for the point.
+--- A number said the way a listener takes it: one decimal, with the language's own sign.
 local function num1(v)
     local n = tonumber(str(v))
     if n == nil then return nil end
     if math.abs(n - math.floor(n + 0.5)) < 0.05 then return tostring(math.floor(n + 0.5)) end
-    return (string.format("%.1f", n):gsub("%.", ","))
+    return _G.Lang.tenths(n)
 end
 
 --- What one item is. `obj` is the properties table of an `Object`, not the userdata.

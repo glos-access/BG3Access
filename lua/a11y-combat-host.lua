@@ -1408,6 +1408,8 @@ function M.new()
         if aimTarget ~= target then setAim(target, isPoint, h.time() + CLICK_HOLD)
         elseif aimUntil then aimUntil = h.time() + CLICK_HOLD end
         clickHold = h.time() + CLICK_HOLD
+        -- A Shift or Ctrl the game still counts as held would turn the click into a climb or an attack.
+        if event == "Action1" and h.leaveModes then h.leaveModes() end
         local rest = not pad and type(event) == "string" and beginRest(what) or nil
         Ext.OnNextTick(function()
             Ext.OnNextTick(function()
@@ -1604,6 +1606,35 @@ function M.new()
     end
     -- A short hover with nothing readied, so the game previews its default attack.
     function h.hover(entity) if entity and not padMode() then setAim(entity, false, h.time() + CLICK_HOLD + 0.5) end end
+    -- The left Shift is the game's climbing mode and the left Ctrl its attack mode, each for as long
+    -- as the game counts the key as held. A key that stayed held there made every use, pick up and
+    -- loot lose against walking (MoveTo answers priority 20 instead of 3) or against an attack on the
+    -- very object (25): "Interacting with" was said and nothing came of it, three times on 27 and
+    -- 28 December 2026. Our keys that act are pressed without Shift and Ctrl, so both modes are over
+    -- by then: the game is told so through its own two events, as it is when the keys are let go. On
+    -- the pad the same release switches the modes instead (CharacterInputHandler::HandleInput), so
+    -- never there, by the game's own record of what steers the character.
+    local MODES = { "ClimbingToggle", "DestructionToggle" }
+    local KEYBOARD = 0 -- EInputDeviceId.Key
+    local modesNoted
+    function h.leaveModes()
+        if padMode() or not (Ext.Input and Ext.Input.FireInputEvent) then return false end
+        local _, _, me = selected()
+        local flags = me and soft(function()
+            local f = me.ClientCharacter.InputController.Flags
+            return f ~= nil and tostring(f) or nil
+        end)
+        if not flags or flags:find("ControllerMode", 1, true) then return false end
+        local left = true
+        for _, name in ipairs(MODES) do
+            local ok, sent, detail = pcall(Ext.Input.FireInputEvent, name, false, 0, KEYBOARD)
+            if not (ok and sent) then
+                left = false
+                if not modesNoted then modesNoted = true; trace("mode " .. name .. " not left: " .. tostring(ok and detail or sent)) end
+            end
+        end
+        return left
+    end
     -- The game's own answer for using what stands under that hover, for the world's Enter:
     -- done(preview) once the preview task names this very thing (each task under its own field)
     -- and neither its answer nor the HUD's copy changes any more; done(nil) when the game gives

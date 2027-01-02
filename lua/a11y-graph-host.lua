@@ -1307,7 +1307,9 @@ local function inspectUncached(widget)
                 local key = "tab/" .. event
                 local selected = read(object, "IsSelected") == true
                 buttons[#buttons + 1] = { key = key, label = title, role = "Button", stop = "tabs",
-                    enabled = read(object, "IsEnabled") ~= false, selected = selected }
+                    -- The game disables the button of the page that is open; that is no "unavailable".
+                    enabled = selected or read(object, "IsEnabled") ~= false, selected = selected,
+                    current = selected and read(object, "IsEnabled") == false or nil }
                 bindings[key] = { control = object, tab = event, owner = model }
                 if selected then snapshot.title = title end
                 return true
@@ -1349,8 +1351,9 @@ local function inspectUncached(widget)
                         or (ACCOUNT_BUTTONS[id] and "account" or "menu")
                     if gameMenu and (id:match("^inviteButton/") or id == "CrossplayManagementBtn") then stop = "multiplayer" end
                     local enabled = read(object, "IsEnabled") ~= false
+                    local current = TABS[id] and not enabled or nil -- the open page, see above
                     buttons[#buttons + 1] = { key = key, label = title, stop = stop,
-                        enabled = enabled, selected = TABS[id] and not enabled or nil, role = "Button",
+                        enabled = enabled or current == true, selected = current, current = current, role = "Button",
                         closes = settings and not follow and parameter == "CloseWidget" }
                     bindings[key] = { control = object, noTooltip = gameMenu and enabled
                         and (id == "SaveGameButton" or id == "LoadGameButton") }
@@ -1399,6 +1402,10 @@ local function inspectUncached(widget)
             local displayed = control and text(read(control, "Text")) or nil
             row.value = displayed or (selected and text(read(selected, "Name")) or nil)
             row.valueSource = displayed and "control.Text" or "model.SelectedItem.Name"
+            -- The page greys out a list of one choice, which the model does not say: the graphics
+            -- card, the resolution, and the monitor, whose one entry has no name on the Mac and
+            -- shows nothing (live 2026-12-25).
+            if control and not follow and read(control, "IsEnabled") == false then row.enabled = false end
         end
         binding.list = optionsList
         row.ready = binding.container ~= nil and (not binding.keybinding or row.value ~= nil)

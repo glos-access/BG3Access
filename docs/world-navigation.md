@@ -663,7 +663,9 @@ of 520 by 520 took twice the memory of one of 512 by 512, and a build's peak fel
 74 MB. Since 2026-12-10
 the build is one job of the host's background work (`h.startJob`, `h.advanceJobs`): every long
 map job runs as a coroutine, and all of them share the frame's 4 ms, taking turns to start a
-frame, so the room build and the opening search below never stack their slices. The build's loops
+frame, so the room build and the opening search below never stack their slices. Since 2026-12-28 the
+share is a fifth of the time a frame takes, from 4 ms up to 20: with the game held to 10 pictures a
+second, 4 ms a frame made the room map take 25 to 32 s. The build's loops
 hand the frame back through the same pace as the search (`h.pace`, asked every 200 weighed
 steps), with no clock of their own. Two BG3 changes to the thresholds: a doorway may be up to 5 m
 wide (Nautiloid passages are 4-5 m), and a split also needs a constriction, narrower than 0.6 of
@@ -830,6 +832,16 @@ The scanner speaks the state a sighted player sees, in the game's own words:
   such a thing on the pad's search list. A failed check is logged once per reason
   (`illegal-interaction-unread`) and says nothing. Open: that a thing taken and put back is
   said "stolen, steal".
+- **What a container is** follows the game's own rule: one of the item's use actions is `OpenClose`
+  (`ecl::Item::IsContainer`; the tooltip sets its marks on nothing else, `M.openable` in
+  `a11y-world-host.lua`). Until 2026-12-28 an inventory was enough, and the pods of the
+  Nautiloid's first room, which hold a ring or a letter in the level file but only make the
+  character say a line, stayed "container, not searched" however often they were used. In the
+  whole game 150 placed objects hold something and do not open. The 81 with a use action are
+  objects now (34 of them skeletons of Act 2 a narrator speaks about). Of the rest, 40 have hit
+  points (spider cocoons, the mithral veins) and are said as objects that can be broken; 29
+  (ribcages above all) nobody can hover or use, and they are not listed. The server's item flag
+  `IsContainer` is no help: chests not touched yet lack it.
 - **Containers and corpses:** "empty" when opened with nothing left, "not searched" when
   never opened. This mirrors the game's `ContainerState` in `WorldTooltips.xaml`, which shows
   "Name - Empty" and "Name*". The client reads `HasOpened` and the contents; contents of a
@@ -1209,7 +1221,7 @@ without listing anything across the level. The sight snapshot marks, with the ga
 `Osi.IsStoryItem`, a story item lying in sight (`story`) and a body or container in sight
 that holds one, one container deep (`storyInside`); living characters are skipped, since the
 party carries story items too. The row then says the game's own "story item"
-(`h489da407g8c63g442bgb59dg4f13763ceedd`): "Dead Thrall, corpses, not searched, inside: story
+(`h489da407g8c63g442bgb59dg4f13763ceedd`): "Dead Thrall, corpse, not searched, inside: story
 item". A sighted player cannot see a body's contents before searching it, so this is a hint
 beyond the screen and can be turned off. Live check: the server finds the rune in the Dead
 Thrall; the spoken row is not yet heard in play.
@@ -1440,6 +1452,40 @@ sit on the pod itself and Backspace said "no path". Objects with no ground at th
 same treatment. When the story moves
 on, the objective and the targets change with it. Quest rows are left out of Everything.
 
+**Walks say how they ended (2026-12-25).** Until then only the journal knew of a walk that stopped on its way: 88 of
+205 walks of one evening. Every walk out of a fight has a word at its end ("Arrived"), queued. One that stops more
+than `STOPPED_SHORT` (3 m) from its goal is first ordered again, to the same spot, at most three times and only
+while each order brings it 3 m nearer (`goOn`, 2026-12-28); then "The walk stopped, 18 metres to go". A screen or a dialogue
+on the way leaves going on to the player. The game's own save does not, though it takes the HUD away for a second and
+stops the walk: the state it is in then is `Save` (`h.savedSince`, 2026-12-29). The watch ends with the player's next
+action or turn, and when another character is chosen: until 2026-12-29 the new one's place was measured against the
+last one's goal. "Enter acts on it" is not said of what can only be climbed on or pushed (`h.hasUse`). A drop of 4 m or
+more on the route is said before it.
+
+**Carried off within a level (2026-12-28).** The camp and a waypoint lie in the same level as the place left, up to
+a kilometre off. A step of more than 15 m between two ticks brings the cursor along and drops what was worked out
+for the old place: the openings that can be reached from it and a room map still being built (`h.carriedOff`).
+
+**Enter on a quest target acts on its object (2026-12-25).** Until then acting on a target only ever
+walked, so beside the transponder that ends the prologue nothing could be done from the quest
+row, and the player ran round it for an evening. `h.questThing` gives the object a target stands
+for once the party has it in sight: a target from the journal or the scripts names it (`thing`),
+the map's own marker does not (its `GameObject` has an empty `EntityUUID`, read live), but one
+set on an object lies exactly where the object stands (`THING_AT`, 0.5 m). Enter then acts as on any
+object, the game's own task walking there; never on an enemy or a party member. Out of sight it
+walks as before, and arriving says "Enter acts on it". In a fight the game's refusal is said, as
+for any object. Delete still only walks.
+
+**The character's own place in a route.** The game's search takes the free ground nearest the
+point within `CloseEnoughMax`; it does not stop at the first ground that is near enough, and the
+spot the character's own body stands on is not free to it. Beside a target it therefore found the
+other side (1.6 m from the transponder: a route of 5.6 m), and from there the first side again.
+`h.path` now answers `here`, a route of no length, when the character stands as near as was asked
+and the found end is not half a metre nearer (`HERE_GAIN`). Said as "already there"; nothing is
+walked. Adding the character to the request's `IgnoreEntities` only moved the end half a metre
+(tried live), so the comparison is ours. An object's own approach is left to the game; the walk
+to one stops within 2 m by the same comparison.
+
 - The quests come from the HUD's own journal list (`CurrentPlayer.JournalItemContainers` ->
   `QuestViews` -> `Quest.Title`, `IsMainQuest`, `Objectives` with `Description` handle and
   `IsCompleted`), which is current whether or not the journal was opened. The quest id comes
@@ -1537,7 +1583,7 @@ re-read on every scan: one picked up or no longer usable is forgotten, and an em
 drops out with "Hide searched empty containers and bodies". I or Delete walk to it (the
 game's approach to the object, or within 3 m of where it was last seen). The setting takes an
 emptied one out of the lists, not out of the world: the exploration cursor resting on it, or
-the pad's target passing over it, says "Imp, corpses, empty" without a place in a list. Before
+the pad's target passing over it, says "Imp, corpse, empty" without a place in a list. Before
 2026-12-03 the pad's target found it nowhere and said its bare name, which a player took for
 a body still worth searching.
 It is not lost to the lists either: a subcategory of its own, "searched", the last under

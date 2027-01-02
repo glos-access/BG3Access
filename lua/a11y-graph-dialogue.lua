@@ -227,6 +227,9 @@ function M.new(ui)
             snapshot.initialKey = "book/1"
             if controller then snapshot.focusKey, snapshot.padBrowse = "book/1", "book" end
             signature[#signature + 1] = token(text)
+            -- This letter in this window: it begins at its first line whenever it opens, and its Close
+            -- button, which comes 0.2 s after the text, is no reason to say title and line again.
+            snapshot.scope, snapshot.anew = token(root) .. token(text), true
             for _, object in ipairs(buttons) do
                 local name = read(object, "Name")
                 if read(object, "CommandParameter") == "CloseWidget" then

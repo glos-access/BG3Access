@@ -250,7 +250,10 @@ function M.new(ui, pages)
             for _, edge in ipairs(descendants(object)) do collect(edge.object, extend(path, edge), depth + 1) end
         end
         collect(root, prefix or {}, 0)
-        if not keepTitle and #blocks > 1 and pages.clean(blocks[1].text) == pages.clean(title) and #blocks[1].refs == 0 then
+        -- The row says it already, alone or with more behind it ("Healing Potion, quantity 2").
+        local first, named = blocks[1] and pages.clean(blocks[1].text), pages.clean(title)
+        if not keepTitle and #blocks > 1 and first and named and #blocks[1].refs == 0
+            and (first == named or named:sub(1, #first + 1) == first .. ",") then
             table.remove(blocks, 1)
         end
         return pages.page(title, blocks)
@@ -384,8 +387,11 @@ function M.new(ui, pages)
     function S.follow(root, target)
         local object = resolve(root, target)
         if not object then return nil end
+        -- What the row is called names its page. Its first text is often a count drawn over the picture:
+        -- "2. Healing Potion, 1 of 9", "0. Alchemy Pouch" (2026-12-29).
+        local title = target.title or target.label
         local tip = associatedTip(object)
-        if type(tip) == "string" then return pages.page(target.label, { { text = authored(tip) } }) end
+        if type(tip) == "string" then return pages.page(title, { { text = authored(tip) } }) end
         if not tip then
             local candidate = read(object, "ToolTip")
             if ui.lend and candidate and insideCard(target) then
@@ -410,14 +416,14 @@ function M.new(ui, pages)
             elseif cards.compares then return nil, "pending" end
         else
             local cards = comparison(tip, path)
-            if cards.worn and cards.hovered then return comparedPage(target.label, cards) end
+            if cards.worn and cards.hovered then return comparedPage(title, cards) end
         end
         -- Prefer the rendered card, preserving its inline references. Static
         -- string content remains readable before a popup is materialized.
-        local page = S.capture(card, target.label, path)
+        local page = S.capture(card, title, path)
         if page then return page end
         if card ~= tip then return nil, "pending" end
-        page = pages.page(target.label, { { text = authored(read(tip, "Content")) } })
+        page = pages.page(title, { { text = authored(read(tip, "Content")) } })
         if page then return page end
         -- The game hides an open card it has nothing for, by its own binding: the level-up's
         -- empty spell slot (CCSpellRefTooltip, collapsed while Spell is null, 2026-12-03). Bound
@@ -433,7 +439,7 @@ function M.new(ui, pages)
         if ui.openTooltip then return nil, "pending" end
     end
     function S.control(root, title, itemCard)
-        return S.follow(root, { id = tostring(root), path = {}, label = anchor(root, {}, 0),
+        return S.follow(root, { id = tostring(root), path = {}, label = anchor(root, {}, 0), title = title,
             tag = read(root, "TagTooltip"), tagType = read(root, "TagType"), itemCard = itemCard })
     end
     function S.close(root, target, tipId)

@@ -19,7 +19,7 @@ local function button(name, label, extra)
     for k, v in pairs(extra or {}) do object.props[k] = v end
     return object
 end
-local function tr(handle) return "tr:" .. handle end
+local function tr(handle) return handle == "hd8d98f58g7f2ag4621gbf38g92a0d26f29c2" and "Objectives:" or "tr:" .. handle end
 local COMPLETE = "h4e934f08g52c2g4645g9b8dg61882aecfce9"
 local OBJECTIVES = "hd8d98f58g7f2ag4621gbf38g92a0d26f29c2"
 local now, published, queue, spoken, activated = 0, nil, {}, {}, {}
@@ -265,7 +265,7 @@ tick(nav)
 check(last() == "selected", "the new selection is announced")
 snapshot = assert(Host.snapshot())
 check(entry(snapshot, cureKey).selected == true, "the quest shown in the details reads selected")
-check(entry(snapshot, "detail/1").label == "Find a Cure" and entry(snapshot, "detail/2").label == tr(OBJECTIVES)
+check(entry(snapshot, "detail/1").label == "Find a Cure" and not entry(snapshot, "detail/2") and snapshot.stopTitles.objectives == "Objectives"
     and entry(snapshot, "detail/4").label == "We were taken by mind flayers."
     and entry(snapshot, "detail/5").reason == tr(COMPLETE), "the details list the selected quest's objectives")
 check(snapshot.initialKey == cureKey, "a reopened journal starts on the game's selection")
@@ -304,8 +304,10 @@ key(nav, "RETURN")
 tick(nav)
 check(player.props.SelectedJournalItemView == escape and #sounds == 3, "each Enter on a quest plays the select sound once")
 key(nav, "TAB")
-check(last():find(tr(OBJECTIVES), 1, true) and last():find("Escape the Nautiloid", 1, true),
-    "Tab reaches the details, under the game's Objectives caption")
+check(last():find("^Objectives%. Escape the Nautiloid"),
+    "Tab reaches the details, under the game's Objectives caption without its colon: " .. last())
+check(entry(assert(Host.snapshot()), "detail/2").label == tr("h341be749gc6ceg4767gbafdg8bd1747ed1ae"),
+    "a finished quest's own caption stays a row")
 key(nav, "TAB")
 check(last():find(tr("hf05f9babg150cg4276gbb9eg80c1e1639989"), 1, true) and last():find("off", 1, true),
     "the next stop starts on Hide Completed")

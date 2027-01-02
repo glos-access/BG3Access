@@ -627,6 +627,13 @@ do
         "a click not made says why, and no attack: " .. h.last())
     h.clicks = nil
 end
+-- Delete where the character stands plans no move (h.path's `here`).
+do
+    local w = fixture()
+    w.state.inCombat = true; w.state.acting = { "Tav" }; w.state.myTurn = true; w.tick()
+    local own = { cursor = { 0, 0, 0 }, route = function() return { reached = true, here = true, cost = 0, nodes = {} } end }
+    check(w.combat.action("move", own) and w.last() == "already there" and w.combat.action("move", own), "no way to walk: " .. w.last())
+end
 -- I on a breakable object with nothing readied attacks it as a sighted click does, out of a fight
 -- too, once a press (a spider-silk cocoon, 2026-12-11: the world's interaction readied the attack
 -- and never struck). An object the game offers no attack on is not clicked; any other object is
@@ -1696,6 +1703,23 @@ do
         h.answerSettled, h.preview, h.time, me.ClientCharacter, me.CombatParticipant, me.SpellCastIsCasting = table.unpack(kept, 1, 6)
         fired = {}
     end
+    -- A Shift or Ctrl the game still counts as held is let go before I acts: climbing and attack mode
+    -- (2026-12-27 and 28: I only walked, or attacked). Not on the pad, whose releases toggle them.
+    fired = {}
+    me.ClientCharacter = { InputController = { Flags = "Initialized" } }
+    h.leaveModes()
+    check(table.concat(fired, " ") == "ClimbingToggle- DestructionToggle-", "both modes are left: " .. table.concat(fired, " "))
+    -- And before a click, which they would turn into a climb or an attack.
+    fired = {}
+    check(h.useOn(me), "a click with a mode on")
+    frame(); frame(); frame()
+    check(table.concat(fired, " ") == "ClimbingToggle- DestructionToggle- Action1+ Action1-",
+        "the modes are left first: " .. table.concat(fired, " "))
+    fired = {}
+    me.ClientCharacter = { InputController = { Flags = "ControllerMode, Initialized" } }
+    h.leaveModes()
+    check(#fired == 0, "not in the game's controller mode")
+    me.ClientCharacter = nil
     -- A move in a fight: the readied action is cancelled first, then Action1 on the point.
     fired = {}
     local cancelled = 0
@@ -2506,7 +2530,7 @@ do
         check(w.nav.useOnArrival ~= nil and w.nav.walkWatch ~= nil, "the walk to the chest keeps its use")
         w.j.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; w.tick(1)
         check(w.nav.useOnArrival ~= nil, "readying a spell keeps the walk")
-        if cast then w.nav.touched = "spot"; w.key("RETURN"); check(#w.j.used == 1, "the spell is used: " .. w.j.last()) end
+        if cast then w.nav.cursor = { 0, 0, 6 }; w.nav.touched = "spot"; w.key("RETURN"); check(#w.j.used == 1, "the spell is used: " .. w.j.last()) end
         check((w.nav.useOnArrival == nil) == cast and (w.nav.walkWatch == nil) == cast, "only a spell used lets the chest go")
     end
 end
@@ -2606,6 +2630,60 @@ do
     check(g.last() == "Tav, selected, acting now; Gale turn ended, can be taken back; Imp enemy", "the order names the marks: " .. g.last())
     g.state.actor = { id = "gale", name = "Gale", ended = true, undo = true }; g.tick(1); g.tick(1)
     check(g.last() == "Gale, turn ended, can be taken back", "one picked under its hourglass is said so: " .. g.last())
+end
+-- Escape gives a readied action up, as Backspace does; with none it does nothing here.
+do
+    local e = fixture()
+    e.state.inCombat = true; e.state.acting = { "Tav" }; e.state.myTurn = true; e.tick()
+    e.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; e.tick()
+    check(e.last() == "Aiming Fire Bolt" and e.combat.action("cancelAim", {}) and e.last() == "Action cancelled" and e.cancelled == 1,
+        "Escape cancels the readied action: " .. e.last())
+    local before = #e.spoken
+    check(e.combat.action("cancelAim", {}) and #e.spoken == before and e.cancelled == 1, "once")
+end
+
+-- Nothing is planned for a character whose turn it is not, and R says so (live 2026-12-25).
+do
+    local n, asked = fixture(), 0
+    n.state.inCombat = true; n.state.acting = { "Myrana" }; n.state.myTurn = false; n.tick()
+    local far = { cursor = { 0, 0, 6 }, from = { 0, 0, 0 }, route = function() asked = asked + 1; return { reached = true, cost = 6, nodes = { { 0, 0, 6 } } } end }
+    check(n.combat.action("move", far) and n.last() == "Not your turn" and asked == 0, "no plan out of turn: " .. n.last())
+    n.combat.action("combatStatus")
+    check(n.last():find("Not your turn", 1, true), "R says that it is not in turn: " .. n.last())
+    n.state.myTurn = true; n.state.acting = { "Tav" }; n.tick()
+    n.combat.action("combatStatus")
+    check(not n.last():find("Not your turn", 1, true), "and nothing of it in turn: " .. n.last())
+
+    -- Enter with the cursor still on the character: the target chosen in the list comes as I (a11y-world) ...
+    n.preview = { canExecute = true, hit = 100, info = {} }
+    n.armed = { key = "Projectile_FireArrow/0", name = "Fire arrow", spell = "Projectile_FireArrow", targeting = "Projectile" }; n.tick()
+    local imp = { id = "imp", entity = "IMP", name = "Imp", kind = "enemies" }
+    n.combat.review(imp); n.used = {}
+    check(n.combat.action("interactReview", { item = imp, cursor = { 0.3, 0, 0 }, from = { 0, 0, 0 } }) and #n.used == 1 and n.used[1] == "IMP"
+        and n.last() == "Fire arrow on Imp", "Enter after the scanner uses it on the chosen target: " .. n.last())
+    -- ... and for the cursor's own place nothing is spent ...
+    n.used = {}
+    for _ = 1, 2 do n.combat.action("interactCursor", { item = imp, cursor = { 0.3, 0, 0 }, from = { 0, 0, 0 } }) end
+    check(#n.used == 0 and n.last() == "The cursor is on the character. Choose a target for Fire arrow, or move the cursor",
+        "and never into its own feet: " .. n.last())
+    -- ... away from the character Enter stays Enter ...
+    n.combat.action("interactCursor", { cursor = { 6, 0, 0 }, from = { 0, 0, 0 } })
+    check(#n.used == 1 and n.used[1][1] == 6 and n.last() == "Fire arrow at the cursor", "a moved cursor is used: " .. n.last())
+    -- ... and an area can be meant for the own place, on a second press, whatever the setting and out
+    -- of a fight too; any other command in between lets the question go.
+    n.combat.action("move", {}); n.clock = n.clock + 1; n.tick()
+    for _, fighting in ipairs({ true, false }) do
+        local a = fixture({ areaKind = function(spell) return spell == "Projectile_Fireball" and "area" or nil end, aimArea = function() return true end })
+        a.state.inCombat = fighting; a.state.acting = { "Tav" }; a.state.myTurn = true; a.position = { 0, 0, 0 }; a.tick()
+        a.armed = { key = "Projectile_Fireball/3", name = "Fireball", spell = "Projectile_Fireball", targeting = "Projectile" }; a.tick()
+        local own = { cursor = { 0, 0, 0 }, from = { 0, 0, 0 } }
+        a.combat.action("interactCursor", own)
+        check(#a.used == 0 and a.last() == "Fireball would hit the character's own place. Enter again uses it there", "an area on oneself is asked about: " .. a.last())
+        a.combat.action("interactCursor", own)
+        check(#a.used == 1 and a.last() == "Fireball at the cursor", "the second Enter means it: " .. a.last())
+        a.combat.action("interactCursor", own); a.combat.action("combatLog"); a.combat.action("interactCursor", own)
+        check(#a.used == 1, "but not one after another command")
+    end
 end
 
 print("Combat: " .. checks .. " announcement, aiming, movement, answer and binding checks passed")
