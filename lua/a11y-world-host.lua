@@ -2308,6 +2308,43 @@ function M.new()
         out.concentration=s and statName(s) or nil
         return out
     end
+    -- Which creatures alone the game lets through a passage, when the acting character is none of
+    -- them (the goblin camp's tunnels, heard 2027-01-01; spider webs, a rat tunnel): its
+    -- InteractionFilter allows only creature tags and the character carries none of them. Asked
+    -- on every scan, so a druid in spider form has the web as an exit at once. A filter that
+    -- allows anyone else (PLAYABLE: the prison's escape tunnel) or cannot be read keeps no one
+    -- out. Each answer is logged once.
+    local ALLOW=1
+    local CREATURES={
+        ["608597d9-bf00-4ede-aabe-767457280925"]="goblins", -- GOBLIN
+        ["8c8932c5-45f7-4d45-8f62-182db82ddcb0"]="spiders", -- SPIDER
+        ["c3b3e9cd-ad18-475a-8df1-4562b2a6af19"]="spiders", -- SPIDER_PHASE
+        ["ac54d665-f27c-4f14-8d4c-0df7a337a976"]="spiders", -- ETTERCAP, beside the two above on every web
+        ["9568e56b-27a2-45fc-92c5-fa33eeb6f54c"]="rats", -- RAT
+        ["b875ad18-12ea-4f09-a19b-67988e2eeb73"]="mephits", -- MEPHIT
+    }
+    local filterLogged={}
+    local function onlyFor(entity,id)
+        local filter=component(entity,"InteractionFilter")
+        if not filter or tonumber(soft(function() return filter.field_30 end))~=ALLOW then return nil end
+        local allowed,creature,others={},nil,0
+        soft(function()
+            for k,v in pairs(filter.field_0) do
+                local tag=CREATURES[tostring(v)] and tostring(v) or tostring(k)
+                if CREATURES[tag] then allowed[tag]=true; creature=CREATURES[tag] else others=others+1 end
+            end
+        end)
+        local tags=creature and h.actor and h.actor.entity and soft(function() return h.actor.entity.Tag.Tags end)
+        local isOne=false
+        for _,tag in ipairs(tags or {}) do if allowed[tostring(tag)] then isOne=true end end
+        local shut=creature and others==0 and tags and not isOne and creature or nil
+        local said=tostring(creature).."/"..others.."/"..tostring(isOne).."/"..tostring(shut)
+        if filterLogged[id]~=said then
+            filterLogged[id]=said
+            h.diagnostic("exit-filter",{id=id,creature=creature,others=others,tagsRead=type(tags)~="nil" and tags~=false,isOne=isOne,shut=shut~=nil})
+        end
+        return shut
+    end
     local function record(entity,id,kind)
         local position=_G.Nav.positionOf(entity)
         if not position then return nil end
@@ -2350,6 +2387,9 @@ function M.new()
             elseif components["ecl::Item"] or components.ClientItem then kind="items"
             else return nil end
         end
+        -- A passage for other creatures only is no way out for this character: an object.
+        local creatures=kind=="exits" and onlyFor(entity,id) or nil
+        if creatures then kind="objects" end
         local mark=h.traders and h.traders[id]
         local name=kept.name or (type(mark)=="string" and mark) or h.translate("World" .. kind, kind)
         -- Furniture and tableware have their own subcategories (a11y-world, hideFurnishings).
@@ -2404,7 +2444,7 @@ function M.new()
             locked=type(state)=="table" and state.locked==true or nil,contents=contents,
             story=type(state)=="table" and state.story==true or nil,
             storyInside=type(state)=="table" and state.storyInside==true or nil,
-            clutter=clutter,
+            clutter=clutter,onlyFor=creatures,
             -- One of the player's own party (the client's PartyMember, as partyHolds reads it),
             -- not any ally: the player knows the party by name, an allied stranger they do not.
             party=kind=="allies" and component(entity,"PartyMember")~=nil or nil,
@@ -4053,27 +4093,12 @@ function M.new()
     -- Ways off the character's island, listed among the exits wherever the cursor is: the way
     -- back always while on that island, and any other portal whose door or ladder the party
     -- has seen, within the scanner's range of the cursor (an unseen hidden door is not given
-    -- away). Named by what stands at the portal (the level index), else "way out".
-    h.portalThing={}
-    -- What stands at portal row i's door end (the level index's nearest thing within 5 m): its
-    -- uuid, false when nothing does, nil while the index is not loaded. Kept per level and row.
-    function h.portalThingAt(level,i,r)
-        local key=level.."/"..i
-        if h.portalThing[key]==nil then
-            local nav=_G.Nav
-            local index=nav and nav.levelIndex and nav.levelIndex()
-            local src={r[1],r[2],r[3]}
-            local best,bd=false,nil
-            for u,row in pairs(index or {}) do
-                if row.x then
-                    local d=distance(src,{row.x,row.y,row.z})
-                    if d<=5 and (not bd or d<bd) then best,bd=u,d end
-                end
-            end
-            if index then h.portalThing[key]=best end
-        end
-        return h.portalThing[key]
-    end
+    -- away). Named by the object the portal is used by, else "way out".
+    -- The object a portal row is used by, as the game's own navigationPortals name it (the row's
+    -- ninth value). Until 2027-01-01 the nearest thing of the level index was taken: at the
+    -- tiefling hideout's hatch ladder that was the pull rope beside it, and the way back was
+    -- listed as a nameless "way out" next to the ladder itself.
+    function h.portalThingAt(r) return r and r[9] or nil end
     -- A passage's name as the party sees it: the game's own name for the thing ("Деревянный
     -- люк"), else what the level index calls it (its kinds are coarse: a hatch on a door's
     -- template was "door"), once the party has seen it; nil before (a hidden hatch is not
@@ -4145,19 +4170,7 @@ function M.new()
         if not (route and route.first and route.firstIndex) then return nil end
         local rows=nav.portalTables()
         local row=rows and rows[route.firstIndex]
-        local thing=row and h.portalThingAt(roomLevel(),route.firstIndex,row) or nil
-        -- The level index knows things by template, and may not be loaded: else the passage
-        -- or ladder item itself nearest the portal's near end, within 5 m.
-        if not thing and row then
-            local src,bd={row[1],row[2],row[3]},nil
-            for _,component in ipairs({"ItemPortal","Ladder"}) do
-                for _,e in ipairs(soft(function() return Ext.Entity.GetAllEntitiesWithComponent(component) end) or {}) do
-                    local p=soft(function() return e.Transform.Transform.Translate end)
-                    local d=p and distance(src,{p[1],p[2],p[3]})
-                    if d and d<=5 and (not bd or d<bd) then thing,bd=uuid(e),d end
-                end
-            end
-        end
+        local thing=row and h.portalThingAt(row)
         local usable,fits=true,nil
         if thing then usable,fits=h.passageUsable(thing,walker) end
         return {id=thing or nil,position={route.first[1],route.first[2],route.first[3]},hops=route.hops,
@@ -4180,7 +4193,7 @@ function M.new()
         for i,r in ipairs(rows) do
             local src={r[1],r[2],r[3]}
             if r[7]==here and r[8]~=here and (i==backRow or distance(center,src)<=range) then
-                local thing=h.portalThingAt(level,i,r)
+                local thing=h.portalThingAt(r)
                 local item=thing and byId[thing]
                 if not item and (i==backRow or thing and h.seen(thing)) then
                     local entity=thing and soft(function() return Ext.Entity.Get(thing) end)
@@ -4584,7 +4597,7 @@ function M.new()
                     end
                     if via then
                         item.position=copy(via.position); item.entrance=true; item.door=via.index
-                        local thing=h.portalThingAt(level,via.index,rows[via.index])
+                        local thing=h.portalThingAt(rows[via.index])
                         item.passage=thing or nil
                         local index=thing and nav.levelIndex and nav.levelIndex()
                         local kind=index and index[thing] and index[thing].kind
@@ -4663,9 +4676,9 @@ function M.new()
                     if not old or old.name~=item.name or old.kind~=item.kind or type(old.position)~="table"
                         or distance(old.position,item.position)>0.5
                         or old.story~=item.story or old.storyInside~=item.storyInside
-                        or old.clutter~=item.clutter then
+                        or old.clutter~=item.clutter or old.onlyFor~=item.onlyFor then
                         remember({"objects",memoryLevel,"rows",item.id},{name=item.name,kind=item.kind,position=copy(item.position),
-                            story=item.story,storyInside=item.storyInside,clutter=item.clutter})
+                            story=item.story,storyInside=item.storyInside,clutter=item.clutter,onlyFor=item.onlyFor})
                     end
                 end
             end
@@ -4709,7 +4722,7 @@ function M.new()
                     if entity and not item and not gone then remember({"objects",memoryLevel,"rows",id},nil)
                     elseif not gone then
                         item=item or {id=id,name=row.name,kind=row.kind,position=copy(row.position),visible=true,
-                            clutter=row.clutter}
+                            clutter=row.clutter,onlyFor=row.onlyFor}
                         item.remembered=true; item.marker=true; item.near=3
                         item.story=item.story or row.story; item.storyInside=item.storyInside or row.storyInside
                         -- Out of sight a flame or glow is not seen, as a door's state is not.
@@ -4755,17 +4768,40 @@ function M.new()
                 local inside=not shroud or _G.WorldFrontier.explored(shroud,exit.inside[1],exit.inside[3])~=false
                 if inside then openings[#openings+1]=exit end
             end
+            -- An object the game's portals name (a11y-portaldata, the row's ninth value) leads to
+            -- its portal's far end, not to the room beside it: a goblin tunnel in the camp climbs
+            -- 9 m to the wall walk and was said to lead to the room next door (2027-01-01).
+            -- Ground explored but in no room known says nothing.
+            local farEnd={}
+            for _,r in ipairs(_G.Nav and _G.Nav.portalTables and _G.Nav.portalTables() or {}) do
+                if r[9] then farEnd[r[9]]={r[4],r[5],r[6]} end
+            end
+            local function leadsFar(p)
+                local target=h.roomAt(p)
+                target=target and h.roomCentroidSeen(target) and target or nil
+                if target or shroud and _G.WorldFrontier.explored(shroud,p[1],p[3])==false then return leads(target) end
+            end
             -- Doors and ways out standing in or next to this room.
             local claimed={}
             for _,item in ipairs(out) do
-                if item.kind=="doors" or item.kind=="exits" then
+                if item.kind=="doors" or item.kind=="exits" or item.onlyFor then
                     local here,beyond=false,nil
                     for i=0,8 do
                         local a,r=i*math.pi/4,i==0 and 0 or 1.5
                         local at=h.roomAt({item.position[1]+math.sin(a)*r,item.position[2],item.position[3]+math.cos(a)*r})
                         if at==room then here=true elseif at and not beyond then beyond=at end
                     end
-                    if here then
+                    if here and item.onlyFor then
+                        -- The narrow gap beside it stays unsaid as before, unless it is the only
+                        -- opening to where it leads.
+                        for n,exit in ipairs(openings) do
+                            if not claimed[n] and distance(item.position,exit.position)<=2.5 then
+                                for m,other in ipairs(openings) do
+                                    if m~=n and not claimed[m] and other.to==exit.to then claimed[n]=true; break end
+                                end
+                            end
+                        end
+                    elseif here then
                         local nearest,gap
                         for n,exit in ipairs(openings) do
                             local d=distance(item.position,exit.position)
@@ -4773,7 +4809,8 @@ function M.new()
                         end
                         if nearest then claimed[nearest]=true; beyond=openings[nearest].to end
                         item.roomExit=true
-                        if item.kind=="doors" or beyond then
+                        if farEnd[item.id] then item.leads=leadsFar(farEnd[item.id])
+                        elseif item.kind=="doors" or beyond then
                             item.leads=leads(beyond and h.roomCentroidSeen(beyond) and beyond or nil)
                         end
                     end

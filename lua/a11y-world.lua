@@ -60,6 +60,9 @@ end
 local clutterKinds={furniture=true,tableware=true}
 local function itemMatches(item,cat)
     if item.aside then return false end
+    -- A passage for other creatures only (the host's onlyFor): this character can neither use
+    -- nor examine it, so it is in Everything alone.
+    if item.onlyFor then return cat=="all" end
     if item.nearbyPlace then return cat=="places" end
     if cat=="places" then return false end
     if cat=="exits" then return item.roomExit==true end
@@ -446,7 +449,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- A map marker says the map's own word for it (waypoint, trader, secret) instead of the list.
         if item.typeWord then
             if item.typeWord~=item.name then text=text..", "..item.typeWord end
-        elseif not item.party and not item.placeRow and not item.nearbyPlace and item.kind~=listed then text=text..", "..E(item.kind) end
+        elseif not item.party and not item.placeRow and not item.nearbyPlace and not item.onlyFor and item.kind~=listed then text=text..", "..E(item.kind) end
         if item.talk then text=text..", "..item.talk end
         -- Seen before and out of sight now: its place is where it was last seen.
         if item.remembered then text=text..", "..T("SeenEarlier", "seen earlier") end
@@ -465,6 +468,10 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- own checks (a11y-world-host, h.illegal).
         if item.steal then text=text..", "..T("h884b6c13g5338g497dga91bg582640938cf9", "steal")
         elseif item.forbidden then text=text..", "..T("ForbiddenUse", "forbidden") end
+        if item.onlyFor=="goblins" then text=text..", "..T("GoblinsOnly", "only for goblins")
+        elseif item.onlyFor=="spiders" then text=text..", "..T("SpidersOnly", "only for spiders")
+        elseif item.onlyFor=="rats" then text=text..", "..T("RatsOnly", "only for rats")
+        elseif item.onlyFor=="mephits" then text=text..", "..T("MephitsOnly", "only for mephits") end
         -- What else a sighted player sees on it (docs/world-navigation.md, object state): where a
         -- lever, button or plate stands, a flame (only with sayLit: every torch would have it),
         -- a visible effect in the game's name or ours, and the facing of what the story turned.

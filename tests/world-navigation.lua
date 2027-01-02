@@ -412,6 +412,24 @@ do
     shown.key("PAGEDOWN"); said=shown.spoken[#shown.spoken] or ""
     check(said:find("Crate",1,true) and not said:find("steal",1,true) and not said:find("forbidden",1,true),"a thing nobody owns does not: "..said)
 end
+-- A passage for other creatures only is in Everything alone, and says for whom it is.
+do
+    local shown=fixture()
+    for n=#shown.items,1,-1 do shown.items[n]=nil end
+    for n,who in ipairs({"goblins","spiders","rats","mephits"}) do
+        shown.items[n]={id="passage"..n,name="Passage"..n,kind="objects",forbidden=true,onlyFor=who,position={0.5*n,0,0},visible=true}
+    end
+    shown.items[5]={id="lever",name="Lever",kind="objects",position={4,0,0},visible=true}
+    shown.tick(1)
+    for n,who in ipairs({"goblins","spiders","rats","mephits"}) do
+        shown.key("PAGEDOWN")
+        local said=shown.spoken[#shown.spoken] or ""
+        check(said:find("Passage"..n..", forbidden, only for "..who,1,true),"Everything lists it with its creatures: "..said)
+    end
+    shown.key("M")
+    local said=shown.spoken[#shown.spoken] or ""
+    check(said:find("Lever",1,true) and said:find("1 of 1",1,true),"the interactables leave it out: "..said)
+end
 -- Quest targets: one row per quest, followed first; its targets are stepped inside the row.
 do
     local q=fixture()

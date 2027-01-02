@@ -1914,6 +1914,76 @@ do
     check(row==nil,"and it stays forgotten")
     entities.bandit=nil
 end
+-- What a tunnel leads to is its portal's far end, not the room beside it. The row is a goblin
+-- tunnel's (navigationPortals.lsf 1d623ec1: from 10 m up to the wall walk at 20 m).
+do
+    local nav,frontier,shroud,roomAt,roomExits,centroid,name=_G.Nav,_G.WorldFrontier,h.shroud,h.roomAt,h.roomExits,h.roomCentroidSeen,h.roomDescription
+    local near,hall,walk={label=1,name="Yard"},{label=2,name="Hall"},{label=3,name="Wall walk"}
+    h.roomAt=function(p) if p[2]>20 then return nil end if p[2]>5 then return walk end return p[3]>1 and hall or near end
+    h.roomExits=function() return {} end; h.roomCentroidSeen=function() return true end
+    h.roomDescription=function(room) return room.name end
+    h.shroud=function() return {} end
+    _G.WorldFrontier=setmetatable({explored=function() return true end},{__index=frontier})
+    entity("tunnel",{0,0,0},{["ecl::Item"]=true,UseAction=true,Ladder=true}); h.visible.tunnel="visible"
+    local rows={}
+    _G.Nav=setmetatable({portalTables=function() return rows end,regionOf=function() return 1 end},{__index=nav})
+    local function leadsTo()
+        for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do if entry.id=="tunnel" then return entry.leads end end
+        return "not listed"
+    end
+    check(leadsTo()=="leads to Hall","without a portal the room beside it is named: "..tostring(leadsTo()))
+    rows={{0,0,0,1,9,-9,1,1,"tunnel"}}
+    check(leadsTo()=="leads to Wall walk","a tunnel leads to its portal's far end: "..tostring(leadsTo()))
+    rows={{0,0,0,1,30,-9,1,1,"tunnel"}}
+    check(leadsTo()==nil,"explored ground in no room known is not named: "..tostring(leadsTo()))
+    _G.WorldFrontier.explored=function(_,x,z) return z>-5 end
+    check(leadsTo()=="leads to unexplored room","a far end under fog is not named: "..tostring(leadsTo()))
+    -- The same tunnel's rule (Items/_merged.lsx 1d623ec1: InteractionFilterType 1, allow, with the
+    -- tag GOBLIN; read live 2027-01-01 as field_30 1): an object for others, an exit for a goblin.
+    local GOBLIN="608597d9-bf00-4ede-aabe-767457280925"
+    entities.tunnel.InteractionFilter={field_0={GOBLIN},field_30=1,field_31=0}
+    local actorBefore,who=h.actor,{Tag={Tags={"another-tag"}}}
+    h.actor={entity=who,position={0,0,0}}
+    _G.WorldFrontier.explored=function() return true end
+    local function tunnelRow()
+        for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do if entry.id=="tunnel" then return entry end end
+    end
+    local function opening(n,x) return {id="exit/"..n,position={x,0,0},inside={x,0,0},outside={x,0,2},to=hall} end
+    local gaps={opening(1,-2),opening(2,-20)}
+    h.roomExits=function() return gaps end
+    local function exitRows()
+        local ids={}
+        for _,entry in ipairs(h.scan({0,0,0},10,actor,options)) do if entry.roomExit then ids[#ids+1]=entry.id end end
+        table.sort(ids); return table.concat(ids," ")
+    end
+    local row=tunnelRow()
+    check(row and row.kind=="objects" and row.onlyFor=="goblins" and not row.roomExit and not row.leads,"a goblins' tunnel is an object for who is none")
+    check(not exitRows():find("exit/1",1,true) and exitRows():find("exit/2",1,true),"the gap beside it stays unsaid while another leads there: "..exitRows())
+    gaps={opening(1,-2)}
+    check(exitRows():find("exit/1",1,true),"the only gap to a room is kept: "..exitRows())
+    who.Tag.Tags={"another-tag",GOBLIN}
+    row=tunnelRow()
+    check(row and row.kind=="exits" and row.roomExit and not row.onlyFor,"who becomes a goblin has it as an exit")
+    who.Tag=nil
+    check(tunnelRow().kind=="exits","tags that cannot be read keep no one out")
+    who.Tag={Tags={"another-tag"}}; entities.tunnel.InteractionFilter={field_0={"SPECIFIC_LADDERS"},field_30=2,field_31=0}
+    check(tunnelRow().kind=="exits","a ladder's rule against some creatures changes nothing")
+    -- A web's rule (root templates TOOL_Ladder_Web_*: three tags), for a character and for one in spider form.
+    local SPIDER="8c8932c5-45f7-4d45-8f62-182db82ddcb0"
+    entities.tunnel.InteractionFilter={field_0={SPIDER,"c3b3e9cd-ad18-475a-8df1-4562b2a6af19","ac54d665-f27c-4f14-8d4c-0df7a337a976"},field_30=1,field_31=0}
+    check(tunnelRow().onlyFor=="spiders","a web is only for spiders")
+    who.Tag.Tags={SPIDER}
+    check(tunnelRow().kind=="exits","who takes a spider's form has the web as an exit")
+    -- The prison's escape tunnel allows PLAYABLE: a player's way, whatever the tags say.
+    who.Tag.Tags={"another-tag"}; entities.tunnel.InteractionFilter={field_0={"25bf5042-5bf6-4360-8df8-ab107ccb0d37"},field_30=1,field_31=1}
+    check(tunnelRow().kind=="exits","a passage for playable characters stays an exit")
+    -- The one web whose own list is empty (Items/_merged.lsx 49e352ff).
+    entities.tunnel.InteractionFilter={field_0={},field_30=1,field_31=0}
+    check(tunnelRow().kind=="exits","a rule that names no one keeps no one out")
+    h.actor=actorBefore
+    h.visible.tunnel=nil; entities.tunnel=nil
+    _G.Nav,_G.WorldFrontier,h.shroud,h.roomAt,h.roomExits,h.roomCentroidSeen,h.roomDescription=nav,frontier,shroud,roomAt,roomExits,centroid,name
+end
 -- A body seen before is still a body once out of sight, and one searched and emptied stays
 -- done with (live 2026-12-03: the looted fisher came back as an unsearched container).
 do
@@ -1940,9 +2010,9 @@ h.visible.door=doorVisible
 do
     local nav=_G.Nav
     _G.Nav=setmetatable({
-        portalTables=function() return {{100,0,100,0,0,0,1,2},{1,0,0,100,0,100,2,1},{5,0,5,200,0,200,2,3}} end,
+        portalTables=function() return {{100,0,100,0,0,0,1,2,"outside"},{1,0,0,100,0,100,2,1,"door"},{5,0,5,200,0,200,2,3,"hatch"}} end,
         regionOf=function(p) return p[1]<50 and 2 or 1 end,
-        levelIndex=function() return {door={x=1,y=0,z=0},hatch={x=5,y=0,z=5}} end},{__index=nav})
+        levelIndex=function() return {door={x=1,y=0,z=0},hatch={x=5,y=0,z=5},rope={x=1,y=0,z=0}} end},{__index=nav})
     h.noteJump({100,0,101},{0,0,1})
     local saved=_G.Knowledge.get("wayBack")
     check(savedLater({"wayBack","A","2"}) and saved.A and saved.A["2"] and saved.A["2"].row==2,"the way back is saved in the save, for the island arrived on")
@@ -1957,6 +2027,11 @@ do
     local back,hatch=wayBackRow()
     check(back and back.roomExit,"the way back is an exit wherever the cursor is")
     check(not hatch,"an unseen portal door is not listed")
+    -- The hideout's hatch ladder (navigationPortals.lsf 8bc74024, log 2026-12-27): a pull rope
+    -- stands nearer to the portal's ground than the ladder, and is not what the portal is used by.
+    local ways=0
+    for _,entry in ipairs(h.scan({40,0,40},10,actor,{})) do if entry.leads=="the way you came in" then ways=ways+1 end end
+    check(ways==1 and h.portalThingAt({0,0,0,1,1,1,1,2,"ladder"})=="ladder","the way back is listed once, as the object the game names")
     -- Out of the cave through its entrance: the island outside has its own way back now, and
     -- the cave keeps its own (2026-12-13: one per level, and a save loaded in the cave had none).
     h.noteJump({1,0,1},{100,0,99})
@@ -2892,7 +2967,7 @@ do
     local routed=true
     _G.Nav=setmetatable({
         regionOf=function(p) return p[1]>400 and 2 or 1 end,
-        portalTables=function() return {{30,0,30,490,0,490,1,2}} end,
+        portalTables=function() return {{30,0,30,490,0,490,1,2,"hatch"}} end,
         routeTo=function(goal,from,opts) check(opts and opts.uncapped,"a place's door is asked for without the length cap")
             return routed and {first={30,0,30,490,0,490,1,2},firstIndex=1} or nil end,
         levelIndex=function() return {hatch={x=30,y=0,z=30,kind="hatch"}} end},{__index=nav})
@@ -2922,7 +2997,7 @@ do
         {"VAULT","hvault",600,0,600,-5,20,{580,580,620,580,620,620,580,620}},
         {"YARD","hyard",50,0,50,-5,20,{0,0,100,0,100,100,0,100}}}}}
     _G.Nav=setmetatable({regionOf=function(p) return p[1]>400 and 2 or 1 end,
-        portalTables=function() return {{30,0,30,490,0,490,1,2}} end,
+        portalTables=function() return {{30,0,30,490,0,490,1,2,"hatch"}} end,
         routeTo=function() return {first={30,0,30,490,0,490,1,2},firstIndex=1} end,
         levelIndex=function() return {} end},{__index=nav})
     local ph=module("a11y-world-host").new()
@@ -2957,7 +3032,7 @@ do
     local places,nav=_G.PlaceData,_G.Nav
     _G.PlaceData={sub={TST_B={{"CAMP","hcamp",50,0,50,-5,20,{0,0,100,0,100,100,0,100}}}}}
     _G.Nav=setmetatable({regionOf=function(p) return p[2]<-1 and 2 or 1 end,
-        portalTables=function() return {{30,0,30,50,-3,50,1,2}} end,
+        portalTables=function() return {{30,0,30,50,-3,50,1,2,"hatch"}} end,
         routeTo=function() return {first={30,0,30,50,-3,50,1,2},firstIndex=1} end,
         levelIndex=function() return {} end},{__index=nav})
     local ph=module("a11y-world-host").new()

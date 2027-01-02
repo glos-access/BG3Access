@@ -8,7 +8,8 @@
     link between them:
 
       Levels/<lvl>/Ai/navigationPortals.lsf
-        Portal: Source (fvec3), Target (fvec3), Region (guid), TargetRegion (guid)
+        Portal: Source (fvec3), Target (fvec3), Region (guid), TargetRegion (guid),
+                PortalUUID (guid, the object that is used)
 
     Which is exactly the thing the layer was missing and could not have guessed. Interiors in
     this game are placed hundreds of metres away from the building they belong to: the druids'
@@ -128,7 +129,7 @@ foreach ($lvl in ($pick.Keys | Sort-Object)) {
         [void] $rows.Add([pscustomobject]@{
             sx = [double]$s[0]; sy = [double]$s[1]; sz = [double]$s[2]
             tx = [double]$t[0]; ty = [double]$t[1]; tz = [double]$t[2]
-            sr = $sr; tr = $tr
+            sr = $sr; tr = $tr; id = $a["PortalUUID"]
         })
     }
     if ($rows.Count -gt 0) {
@@ -169,11 +170,12 @@ W '-- belong to, so a straight line to one is a straight line into nothing - whi
 W '-- scanner used to measure, correctly and uselessly. A portal is where that line is allowed to'
 W '-- jump: stand at Source, use what is standing there, arrive at Target.'
 W '--'
-W '--   M.pt[levelName] = { { sx, sy, sz, tx, ty, tz, srcRegion, dstRegion }, ... }'
+W '--   M.pt[levelName] = { { sx, sy, sz, tx, ty, tz, srcRegion, dstRegion, object }, ... }'
 W '--'
 W '-- The regions are small integers, unique within a level and meaningless across levels. Two'
 W '-- points in the same region can be walked between; two points in different regions cannot,'
-W '-- and the portals are the whole of what joins them.'
+W '-- and the portals are the whole of what joins them. The object is the uuid of the door, hatch,'
+W '-- ladder or ring that is used: the game names it itself (PortalUUID).'
 W ''
 W 'local M = {}'
 W ('M.BUILD = "portaldata ' + $stamp + '"')
@@ -185,7 +187,7 @@ foreach ($lvl in ($levels.Keys | Sort-Object)) {
     foreach ($r in $levels[$lvl].rows) {
         $rows += ('{' + (N $r.sx) + ',' + (N $r.sy) + ',' + (N $r.sz) + ',' +
                         (N $r.tx) + ',' + (N $r.ty) + ',' + (N $r.tz) + ',' +
-                        $r.sr + ',' + $r.tr + '}')
+                        $r.sr + ',' + $r.tr + ',' + (Q $r.id) + '}')
     }
     W ('[' + (Q $lvl) + ']={' + ($rows -join ',') + '},')
 }

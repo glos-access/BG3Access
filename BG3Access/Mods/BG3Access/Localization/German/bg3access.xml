@@ -440,6 +440,10 @@
   <content contentuid="BG3AccessOncePerTurn" version="1">einmal pro Zug</content>
   <content contentuid="BG3AccessOpenState" version="1">offen</content>
   <content contentuid="BG3AccessForbiddenUse" version="1">verboten</content>
+  <content contentuid="BG3AccessGoblinsOnly" version="1">nur für Goblins</content>
+  <content contentuid="BG3AccessSpidersOnly" version="1">nur für Spinnen</content>
+  <content contentuid="BG3AccessRatsOnly" version="1">nur für Ratten</content>
+  <content contentuid="BG3AccessMephitsOnly" version="1">nur für Mephiten</content>
   <content contentuid="BG3AccessOneOClock" version="1">ein Uhr</content>
   <content contentuid="BG3AccessOption" version="1">Option</content>
   <content contentuid="BG3AccessOverloaded" version="1">überladen</content>

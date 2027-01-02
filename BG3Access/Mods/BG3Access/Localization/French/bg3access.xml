@@ -440,6 +440,10 @@
   <content contentuid="BG3AccessOncePerTurn" version="1">une fois par tour</content>
   <content contentuid="BG3AccessOpenState" version="1">ouvert</content>
   <content contentuid="BG3AccessForbiddenUse" version="1">interdit</content>
+  <content contentuid="BG3AccessGoblinsOnly" version="1">réservé aux gobelins</content>
+  <content contentuid="BG3AccessSpidersOnly" version="1">réservé aux araignées</content>
+  <content contentuid="BG3AccessRatsOnly" version="1">réservé aux rats</content>
+  <content contentuid="BG3AccessMephitsOnly" version="1">réservé aux méphites</content>
   <content contentuid="BG3AccessOneOClock" version="1">à une heure</content>
   <content contentuid="BG3AccessOption" version="1">option</content>
   <content contentuid="BG3AccessOverloaded" version="1">surchargé</content>

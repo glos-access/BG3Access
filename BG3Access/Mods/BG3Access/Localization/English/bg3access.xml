@@ -440,6 +440,10 @@
   <content contentuid="BG3AccessOncePerTurn" version="1">once per turn</content>
   <content contentuid="BG3AccessOpenState" version="1">open</content>
   <content contentuid="BG3AccessForbiddenUse" version="1">forbidden</content>
+  <content contentuid="BG3AccessGoblinsOnly" version="1">only for goblins</content>
+  <content contentuid="BG3AccessSpidersOnly" version="1">only for spiders</content>
+  <content contentuid="BG3AccessRatsOnly" version="1">only for rats</content>
+  <content contentuid="BG3AccessMephitsOnly" version="1">only for mephits</content>
   <content contentuid="BG3AccessOneOClock" version="1">one o'clock</content>
   <content contentuid="BG3AccessOption" version="1">option</content>
   <content contentuid="BG3AccessOverloaded" version="1">overloaded</content>

@@ -403,6 +403,10 @@
   <content contentuid="BG3AccessOncePerTurn" version="1">턴당 1회</content>
   <content contentuid="BG3AccessOpenState" version="1">열림</content>
   <content contentuid="BG3AccessForbiddenUse" version="1">사용 금지</content>
+  <content contentuid="BG3AccessGoblinsOnly" version="1">고블린 전용</content>
+  <content contentuid="BG3AccessSpidersOnly" version="1">거미 전용</content>
+  <content contentuid="BG3AccessRatsOnly" version="1">쥐 전용</content>
+  <content contentuid="BG3AccessMephitsOnly" version="1">메피트 전용</content>
   <content contentuid="BG3AccessOneOClock" version="1">1시 방향</content>
   <content contentuid="BG3AccessOption" version="1">옵션</content>
   <content contentuid="BG3AccessOverloaded" version="1">과중량</content>
