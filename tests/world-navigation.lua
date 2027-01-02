@@ -524,9 +524,36 @@ f.key("END"); f.key("RETURN"); check(f.spoken[#f.spoken]:find("^Enemy, 1 of "),"
 local heard=#f.cues; f.key("RETURN"); f.tick(0.3)
 check(#f.cues==heard,"its sound waits after Enter")
 f.tick(0.3); check(#f.cues==heard+1 and f.cues[#f.cues].name=="units-enemy","then plays")
-f.key("ESCAPE"); f.key("UP"); f.key("RETURN")
+-- The keys page names the device in use, as the key list does (issue #50): in the game's pad
+-- mode it is "Controller bindings", the stick and face buttons first, then each action with
+-- every chord that runs it, read only.
+f.host.padMode=function() return true end
+f.key("ESCAPE"); f.key("UP")
+check(f.spoken[#f.spoken]:find("^Controller bindings, 2 of 3"),"in pad mode the keys page is the pad's: "..f.spoken[#f.spoken])
+f.key("RETURN")
+check(f.spoken[#f.spoken]:find("^Left stick, walk, 1 of "),"it lists the pad's chords: "..f.spoken[#f.spoken])
+local padRows=f.nav.settings.rows("padKeys")
+local function padRow(id) for _,row in ipairs(padRows) do if row.padKey==id then return row end end end
+check(padRow("settings") and f.nav.settings.value(padRow("settings"))=="B + Menu button","each action names its chord")
+check(padRow("describe") and f.nav.settings.value(padRow("describe")):find(", ",1,true),"an action on two chords names both")
+check(padRow("flick") and padRow("tapDPAD_UP") and padRow("reader"),"the flick, the game's buttons under B and the screens' chords are listed")
+check(not padRow("forward") and not padRows[#padRows].resetKeys,"and none of the keyboard's keys")
+local said=#f.spoken; f.key("RETURN"); f.key("RIGHT")
+check(#f.spoken==said,"a chord's row changes nothing")
+f.host.padMode=nil
+f.key("ESCAPE")
+check(f.spoken[#f.spoken]:find("^Key bindings, 2 of 3"),"on the keyboard it is the keyboard's page again: "..f.spoken[#f.spoken])
+f.key("RETURN")
 check(f.spoken[#f.spoken]:find("^Navigation focus, Ctrl%+Shift%+A, 1 of "),"Key bindings lists the world keys: "..f.spoken[#f.spoken])
-f.key("END"); f.key("RETURN"); check(f.nav.config.primary=="steps","the keys' reset leaves the settings alone")
+-- The device is asked as the page opens (review of #51): the game going into its pad mode on
+-- the keyboard's last row left the menu's index past the pad's shorter page, and Right raised.
+local keyboardRows=#f.nav.settings.rows("keys")
+f.key("END"); f.host.padMode=function() return true end
+f.key("RIGHT"); f.key("UP"); f.key("DOWN")
+check(f.spoken[#f.spoken]==string.format("Restore default keys, %d of %d",keyboardRows,keyboardRows),
+    "an open page keeps its rows when the device changes: "..f.spoken[#f.spoken])
+f.host.padMode=nil
+f.key("RETURN"); check(f.nav.config.primary=="steps","the keys' reset leaves the settings alone")
 f.key("ESCAPE"); f.key("ESCAPE"); check(not f.nav.menu and f.spoken[#f.spoken]=="Mod settings closed","escape closes settings")
 f.key("A",3); f.hold("W"); check(not f.nav.enabled and f.nav.cursor[3]==before,"navigation focus off yields movement")
 f.unhold(); f.key("A",3); check(f.nav.enabled,"focus can be restored")
@@ -2349,6 +2376,21 @@ do
     pan.tick(0.5)
     local said=pan.spoken[#pan.spoken] or ""
     check(said:find("Door",1,true),"panning onto an object names it when the view settles: "..said)
+    -- The game's cursor mode is said when it goes on or off, once; in a fight it is only noted.
+    do
+        local mode=fixture()
+        local function set(on,combat)
+            mode.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=combat or false,keyboard=false,cursorMode=on})
+            local from=#mode.spoken; mode.tick(); mode.tick()
+            return table.concat(mode.spoken,"|",from+1)
+        end
+        check(set(false)=="","the mode off to begin with is no news")
+        check(set(true)=="Cursor mode on","switched on, it is said once: "..mode.spoken[#mode.spoken])
+        check(set(nil)=="","an unread camera says nothing")
+        check(set(true)=="" and set(false)=="Cursor mode off","and off again")
+        set(true)
+        check(set(false,true)=="" and set(false)=="","a fight that takes the mode off says nothing, then or after")
+    end
     -- In a fight, on our turn, the cursor follows the game's selector, and the path is said
     -- once, when the stick rests, as when the keyboard's cursor settles.
     local sel=fixture()

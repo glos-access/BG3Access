@@ -85,6 +85,22 @@ check(roots == 1, "the widget list is walked once a pass, not on every frame: " 
 check(key("PAGEDOWN"), "world scanner still owns its mapped key")
 tick()
 check(calls.step == 1, "world review command reaches navigation helper")
+-- The world layer up with the pad in hand: the key itself turns the extender to the keyboard, and
+-- reaches the reader before the layer's next tick, whose status still names the pad.
+do
+    local world = assert(loadfile(root .. "/lua/a11y-world-ui.lua"))()
+    local steps, status = calls.step, { active = true, keyboard = false }
+    world.nav = { status = function() return status end }
+    WorldUI = world
+    check(not key("PAGEDOWN") and not key("DELETE"), "the first key after the pad is not the old scanner's")
+    status.active, status.keyboard = false, true
+    check(not key("PAGEDOWN"), "nor any with navigation focus off: it stays the game's")
+    tick()
+    check(calls.step == steps, "and the old scanner did not step")
+    world.nav = nil
+    check(key("PAGEDOWN"), "without the world layer the old scanner still answers")
+    tick(); calls.step = steps; WorldUI = nil
+end
 tick(60)
 check(calls.scan > 0, "while its commands are in use the world list is kept fresh")
 check(not key("RETURN") and not key("A"), "ordinary keyboard keys are not suppressed to force controller UI")

@@ -22,7 +22,7 @@ Delete only walks, Shift+Backspace stops, and Backspace opens the target's menu.
 
 | Keys | Action |
 | --- | --- |
-| Ctrl+Shift+A | Toggle navigation focus; off returns world keys to vanilla/legacy handling |
+| Ctrl+Shift+A | Toggle navigation focus; off returns world keys to the game |
 | Ctrl+Shift+M | Spoken mod settings: navigation settings, key rebinding, audio glossary |
 | WASD or arrows | Move the exploration cursor continuously |
 | Shift+WASD or Shift+arrows | Move the cursor by cells; default cell size is 5 feet |
@@ -488,10 +488,17 @@ does. A move of the stick, or the game's own target and A, give it back to the g
 
 "Pad chords" in the settings turns all of it off; the pad is then the game's alone.
 
-The pad steers the camera, not a cursor of ours, so the layer follows it. In the game's pan mode
-(a left stick click; the look-at point 3 m or more off the character), the exploration cursor
-starts from where the camera looks, and the camera distance warnings stay on while it pans,
-since they tell how far it has gone. The navigation listener faces the camera's way, read from
+The pad steers the camera, not a cursor of ours, so the layer follows it. In the game's cursor mode
+(a left stick click; `TargetMode` is 1), the exploration cursor starts from where the camera looks,
+and the camera distance warnings stay on while it pans, since they tell how far it has gone.
+Otherwise it stays on the character, however far the view is: on a walk the layer starts the view
+stays behind, and until 2026-12-28 a look-at point 3 m off the character counted as a pan, so
+distances and wall tones were told from a spot behind the character for as long as the walk took.
+An action readied out of a fight does not switch the mode on, so there the cursor stays on the
+character too. The mode is said when it goes on or off ("Cursor mode on"), since with it on the
+stick steers the cursor and the character stands still; not in a fight, where the stick always
+steers a cursor. The camera distance warning names the way back once: the left stick pressed
+twice, or once when the mode is on. The navigation listener faces the camera's way, read from
 its eye or, when that cannot be read, from its rotation. "Keep the camera facing north" (on by
 default, both devices) holds the camera north as Mazzle's Whispering Eye does, so the stick, the
 listener and the wall tones' four directions mean the compass; turned off, the camera gets back the

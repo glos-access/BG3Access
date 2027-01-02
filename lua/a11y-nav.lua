@@ -1756,13 +1756,19 @@ function M.cameraTick()
     if M.camSaid ~= nil and (now - M.camSaid) < M.CAMERA_QUIET_MS then return false end
     M.camSaid = now
     local line = F("CameraIsFarAway0fM", "Camera is far away, %.0f m", d)
-    -- The way back, once: the game's own recentre, a click of the left stick (which also ends its
-    -- camera pan mode) or the left trigger. The d-pad no longer brings the view back on the
-    -- current controller layout (heard 2026-12-02: it is the game's jump and sneak). Said the
-    -- first time only: hearing it again every half minute is worse than silence.
-    if not M.camHinted then
+    -- The way back, once, and only with the pad in hand: the left stick's click. It switches the
+    -- game's cursor mode, and with the mode left the view is on the character (each of the 20 times
+    -- in the logs of 2026-12-03 to 08): one click with the mode on, two with it off. One
+    -- click alone, as this said until 2026-12-28, left the player in a mode where the stick no
+    -- longer walks, and the left trigger opens the party line. The d-pad is the game's jump and
+    -- sneak (heard 2026-12-02). Said the first time only: hearing it again every half minute is
+    -- worse than silence.
+    local world = _G.WorldUI and _G.WorldUI.nav
+    local actor = world and world.actor
+    if not M.camHinted and not (actor and actor.keyboard ~= false) then
         M.camHinted = true
-        line = line .. T("PadCameraBack", ". Left stick click or left trigger brings the view back")
+        line = line .. (actor and actor.cursorMode and T("PadCameraBackCursorMode", ". Pressing the left stick brings the view back and ends cursor mode")
+            or T("PadCameraBack", ". Pressing the left stick twice brings the view back"))
     end
     -- Queued for the same reason as the place and the objective: the camera drifting is not an
     -- answer to anything the player did, and it is a poor trade to cut a line of dialogue for it.

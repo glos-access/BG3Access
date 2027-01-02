@@ -509,6 +509,11 @@ droite jusqu'à lui et Entrée. Les deux s'ouvrent sur trois pages : Navigation,
 Glossaire audio. Flèches haut et bas pour choisir, Entrée ouvre une page, Échap revient aux
 pages et, depuis celles-ci, ferme.
 
+À la manette, l'onglet vient aussi après ceux du jeu : RB sur le dernier onglet du jeu l'ouvre. La
+croix choisit et change un réglage, A ouvre une page, B revient aux pages puis au dernier onglet du
+jeu, LB aussi. La page des raccourcis y énonce les combinaisons de la manette, en lecture seule. Si
+« Combinaisons de la manette » est désactivé, l'onglet n'y est pas.
+
 Sur une page, flèches gauche et droite changent un réglage, Espace lit son aide. Sur une touche,
 Entrée attend la nouvelle touche ; appuyez dessus, ou sur Échap pour annuler. Une touche déjà
 utilisée est refusée. Dans le glossaire audio, chaque entrée nomme un des sons du mod et ce

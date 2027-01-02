@@ -2075,17 +2075,39 @@ function M.new(host,keys,audio,combat,field,minigames)
     }
     -- The mod settings: one model for both ways in, Ctrl+Shift+M here and the BG3Access tab the
     -- graph adds to the game's Options (a11y-graph-host, through n.settings). Three pages: the
-    -- navigation settings, the world keys, and the audio glossary, each sound the layer plays
-    -- with what it means (a11y-world-audio GLOSSARY).
+    -- navigation settings, the keys, and the audio glossary, each sound the layer plays with what
+    -- it means (a11y-world-audio GLOSSARY). The keys page names the device in use, as the key list
+    -- does (Ctrl+F1 the keyboard's, both triggers the pad's): the world keys, each to rebind, on
+    -- the keyboard; every pad chord, read only, while the game is in its pad mode, so a pad player
+    -- hears the pad's without the keyboard's list (issue #50, 2026-12-15). The device is asked
+    -- once, as the page opens (settings.open): the pad's page ("padKeys") and the keyboard's have
+    -- rows of their own, and a page that changed its rows under the cursor when the game switched
+    -- device left the menu's index on a row that was gone (review of #51, 2026-12-18).
     local PAGES={{page="navigation",label="Navigation"},{page="keys",label="Key bindings"},{page="glossary",label="Audio glossary"}}
+    local padRows -- the pad's chords as rows, set once the key list's helpers below exist
+    local function padMode() return host.padMode ~= nil and host.padMode() end
     local settings={}
     n.settings=settings
     function settings.pages() return PAGES end
+    -- Whether the mod may take the pad's buttons at all (the setting "Pad chords").
+    function settings.padTaken() return n.config.padChords~=false end
+    -- The page a page row opens: the keys page is the pad's while the game is in its pad mode.
+    function settings.open(row)
+        if row.page=="keys" and padMode() then return "padKeys" end
+        return row.page
+    end
+    -- An open page's name, as its row says it.
+    function settings.title(page)
+        if page=="padKeys" then return T("ModSettingsPagepadKeys","Controller bindings") end
+        for _,row in ipairs(PAGES) do if row.page==page then return T("ModSettingsPage"..page,row.label) end end
+    end
     function settings.rows(page)
         local out={}
         if page=="navigation" then
             for _,row in ipairs(rows) do out[#out+1]=row end
             out[#out+1]={reset=true,label="Restore navigation defaults"}
+        elseif page=="padKeys" then
+            for _,row in ipairs(padRows()) do out[#out+1]=row end
         elseif page=="keys" then
             for _,binding in ipairs(n.bindings) do out[#out+1]={binding=binding,label=binding.label} end
             out[#out+1]={resetKeys=true,label="Restore default keys"}
@@ -2097,12 +2119,13 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- A row's stable name, for the graph's entry keys.
     function settings.id(row)
         return row.page or row.key or row.binding and row.binding.id or row.sample and row.sample.id
-            or row.resetKeys and "resetKeys" or "reset"
+            or row.padKey or row.resetKeys and "resetKeys" or "reset"
     end
     function settings.label(row)
-        if row.page then return T("ModSettingsPage"..row.page,row.label) end
+        if row.page then return settings.title(settings.open(row)) end
         if row.binding then return T("WorldBinding"..row.binding.id,row.label) end
         if row.sample then return T("Glossary"..row.sample.id,row.label) end
+        if row.padKey then return row.label end
         if row.resetKeys then return T("WorldSettingresetKeys",row.label) end
         return T("WorldSetting"..(row.key or "reset"),row.label)
     end
@@ -2110,6 +2133,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         if row.binding then
             local labels={}; for _,chord in ipairs(row.binding.chords) do labels[#labels+1]=keys.label(chord) end
             return table.concat(labels,", ")
+        elseif row.padKey then return row.value or ""
         elseif row.key then
             local v=n.config[row.key]
             return type(v)=="boolean" and (v and T("On", "on") or T("Off", "off"))
@@ -2214,9 +2238,10 @@ function M.new(host,keys,audio,combat,field,minigames)
             speak(row.page and T("PressEnterToOpen", "Press Enter to open. Escape goes back.")
                 or row.sample and T("PressEnterToHearTheSound", "Press Enter to hear the sound. Escape goes back.")
                 or row.binding and T("PressEnterThenTheNewKeyOrChordEscapeCancels", "Press Enter, then the new key or chord. Escape cancels.")
+                or row.padKey and T("PadBindingHelp", "The pad's buttons for this; they cannot be changed yet.")
                 or T("UseLeftAndRightToChangeThisSettingEscapeClosesSettings", "Use Left and Right to change this setting. Escape closes settings."))
         elseif enter and row.page then
-            n.menu.back,n.menu.page,n.menu.index=n.menu.index,row.page,1; menuSpeak()
+            n.menu.back,n.menu.page,n.menu.index=n.menu.index,settings.open(row),1; menuSpeak()
         elseif enter and row.sample then settings.play(row.sample)
         elseif enter and row.binding then
             n.menu.capture=row.binding.id; release(); speak(T("PressTheNewKeyOrChordEscapeCancels", "Press the new key or chord. Escape cancels."))
@@ -2474,6 +2499,42 @@ function M.new(host,keys,audio,combat,field,minigames)
             end
         end
         speak(table.concat(lines,". "))
+    end
+    -- The pad's page of the mod settings: what the two key lists say, every chord once, in the
+    -- order of the chord table, then what works on the game's screens. Names come from the same
+    -- tables the chords are bound in, so a layout change is listed as it is.
+    local PAD_ONLY={padHelp={"PadBindingpadHelp","Name the keys that matter here"},
+        padHoldHelp={"PadBindingpadHoldHelp","Name every chord under B and the View button"}}
+    padRows=function()
+        local rows={}
+        local function line(id,label,value) rows[#rows+1]={padKey=id,label=label,value=value} end
+        line("stick",T("KeysPadStick", "Left stick, walk"))
+        line("a",T("KeysPadA", "A, the game's interact on what it selects"))
+        line("x",T("KeysPadX", "X, the game's menu for it"))
+        local listed,flick={},false
+        local entries=padEntries()
+        for _,entry in ipairs(entries) do
+            if entry.step then
+                if not flick then
+                    flick=true
+                    line("flick",F("KeysPadFlick", "%s + left stick, step the cursor one cell", padName("B")))
+                end
+            elseif entry.tap then
+                line("tap"..entry.tap,T("KeysPadTap" .. (entry.label or entry.tap), entry.label or entry.tap),padChordName(entry.chord))
+            elseif entry.id and not listed[entry.id] then
+                listed[entry.id]=true
+                local names={}
+                for _,other in ipairs(entries) do if other.id==entry.id then names[#names+1]=padChordName(other.chord) end end
+                local value=table.concat(names,", ")
+                if entry.armed then value=value..", "..F("KeysWhileAiming", "while aiming %s", actionName(entry.armed)) end
+                local own=PAD_ONLY[entry.id]
+                line(entry.id,own and T(own[1],own[2]) or actionName(entry.id),value)
+            end
+        end
+        local view=padName("BACK")
+        line("reader",F("KeysPadReader", "%s, tooltip reader", view))
+        line("gameBack",F("KeysPadGameBack", "%s + Y, the game's own %s", view, view))
+        return rows
     end
     function n.action(id)
         diagnose("command",{action=id})
@@ -3194,6 +3255,17 @@ function M.new(host,keys,audio,combat,field,minigames)
                 n.padSteering=nil
             end
             if actor.yaw then n.facing=actor.yaw end
+            -- The game's cursor mode (left stick click on, the same or B off): the stick then steers
+            -- a cursor and the character stands still, which a sighted player sees at once. In a
+            -- fight the stick steers a cursor anyway and the game takes the mode off by itself, so
+            -- that is only noted.
+            if actor.cursorMode~=nil and actor.cursorMode~=(n.cursorMode==true) then
+                n.cursorMode=actor.cursorMode
+                diagnose("cursor-mode",{on=n.cursorMode,combat=actor.combat==true})
+                if not actor.combat then
+                    speak(n.cursorMode and T("PadCursorModeOn", "Cursor mode on") or T("PadCursorModeOff", "Cursor mode off"))
+                end
+            end
             -- Walking with the left stick out of a fight moves and looks at once, and the party
             -- follows: the game's target passes from one companion to the next, and their earcons
             -- would play over the walk. The stick pushed with the camera on the

@@ -159,6 +159,8 @@ add_test(NAME world-jumps COMMAND lua-check "${ROOT}/tests/world-jumps.lua" "${R
 set_tests_properties(world-jumps PROPERTIES TIMEOUT 15)
 add_test(NAME nav-routes COMMAND lua-check "${ROOT}/tests/nav-routes.lua" "${ROOT}")
 set_tests_properties(nav-routes PROPERTIES TIMEOUT 15)
+add_test(NAME nav-camera COMMAND lua-check "${ROOT}/tests/nav-camera.lua" "${ROOT}")
+set_tests_properties(nav-camera PROPERTIES TIMEOUT 15)
 add_test(NAME nav-quests COMMAND lua-check "${ROOT}/tests/nav-quests.lua" "${ROOT}")
 set_tests_properties(nav-quests PROPERTIES TIMEOUT 15)
 add_test(NAME knowledge COMMAND lua-check "${ROOT}/tests/knowledge.lua" "${ROOT}")

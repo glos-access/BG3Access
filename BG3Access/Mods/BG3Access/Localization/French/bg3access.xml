@@ -817,7 +817,10 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">Aucune sauvegarde</content>
   <content contentuid="BG3AccessPadHold" version="1">maintenir [1]</content>
   <content contentuid="BG3AccessTextField" version="1">champ de texte</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. Un clic du stick gauche ou la gâchette gauche ramène la vue</content>
+  <content contentuid="BG3AccessPadCameraBack" version="1">. Deux clics du stick gauche ramènent la vue</content>
+  <content contentuid="BG3AccessPadCameraBackCursorMode" version="1">. Un clic du stick gauche ramène la vue et quitte le mode curseur</content>
+  <content contentuid="BG3AccessPadCursorModeOn" version="1">Mode curseur activé</content>
+  <content contentuid="BG3AccessPadCursorModeOff" version="1">Mode curseur désactivé</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Clic du stick gauche</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Clic du stick droit</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
@@ -1348,6 +1351,10 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">Réglages du mod fermés</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Navigation</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">Raccourcis</content>
+  <content contentuid="BG3AccessModSettingsPagepadKeys" version="1">Raccourcis de la manette</content>
+  <content contentuid="BG3AccessPadBindingHelp" version="1">Les boutons de la manette pour cela ; ils ne peuvent pas encore être changés.</content>
+  <content contentuid="BG3AccessPadBindingpadHelp" version="1">Énoncer les touches utiles ici</content>
+  <content contentuid="BG3AccessPadBindingpadHoldHelp" version="1">Énoncer toutes les combinaisons avec B et le bouton Affichage</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">Glossaire audio</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Rétablir les touches par défaut</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Appuyez sur Entrée pour ouvrir. Échap pour revenir.</content>

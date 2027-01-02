@@ -778,7 +778,7 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">저장된 게임 없음</content>
   <content contentuid="BG3AccessPadHold" version="1">[1] 길게 누르기</content>
   <content contentuid="BG3AccessTextField" version="1">입력란</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. 왼쪽 스틱 버튼이나 왼쪽 트리거를 누르면 시점이 돌아옵니다</content>
+  <content contentuid="BG3AccessPadCameraBack" version="1">. 왼쪽 스틱 버튼을 두 번 누르면 시점이 돌아옵니다</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">왼쪽 스틱 버튼</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">오른쪽 스틱 버튼</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
@@ -1260,6 +1260,10 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">모드 설정 닫힘</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">탐색</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">키 설정</content>
+  <content contentuid="BG3AccessModSettingsPagepadKeys" version="1">컨트롤러 버튼 설정</content>
+  <content contentuid="BG3AccessPadBindingHelp" version="1">이 기능의 패드 버튼입니다. 아직 변경할 수 없습니다.</content>
+  <content contentuid="BG3AccessPadBindingpadHelp" version="1">여기서 쓰는 버튼 안내</content>
+  <content contentuid="BG3AccessPadBindingpadHoldHelp" version="1">B와 보기 버튼으로 쓰는 모든 조합 안내</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">소리 안내</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">키 기본값 복원</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Enter를 누르면 엽니다. Esc를 누르면 뒤로 갑니다.</content>
@@ -1363,6 +1367,9 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">달러 기호</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">닫는 소괄호</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">별표</content>
+  <content contentuid="BG3AccessPadCameraBackCursorMode" version="1">. 왼쪽 스틱 버튼을 누르면 시점이 돌아오고 커서 모드가 꺼집니다</content>
+  <content contentuid="BG3AccessPadCursorModeOn" version="1">커서 모드 켜짐</content>
+  <content contentuid="BG3AccessPadCursorModeOff" version="1">커서 모드 꺼짐</content>
   <content contentuid="BG3AccessItemHolds" version="1">내용물: [1]</content>
   <content contentuid="BG3AccessItemHoldsNew" version="1">내용물: [1], 새 아이템 있음</content>
   <content contentuid="BG3AccessInventoryTakenOff" version="1">해제됨</content>

@@ -21,7 +21,7 @@ M.CONTROLLER = { Trade_c = true, Donate_c = true, MakeCamp = "MakeCampHolder", R
     -- The multiplayer pages (2026-12-19): the lobby and the character assignment read from
     -- their models, the server list, the connection settings and the crossplay friends generic.
     Lobby_c = true, CharacterAssign_c = true, LobbyBrowser_c = true, ConnectivityMenu_c = true,
-    FriendsList_c = true, CrossplayProfile_c = true }
+    FriendsList_c = true, CrossplayProfile_c = true, Report_c = true, SignUp_c = true }
 -- The followed screens that change only when the player acts (a11y-graph-host settledScreen).
 M.SETTLED = { Trade_c = true, Donate_c = true, Combine_c = true }
 

@@ -658,5 +658,57 @@ snapshot = assert(Host.snapshot())
 check(snapshot.follow and snapshot.key == "HDRCalibration" and snapshot.focusKey == "slider/BrightnessSlider"
     and entry(snapshot, "slider/BrightnessSlider").label == "Adjust until the logo is barely visible."
     and entry(snapshot, "slider/BrightnessSlider").value == "3", "the pad HDR page follows its focused slider")
+
+-- Report_c (Report_c.xaml, ContextName ReportContext): the reasons are radio buttons, the summary a
+-- text box, the prompts under them. It was read by nobody until it was listed in CONTROLLER.
+local cheating = node("RadioButton", { Name = "ReasonEntry", IsChecked = false }, { text("Cheating") })
+local summary = node("ls.LSTextBox", { Name = "Summary", Text = "" })
+local reportPad = node("ls.UIWidget", { Name = "Report_c", ContextName = "ReportContext" }, { node("Grid", { Name = "ReportRoot" }, {
+    text("Report Alex", "ReportTitle"),
+    node("StackPanel", { Name = "ReportReasons" }, { node("ItemsControl", { Name = "ReasonsList" }, { cheating }) }), summary,
+    node("StackPanel", { Name = "ButtonsHolder" }, { prompt("SelectReasonButton", "Select", "UIAccept"),
+        prompt("SubmitButton", "Submit", "UIMessageBoxY"), prompt("CloseButton", "Close", "UICancel") }) }) })
+reportPad.props.FocusedElement = cheating
+canvas.children = { hotbar, reportPad }
+snapshot = assert(Host.snapshot())
+check(snapshot.follow and snapshot.key == "Report" and snapshot.focusKey == "button/ReasonEntry",
+    "the pad's report page is followed, on the reason in focus: " .. tostring(snapshot.focusKey))
+check(entry(snapshot, "field/Summary").label == "What happened" and entry(snapshot, "button/SubmitButton").value == "Y",
+    "its summary is named and its prompts say their buttons")
+fresh(); Nav.start(); tick()
+check(has(last(), "Report Alex") and has(last(), "Cheating"), "opening says the page and the reason: " .. last())
+reportPad.props.FocusedElement = summary; tick()
+check(has(last(), "What happened"), "moving to the summary says it: " .. last())
+check(quiet(), "the pad's report page takes no key and presses nothing")
+Nav.stop()
+
+-- SignUp_c (Clairmont override SignUp_c.xaml, ContextName SignUp), its log-in step: each box is named
+-- by the line before it, and what stands in a password box is never said.
+local password = node("ls.LSPasswordBox", { Name = "PasswordEdit", Text = "hunter2" })
+local signUpPad = node("ls.UIWidget", { Name = "SignUp_c", ContextName = "SignUp" }, { node("StackPanel", { Name = "ScreenContainer" }, {
+    text("Log in", "Title"), text("Email", "Email"), node("ls.LSTextBox", { Name = "EmailEdit", Text = "" }),
+    text("Password", "Password"), password, node("ls.LSButton", { Name = "LoginBtn" }, { text("Log in") }) }) })
+signUpPad.props.FocusedElement = password
+canvas.children = { hotbar, signUpPad }
+snapshot = assert(Host.snapshot())
+check(snapshot.follow and snapshot.key == "SignUp" and snapshot.focusKey == "field/PasswordEdit"
+    and entry(snapshot, "field/PasswordEdit").label == "Password", "the pad's sign-up is followed, on the box in focus")
+fresh(); Nav.start(); tick()
+check(has(last(), "Password") and quiet(), "opening says the box and presses nothing: " .. last())
+for _, said in ipairs(spoken) do check(not has(said.text, "hunter2"), "the password is never said: " .. said.text) end
+Nav.stop()
+
+-- A pad page a panel names is read only when CONTROLLER lists it too: Report_c and SignUp_c were
+-- written and documented, and silent.
+do
+    local file = assert(io.open(root .. "/lua/a11y-graph-panels.lua", "rb"))
+    local source, pages = file:read("a"), 0
+    file:close()
+    for name in source:gmatch('pad = "([%w_]+)"') do
+        pages = pages + 1
+        check(PanelsGraph.CONTROLLER[name], name .. " is a panel's pad page and not in CONTROLLER")
+    end
+    check(pages > 15, "the panels' pad pages are found in the source: " .. pages)
+end
 canvas.children = {}
 print("graph-follow-panels: " .. checks .. " checks passed")

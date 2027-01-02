@@ -51,6 +51,18 @@ function M.new(host, K, T, P)
             keyHelp = P.padButtons.TRIGGERS and P.padChord("TRIGGERS"),
             back = P.padButtons and P.padButtons.BACK, keys = {} } or nil
     if pad then for button, key in pairs(P.padMenu) do pad.keys[P.padChord(button)] = key end end
+    -- A page of the layer's own on a screen the game drives (snapshot.padOwn, the BG3Access tab on
+    -- the pad's Options): besides the d-pad, A and B, every other button the game's page underneath
+    -- would answer is held back, and does nothing, so no press changes a setting of the game's
+    -- that is not said (review of #51, 2026-12-18). The bumpers are taken only where the snapshot
+    -- names an entry for them (padShoulders); View stays the reader's, both triggers the key list.
+    if pad then
+        pad.held = {}
+        for _, button in ipairs({ "X", "Y", "START", "LEFTSTICK", "RIGHTSTICK", "LEFTTRIGGER", "RIGHTTRIGGER" }) do
+            pad.held[#pad.held + 1] = P.padChord(button)
+        end
+        pad.shoulders = { [P.padChord("LEFTSHOULDER")] = "LEFT", [P.padChord("RIGHTSHOULDER")] = "RIGHT" }
+    end
     local openTooltip
     local function trace(message) if host.trace then host.trace(message) end end
     local function clearTooltips()
@@ -246,7 +258,8 @@ function M.new(host, K, T, P)
         -- A controller box with no focus of its own (MessageBox_c): its title already holds all of it.
         -- Where the game's cursor is not yet on anything listed (a container still filling), its
         -- first landing is said when it comes: the graph's own guess is not where the game is.
-        if title and n.snapshot.follow and not n.snapshot.focusKey then
+        -- The layer's own page on such a screen (padOwn) has its cursor, and says where it is.
+        if title and n.snapshot.follow and not n.snapshot.focusKey and not n.snapshot.padOwn then
             line = nil
             n.focusUnheard = { stop = n.snapshot.titleStop }
         end
@@ -562,7 +575,13 @@ function M.new(host, K, T, P)
             if (snapshot.padUse or snapshot.padPoint) and snapshot.focusKey and snapshot.focusKey ~= n.followKey then
                 n.padBrowsed = nil
             end
-            if snapshot.focusKey and not n.padBrowsed then n.graph:focus(snapshot.focusKey) end
+            if snapshot.focusKey and not n.padBrowsed then n.graph:focus(snapshot.focusKey)
+            elseif snapshot.padOwn and snapshot.initialKey then
+                -- The pad has no way from the tabs to the page: a cursor the keyboard left there goes
+                -- to the page's first row (review of blindadventurer/BG3Access#51).
+                local at, first = entryFor(n.state.curKey.key), entryFor(snapshot.initialKey)
+                if fresh or reset or not at or first and at.stop ~= first.stop then n.graph:focus(snapshot.initialKey) end
+            end
             n.pendingFocus = nil
             if changed or snapshot.focusKey ~= n.followKey then
                 local focused = snapshot.focusKey and entryFor(snapshot.focusKey)
@@ -740,10 +759,14 @@ function M.new(host, K, T, P)
             -- The press that brought it back is answered: not weighed again as one that left the
             -- focus in place (2026-12-07: back on the cloak slot from the experience bar, said twice).
             if host.padNavPress then n.padPressSeen, n.padPressFrom = host.padNavPress(), nil end
-        elseif n.focusUnheard and snapshot.follow and snapshot.titleStop then
+        elseif n.focusUnheard and snapshot.follow and not snapshot.noGameFocus then
             -- Still on nothing listed: the graph's own fallback entry is not the game's cursor,
             -- so neither its moves nor its state (a toggle turning "selected") are said. A screen
-            -- that holds nothing (an empty container) says so after its title, once.
+            -- that holds nothing (an empty container) says so after its title, once. Every such
+            -- screen, not the loot window alone: on the pad's Options the fallback is the chosen
+            -- tab, and RB said "not selected" as the game let go of it, cut off a moment later
+            -- by the next tab's name (heard 2026-12-18). A screen with no game focus at all
+            -- (noGameFocus: the naming page, the BG3Access tab) has the graph's cursor as its own.
             local unheard = n.focusUnheard
             if snapshot.emptyText and not unheard.emptySaid then
                 unheard.emptySaid = true
@@ -1265,6 +1288,22 @@ function M.new(host, K, T, P)
             if key then readerKey(READER_KEY[key] or key) end
             return
         end
+        -- A bumper the snapshot gives an entry: that entry is activated (a tab of the layer's own).
+        local shoulder = pad.shoulders[chord] and n.snapshot.padShoulders and n.snapshot.padShoulders[pad.shoulders[chord]]
+        if shoulder then
+            host.release()
+            n.serial = n.serial + 1
+            n.lastScan = -math.huge
+            local dispatched = host.perform(n.snapshot.context, shoulder, "activate")
+            trace("pad shoulder screen=" .. n.snapshot.key .. " key=" .. shoulder .. " dispatched=" .. tostring(dispatched))
+            return
+        end
+        -- The layer's own page: the d-pad, A and B are the keyboard's keys there.
+        if n.snapshot.padOwn then
+            local key = pad.keys[chord]
+            if key then operate(key) end
+            return
+        end
         -- A screen whose tooltip the game shows better pinned (the radial, on R3) names that
         -- button, and Back presses it: Back stays the key for a tooltip, as on the game's pages.
         local pin = n.snapshot.padPin and P.padButtons and P.padButtons[n.snapshot.padPin]
@@ -1316,8 +1355,12 @@ function M.new(host, K, T, P)
             return
         end
         local chords = { pad.open, pad.gameBack, pad.prompts, pad.keyHelp }
+        for chord, side in pairs(pad.shoulders) do
+            if n.snapshot.padShoulders and n.snapshot.padShoulders[side] then chords[#chords + 1] = chord end
+        end
+        if n.snapshot.padOwn then for _, chord in ipairs(pad.held) do chords[#chords + 1] = chord end end
         for chord, key in pairs(pad.keys) do
-            if n.reader.depth() > 0 or (n.snapshot.padBrowse and padBrowseKey(key))
+            if n.reader.depth() > 0 or n.snapshot.padOwn or (n.snapshot.padBrowse and padBrowseKey(key))
                 or (n.snapshot.padStep and PAD_STEP[key]) or (n.snapshot.padUse and PAD_STEP[key]) then
                 chords[#chords + 1] = chord
             end

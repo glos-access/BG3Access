@@ -817,7 +817,10 @@
   <content contentuid="BG3AccessSavesEmpty" version="1">No saves</content>
   <content contentuid="BG3AccessPadHold" version="1">hold [1]</content>
   <content contentuid="BG3AccessTextField" version="1">text field</content>
-  <content contentuid="BG3AccessPadCameraBack" version="1">. Left stick click or left trigger brings the view back</content>
+  <content contentuid="BG3AccessPadCameraBack" version="1">. Pressing the left stick twice brings the view back</content>
+  <content contentuid="BG3AccessPadCameraBackCursorMode" version="1">. Pressing the left stick brings the view back and ends cursor mode</content>
+  <content contentuid="BG3AccessPadCursorModeOn" version="1">Cursor mode on</content>
+  <content contentuid="BG3AccessPadCursorModeOff" version="1">Cursor mode off</content>
   <content contentuid="BG3AccessPadLeftStickPress" version="1">Left stick press</content>
   <content contentuid="BG3AccessPadRightStickPress" version="1">Right stick press</content>
   <content contentuid="BG3AccessPadPrompt" version="1">[1], [2]</content>
@@ -1356,6 +1359,10 @@
   <content contentuid="BG3AccessModSettingsClosed" version="1">Mod settings closed</content>
   <content contentuid="BG3AccessModSettingsPagenavigation" version="1">Navigation</content>
   <content contentuid="BG3AccessModSettingsPagekeys" version="1">Key bindings</content>
+  <content contentuid="BG3AccessModSettingsPagepadKeys" version="1">Controller bindings</content>
+  <content contentuid="BG3AccessPadBindingHelp" version="1">The pad's buttons for this; they cannot be changed yet.</content>
+  <content contentuid="BG3AccessPadBindingpadHelp" version="1">Name the keys that matter here</content>
+  <content contentuid="BG3AccessPadBindingpadHoldHelp" version="1">Name every chord under B and the View button</content>
   <content contentuid="BG3AccessModSettingsPageglossary" version="1">Audio glossary</content>
   <content contentuid="BG3AccessWorldSettingresetKeys" version="1">Restore default keys</content>
   <content contentuid="BG3AccessPressEnterToOpen" version="1">Press Enter to open. Escape goes back.</content>

@@ -137,9 +137,8 @@ local function readCamera()
     if not out.yaw and type(out.fields.RotationY)=="number" then out.yaw=(out.fields.RotationY-45)%360 end
     return out
 end
--- The game's pan mode (left stick click): the look-at point is off the character. Hysteresis,
--- so the camera's own lag behind a walking character never counts as a pan.
-local PAN_ON,PAN_OFF,CAMERA_EVERY=3,1.5,0.2
+-- How often the camera is read on the pad, in seconds.
+local CAMERA_EVERY=0.2
 -- How the character stands on the pad, sampled once a second and logged when it changes: the
 -- running and previewed task, the camera's modes and whether the character moved. A player
 -- who cannot walk shows up as the state that held (heard 2026-12-03: stuck after a Jump).
@@ -288,6 +287,8 @@ function M.new()
         function h.padPoll() return pad.PollPad() end
         function h.padEnabled(enabled) pad.SetPadEnabled(enabled) end
         function h.padTap(button) return pad.TapPad and pad.TapPad(button) or false end
+        -- Whether the game is in its pad mode, the extender's own word for the device in use.
+        function h.padMode() return pad.IsKeyboardMode ~= nil and not pad.IsKeyboardMode() end
     end
     -- One of the game's rule numbers from its Data.txt (HighGroundThreshold, ...), or the
     -- fallback when the extender cannot read it. Read once: the stats do not change in play.
@@ -1041,16 +1042,25 @@ function M.new()
         h.plain,h.hud=plain,hud
         part("hud")
         -- On the pad: the camera gives the listener's facing and, panned, the cursor.
-        local camera,aim,yaw
+        local camera,aim,yaw,cursorMode
         if not keyboard then
             local now=h.time()
             if not h.cameraAt or now-h.cameraAt>=CAMERA_EVERY then h.cameraAt=now; h.camera=soft(readCamera) end
             camera=h.camera
+            -- Whether the game's cursor mode is on, for a11y-world to say; nil when unread.
+            local mode=camera and camera.fields.TargetMode
+            if mode~=nil then cursorMode=mode==1 end
         end
         if camera and camera.aim then
             local dx,dz=camera.aim[1]-p[1],camera.aim[3]-p[3]
             local away=math.sqrt(dx*dx+dz*dz)
-            local pan=away>(h.pan and PAN_OFF or PAN_ON)
+            -- The game's cursor mode (left stick click), out of a fight: only then does the stick
+            -- move the camera's spot. How far that spot is says nothing: the view stays behind on
+            -- a walk the layer started, and until 2026-12-28 its distance counted as a pan there
+            -- (138 s on 2026-12-21, TargetMode 0 throughout). An action readied out of a fight
+            -- leaves TargetMode at 0 too: the cursor stays on the character while a target is chosen,
+            -- as the keyboard's stays where it is.
+            local pan=cursorMode==true
             if pan~=(h.pan==true) then
                 h.diagnostic("pan-mode",{pan=pan,distance=away})
             end
@@ -1159,6 +1169,7 @@ function M.new()
             context=scene,keyboard=keyboard,map=mapMode or nil,mapLookat=mapLookat,plain=plain,aim=aim,selector=selector,yaw=yaw,target=target,hovered=hovered,selectable=selectable,confirm=confirm,stick=not keyboard and _G.Pad and _G.Pad.leftStickPushed and _G.Pad.leftStickPushed() or nil,armed=hud.armed,radials=hud.radials==true,combat=combat and soft(function() return combat.CombatHandle end)~=nil,movement=movement(entity),
             stepHeight=tonumber((soft(function() return entity.ClientCharacter.Template.MovementStepUpHeight end))) or 0.6}
         h.actor.climbHeight=climbHeight(entity,h.actor)
+        h.actor.cursorMode=cursorMode
         part("actor")
         -- A jump of more than 15 m between two ticks is a door or ladder that carries the party
         -- (h.noteJump finds which, and its way back).

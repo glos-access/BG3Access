@@ -2185,30 +2185,49 @@ check(padHost.context().plain==false and padHost.status().hud.reason=="radial op
 uiData.AreRadialsOpen=false; check(padHost.context().plain==true,"closing the radial makes it plain again")
 minimap.props.DataContext=nil; minimap.GetProperty=nil; _G.WorldUI=nil
 padOwned=false; check(not padHost.context(),"unfocused, or chords switched off: the world yields as before")
--- The game's camera on the pad: its yaw is the listener's, and its pan mode (left stick
--- click) puts the cursor at its look-at point. Read from the camera entity, never the picking helper.
-local look,eye={0,0,10},{0,5,0}
-local camera={GameCameraBehavior={TargetCurrent={0,0,9},PlayerInControl=true,CameraMode=0},
-    Camera={Controller={WorldTransform={Translate=eye},LookAt=look}}}
+-- The game's camera on the pad: its yaw is the listener's, and its cursor mode (left stick click)
+-- puts the cursor at its look-at point. Read from the camera entity, never the picking helper.
+-- The fields are the extender's GameCameraBehavior (GameDefinitions/Components/Camera.h), with what
+-- the pad's logs gave them: TargetMode 0, or 1 in cursor mode, CameraMode 8 out of a fight and 9 in
+-- one (movement-state, 2026-12-02 to 08), and an eye that reads 0,0,0 (2026-12-03).
+local game=assert(loadfile(root.."/tests/game-fixture.lua"))().new()
 local entitiesWith=Ext.Entity.GetAllEntitiesWithComponent
-Ext.Entity.GetAllEntitiesWithComponent=function(kind) if kind=="GameCameraBehavior" then return {camera} end return entitiesWith(kind) end
 local clockBefore=now
 keyboard=false; padOwned=true; now=now+1000
-local panned=padHost.context()
-check(panned.aim and panned.aim[3]==10 and padHost.status().pan==true,"the look-at point far off the character is the pan cursor")
-check(math.abs(panned.yaw)<0.001,"the listener faces where the camera looks: north")
-local function lastPan() for i=#padHost.diagnostics,1,-1 do local row=padHost.diagnostics[i]; if row.kind=="pan-mode" then return row end end end
-local logged=lastPan()
-check(logged and logged.kind=="pan-mode" and logged.data.pan==true and type(logged.data.distance)=="number","the pan is logged with how far it went")
-camera.Camera.Controller.LookAt={10,0,0}; now=now+50
-check(padHost.context().aim[3]==10,"the camera is read at most five times a second")
-now=now+300; local turned=padHost.context()
-check(math.abs(turned.yaw-90)<0.001 and turned.aim[1]==10,"the yaw follows the camera turning east")
-camera.Camera.Controller.LookAt={2,0,0}; now=now+300
-check(padHost.context().aim,"a pan only ends close to the character (hysteresis)")
-camera.Camera.Controller.LookAt={1,0,0}; now=now+300
-local back=padHost.context()
-check(back.aim==nil and padHost.status().pan==false and lastPan().data.pan==false,"back on the character ends the pan")
+do
+    local function spot(x,z) return game.raw({x,0,z}) end
+    local behavior=game.struct("ecl::GameCameraBehavior",{TargetCurrent=spot(0,9),PlayerInControl=false,CameraMode=8,
+        TargetMode=0,SelectMode=false,AtLeashLimit=false,IsMoving=false,RotationY=45.0,Distance=12.0,FollowTarget=game.none})
+    local controller=game.struct("ls::CameraController",{WorldTransform=game.struct("Transform",{Translate=spot(0,0)}),LookAt=spot(0,10)})
+    local seen=game.entity({GameCameraBehavior=behavior,Camera=game.struct("ls::CameraComponent",{Active=true,Controller=controller})})
+    Ext.Entity.GetAllEntitiesWithComponent=function(kind) if kind=="GameCameraBehavior" then return {game.hand(seen)} end return entitiesWith(kind) end
+    local function read(wait) now=now+(wait or 300); return game.update(padHost.context) end
+    local function lastPan() for i=#padHost.diagnostics,1,-1 do local row=padHost.diagnostics[i]; if row.kind=="pan-mode" then return row end end end
+    -- 2026-12-21, 807688 to 807826: the mod walks the character, the view stays behind, TargetMode 0.
+    local left=read()
+    check(left.aim==nil and not padHost.status().pan,"a view left 10 m behind on a walk is no cursor: the character is")
+    check(math.abs(left.yaw)<0.001,"the listener faces where the camera looks: north")
+    check(left.cursorMode==false,"and the game's cursor mode is known to be off")
+    behavior.props.SelectMode=true
+    check(read().aim==nil,"an action readied out of a fight leaves the cursor on the character")
+    behavior.props.TargetMode=1
+    local panned=read()
+    check(panned.aim and panned.aim[3]==10 and padHost.status().pan==true,"in cursor mode the look-at point is the cursor")
+    check(panned.cursorMode==true,"and the mode is known to be on")
+    local logged=lastPan()
+    check(logged and logged.data.pan==true and type(logged.data.distance)=="number","the pan is logged with how far it went")
+    controller.props.LookAt=spot(1,0); behavior.props.RotationY=135.0
+    check(read(50).aim[3]==10,"the camera is read at most five times a second")
+    local near=read()
+    check(near.aim and near.aim[1]==1,"the first metre of a pan is followed too")
+    check(math.abs(near.yaw-90)<0.001,"the yaw follows the camera turning east")
+    behavior.props.TargetMode=0; controller.props.LookAt=spot(0,10)
+    check(read().aim==nil and padHost.status().pan==false and lastPan().data.pan==false,"leaving cursor mode ends the pan, before the view is back")
+end
+-- Written to from here on, which the fixture does not cover: a plain camera.
+local camera={GameCameraBehavior={TargetCurrent={0,0,9},PlayerInControl=true,CameraMode=8,TargetMode=0},
+    Camera={Controller={WorldTransform={Translate={0,0,0}},LookAt={1,0,0}}}}
+Ext.Entity.GetAllEntitiesWithComponent=function(kind) if kind=="GameCameraBehavior" then return {camera} end return entitiesWith(kind) end
 -- How the character stands, logged when it changes: the camera's select mode turning on shows.
 local function movementRows() local rows={}; for _,row in ipairs(padHost.diagnostics) do if row.kind=="movement-state" then rows[#rows+1]=row end end; return rows end
 now=now+1100; padHost.context()
@@ -2233,7 +2252,7 @@ check(b.XRotationSpeed==3 and b.XRotationSpeedMouse==2,"turned off, the camera t
 b.RotationY=80; padHost.keepNorth(false)
 check(b.RotationY==80,"and is left where the player turns it")
 Ext.Entity.GetAllEntitiesWithComponent=entitiesWith; now=clockBefore
-keyboard=true; check(padHost.context().keyboard==true and padHost.context().aim==nil,"the keyboard still owns when it is in use, with no camera read")
+keyboard=true; check(padHost.context().keyboard==true and padHost.context().aim==nil and padHost.context().cursorMode==nil,"the keyboard still owns when it is in use, with no camera read")
 Ext.Graph=nil
 keyboard=true; player.Level.LevelName="B"; h.context(); check(not h.surface({0,0,0}),"scene change forgets old terrain")
 check(not h.accept(snapshot),"delayed reply cannot cross a scene even for the same actor")

@@ -471,7 +471,11 @@ local function onKey(e)
         M.altDown = (keyPressed(e) == true)
         return
     end
-    if _G.WorldUI and _G.WorldUI.owns() then return end
+    -- These keys are the world layer's whenever it runs. Not by who owns the keyboard: the first
+    -- key after the pad comes before the layer's next tick has seen the device change, and went to
+    -- the old scanner in a11y-nav, another list with other categories. With navigation focus off
+    -- they are the game's.
+    if _G.WorldUI and _G.WorldUI.runs() then return end
 
     if keyPressed(e) ~= true then return end
     if M.editing and EDIT_KEYS[k] then return end
