@@ -1366,4 +1366,5 @@
   <content contentuid="BG3AccessItemHolds" version="1">내용물: [1]</content>
   <content contentuid="BG3AccessItemHoldsNew" version="1">내용물: [1], 새 아이템 있음</content>
   <content contentuid="BG3AccessInventoryTakenOff" version="1">해제됨</content>
+  <content contentuid="BG3AccessWorldtrLocalized" version="1">튀르키예어 Q</content>
 </contentList>

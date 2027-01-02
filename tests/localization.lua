@@ -106,6 +106,57 @@ for _, name in ipairs({ "Portefeuille", "Tournesol", "Campagnol", "Caissette", "
     "Porte de Baldur", "Carte de la Porte de Baldur", "Garde de la Porte de Baldur" }) do
     check(not nav.isLandmark(name), "French look-alike " .. name)
 end
+language = Fixture.install(root, "Turkish", { h43f4dbfeg0d62g49eegbecagad62630e032d = "native reaction" })
+check(language.t("CombatCostReaction", "reaction") == "native reaction", "prefer the game's label")
+language = Fixture.install(root, "Turkish")
+check(language.t("CombatCostReaction", "reaction") == "Reaksiyon", "Turkish fallback without game data")
+check(language.f("DialogueSkillCheck", "Skill check") == "Yetenek Denemesi", "Turkish skill check")
+check(language.t("ConstitutionSavingThrow") == "Dayanıklılık Kurtarma Atışı", "Turkish saving throw")
+check(language.t("SheetPrimaryAbility") == "ana kabiliyet", "Turkish primary ability")
+check(language.t("WorldBindingcombatLog") == "Dövüş günlüğü, önceki satır", "Turkish combat log binding")
+check(language.t("CombatNotInCombat") == "Dövüşte değilsin" and language.t("NotInCombat") == "Dövüşte değilsin",
+    "locative after a voiceless consonant")
+check(language.t("MinigameChaseGoalCub"):find("Puhuayı Yavrusunu ",1,true)
+    and language.t("MinigameChaseBeginCub"):find("Puhuayı Yavrusunun ",1,true)
+    and language.t("MinigameChaseTipCub"):find("Puhuayı Yavrusuna ",1,true), "compound noun cases")
+for _, name in ipairs({"Astarion", "Lae'zel", "Gölgeyürek", "Wyll", "İpek", "Işık"}) do
+    check(language.f("CombatTurnOf", "%s's turn", name) == name .. " karakterinin turu",
+        "preserve names without guessing their pronunciation: " .. name)
+end
+for handle, text in pairs(Fixture.read(root,"Turkish")) do
+    check(not text:find("%[%d+%]['’]?[A-Za-zçÇğĞıİöÖşŞüÜ]"), "avoid fixed suffixes on unknown arguments: " .. handle)
+end
+check(language.t("Chest")=="Beden Zırhı" and language.t("Pickpocket")=="Araklama", "equipment slot and theft panel")
+check(language.gset("schemeKeyboard")["Klavye"] and language.gset("schemeAuto")["Otomatik"] and language.gset("schemeController")["Kontrol Cihazı"],
+    "Turkish input captions")
+A11y = assert(loadfile(root .. "/lua/a11y-menu.lua"))()
+nav = assert(loadfile(root .. "/lua/a11y-nav.lua"))()
+for _, name in ipairs({ "Kapı", "Tahta Sandık", "Merdiven", "Gizli Geçit", "Çıkış", "Taş Köprü",
+    "Kamp Sandığı", "Mahzen Kapısı", "GİZLİ GEÇİT", "ÇIKIŞ", "Fıçı", "Yağ Fıçısı", "Manivela",
+    "Kamp Ateşi", "Taş Merdivenler", "Kanalizasyon Girişi", "Dağ Geçidi", "Baldur Geçidi Kapısı" }) do
+    check(nav.isLandmark(name), "Turkish landmark " .. name)
+end
+for _, name in ipairs({ "Kapı Anahtarı", "Sandık Anahtarı", "Baldur Geçidi", "Mezarlık Bekçisi",
+    "BALDUR GEÇİDİ", "Kamp Sandığı Anahtarı", "Kapıcı", "Köprü Muhafızı", "Fıçı Kapağı Anahtarı" }) do
+    check(not nav.isLandmark(name), "Turkish look-alike " .. name)
+end
+check(language.decimal()=="," and language.plural(1,"Turn","turn")=="1 tur"
+    and language.plural(12,"Turn","turn")=="12 tur", "Turkish counts and decimal separator")
+local keys = assert(loadfile(root .. "/lua/a11y-world-keys.lua"))()
+for _, binding in ipairs(keys.defaults) do
+    check(language.t("WorldBinding" .. binding.id, "") ~= "", "Turkish action " .. binding.id)
+end
+check(keys.label(keys.chord("PAGEDOWN", 2)) == "Ctrl+Sayfa aşağı", "Turkish scanner chord")
+check(language.keyLabel("Shift+Page Up") == "Shift+Sayfa yukarı", "Turkish game chord")
+check(language.keyLabel("Num -") == "Num -", "Turkish keypad unchanged")
+check(language.keyboardLayout()=="trq" and language.keyName("SEMICOLON")=="Ş", "automatic Turkish Q")
+check(language.keyName("W") == "W", "Turkish letter unchanged")
+check(language.keyLabel("Shift+Backspace") == "Shift+Backspace", "Turkish Backspace chord")
+check(language.keyLabel("Home") == "Home" and language.keyLabel("End") == "End", "Turkish navigation key names")
+check(language.f("PositionOf", "%d of %d", 1, 8) == "1/8", "Turkish list position")
+check(language.f("PositionOf", "%s of %s", 18, 24) == "18/24", "Turkish health")
+check(language.f("CombatTargetChosenPool", "%s %d %d %d", "Gale", 2, 3, 7) == "Gale, hedef 2/3. Kalan sağlık puanı 7", "Turkish target position")
+check(language.t("GraphRoleComboBox") == "seçim kutusu" and language.t("GraphRoleSlider") == "sürgü", "Turkish NVDA controls")
 -- Korean has one form for every count, and a landmark word must end its word.
 language = Fixture.install(root, "Korean")
 for _, example in ipairs({ { 0, "0줄" }, { 1, "1줄" }, { 2, "2줄" }, { 21, "21줄" } }) do

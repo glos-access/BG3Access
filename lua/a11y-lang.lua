@@ -34,8 +34,67 @@ local function isHandle(s)
 end
 M.isHandle = isHandle
 
+-- Standalone game labels verified against the same handles in English.pak and
+-- Turkish.pak. Keep full sentences and inflected forms in the mod resources.
+local turkishGameLabels = {
+    Chest = "hb5c52d20g6855g4929ga78ege3fe776a1f2e", -- Breast equipment slot, not a container
+    Expertise = "h601ff4c6g67b8g4f32gaaf7g8b29d6daa426",
+    SheetExpertise = "h314e6b7ege3a1g4333g8798g461554dfda30",
+    Loot = "h3aec364egc5eag4821ga287gf546a6c4b49f",
+    Accept = "h2d6aa236g5a59g4ff3ga31bgd7b4f44b98e8",
+    CampCancel = "h01d5c470g61bfg498cgb17eg7be425444fa5",
+    ChannelDivinity = "h2830ddb0g6112g4557gb701gaaa65998837b",
+    ChannelOath = "h2da99030g63cbg4d3egb77bg91a0985eee6d",
+    CharacterSheet = "h4ab6b2fdg5261g44d1ga00cg272b0cfb400f",
+    CombatBegins = "h478895a1g83b5g4667ga9e7g769579c6fc33",
+    CombatBonusAction = "h1920d538g5572g4cf1g9473g213c48de26a6",
+    CombatCostAction = "h420f4742g1f0dg4d44gb326g4a8f7547b7a3",
+    CombatCostBonus = "h1920d538g5572g4cf1g9473g213c48de26a6",
+    CombatCostReaction = "h43f4dbfeg0d62g49eegbecagad62630e032d",
+    CombatDown = "h371b7c23g65beg45f4g8680gbcd03907e57f",
+    CombatHudOrder = "ha94e6899gacd1g4c07gbb3eg163c4bdc625b",
+    CombatHudReactions = "h2fda2a98g24aeg4745ga96fg486c04590c4e",
+    CombatHudTitle = "h9de08869g5612g419fgbccbg4655074a1030_20",
+    CombatNotYourTurn = "h41ac0b46gc9b7g4036g9e95g3700abe2e17d",
+    CombatProvokes = "ha622b8f7gecf0g44c8gb8abgca896b1c48ef",
+    CombatReaction = "h43f4dbfeg0d62g49eegbecagad62630e032d",
+    DeflectMissiles = "h10d4c3abg221ag4bd0gbd2fgdcf74b18420c",
+    DialogueSkillCheck = "h399d7158g307bg4461gac96g91901887f9ac",
+    DraconicAncestry = "h0c3daa33g7929g4374g97f6ge80c17e09367",
+    ExamineSurfaces = "h9b1a562cg1338g4b73g9a59gca829c7b4a85",
+    GlossaryContainer = "h53036495g7042g4fceg9318g99ad1bf3c679",
+    Health = "h5e627b38g215bg454eg8e85g46dbe2d20775",
+    HonourMode = "h3bc72102g9b47g435fgaec8ga45b31d79bc5",
+    KeysPadTapJump = "h281a63bcg7911g4ac6ga0ecga55b852e4558",
+    LayOnHands = "h4afff1a2g3fd3g42a0g9584g4e4956b3e46d",
+    LongRest = "h05335aecg62a0g4ba3g99bagb551af262607",
+    ModsInstalled = "h26846b3cgd238g4eb4g913ag60e5dce34ddc",
+    OffHandAttack = "hf73801a6gde88g4782g97f2g369080579e43",
+    Party = "h5d99de50g3440g44d3g8a93g7c4eb7333ca7",
+    Pickpocket = "hb2afb52egf3f9g4746ga757g0ee6378c99b3",
+    RaceSkills = "h5cba8e35g057eg4e08g84f2g186b89ba12cc",
+    RageCharge = "h9ab8a586ge792g408bg9402g233b81003b14",
+    Reaction = "h43f4dbfeg0d62g49eegbecagad62630e032d",
+    SaveHonourMode = "h3bc72102g9b47g435fgaec8ga45b31d79bc5",
+    SheetVulnerable = "h8be9d2bbg3c2fg47e3gb138g54082b5c882a",
+    SorceryPoint = "hb4557cd6g4b5bg494fgbaeag88df26416060",
+    SpellbookPrepared = "h231bab7cg6576g4ff8g8b1bg6dd26756c296",
+    SpellbookPreparedList = "h9d690e3fg8baag4917ga818gf127b3da7b93",
+    TadpolePowers = "h0a1de833g9d4bg43dfg9d5fg9cdf6534f6c8",
+    Throw = "h384fad5cg7e40g4235g87e6g8af119bab007",
+    VanityClothes = "h31cc9af5g00afg4a83g82f4g8c8e93439ae0",
+    Waypoint = "h2020fdf6g224eg40cfg80ecg91fed5d32d11",
+    Waypoints = "h4dd789bfg24f5g40f6gadccg5a6e39287311",
+    WorldBindingcombatOrder = "ha94e6899gacd1g4c07gbb3eg163c4bdc625b",
+}
+
 function M.t(key, fallback)
     if type(key) ~= "string" then return fallback or key end
+    local gameHandle = M.lang == "tr" and turkishGameLabels[key]
+    if gameHandle then
+        local label = soft(function() return Ext.Loca.GetTranslatedString(gameHandle, "") end)
+        if type(label) == "string" and label ~= "" and label ~= gameHandle then return label end
+    end
     local handle = isHandle(key) and key or ("BG3Access" .. key)
     local text = soft(function() return Ext.Loca.GetTranslatedString(handle, fallback) end)
     if type(text) == "string" and text ~= "" and text ~= handle then return text end
@@ -145,14 +204,16 @@ M.GAME = {
     -- English game.
     inputModeRow    = { h = { "h8fd300d1gebfdg4ccfg8f56g4a47bc3e434e" } },
     schemeAuto      = { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_0" }, en = { "Automatic" }, ru = { "Авто" }, de = { "Automatisch" },
-                        pl = { "Automatycznie" }, fr = { "Automatique" }, ko = { "자동" } },
+                        pl = { "Automatycznie" }, fr = { "Automatique" }, ko = { "자동" }, tr = { "Otomatik" } },
     schemeKeyboard  = { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_1" }, en = { "Keyboard only" }, ru = { "Клавиатура" }, de = { "Tastatur" },
-                        pl = { "Tylko klawiatura" }, fr = { "Clavier uniquement", "Clavier" }, ko = { "키보드 전용" } },
+                        pl = { "Tylko klawiatura" }, fr = { "Clavier uniquement", "Clavier" }, ko = { "키보드 전용" },
+                        tr = { "Klavye" } },
     schemeController= { h = { "habe6b14fge373g4d19g86c6g2f48faa77fed_2",
                               "h8477d7d0gd300g4038g900cg9fba6ea3f776" },
                         en = { "Controller only", "Controller" }, ru = { "Контроллер" },
                         de = { "Controller" }, pl = { "Tylko kontroler", "Kontroler" },
-                        fr = { "Manette uniquement", "Manette" }, ko = { "컨트롤러 전용", "컨트롤러" } },
+                        fr = { "Manette uniquement", "Manette" }, ko = { "컨트롤러 전용", "컨트롤러" },
+                        tr = { "Kontrol Cihazı", "Kontrol cihazı" } },
 
     -- The buttons under the dialogue box. The strict reading takes the line from
     -- `TextBodyContainer` and never sees these; this set is what keeps the broad fallback from
@@ -185,7 +246,7 @@ M.GAME = {
     -- What that much food buys, which is the one line of the camp panel worth hearing whole.
     -- A root rather than a handle: the panel writes a sentence around the words, so what is
     -- wanted is the part of "Enough for a Long Rest" that stays put, matched in lower case.
-    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" }, fr = { "repos" }, ko = { "휴식" } },
+    longRest        = { en = { "rest" }, ru = { "отдых" }, de = { "rast" }, pl = { "odpocz" }, fr = { "repos" }, ko = { "휴식" }, tr = { "dinlen" } },
 }
 
 local resolved = {}
@@ -254,6 +315,26 @@ function M.dice() return M.t("DiceSeparator", "d") end
 --- list here loses the landmark category and nothing else; everything the game itself marks
 --- on the map is still found, since that comes from the journal index and carries no words at
 --- all.
+-- Turkish compound nouns can change their final consonant (sandık -> sandığı).
+-- Match attested heads of item names, not arbitrary suffixes or a noun in
+-- the middle of an unrelated label such as "Sandık Anahtarı".
+local turkishHeads = {}
+for word in ([[
+    kapı kapısı geçit geçidi sandık sandığı kapak kapağı merdiven merdiveni merdivenler
+    fıçı fıçısı giriş girişi çıkış çıkışı köprü manivela manivelası portal portalı
+    sunak sunağı mezar mezarı kabir harabeler harabeleri rıhtım rıhtımı kasa kasası
+    mahzen mahzeni kule kulesi
+]]):gmatch("%S+") do turkishHeads[word] = true end
+function M.turkishLandmark(name)
+    if type(name) ~= "string" then return false end
+    -- Windows locale byte-wise lower() can corrupt UTF-8. Fold ASCII only
+    -- after handling the two Turkish I forms and the other non-ASCII letters.
+    local s = name:gsub("I","ı"):gsub("İ","i"):gsub("Ş","ş"):gsub("Ç","ç")
+        :gsub("Ğ","ğ"):gsub("Ö","ö"):gsub("Ü","ü"):gsub("[A-Z]",string.lower):gsub("%s+$","")
+    if s:match("baldur geçidi$") then return false end
+    return turkishHeads[s:match("%S+$")] == true or s:match("kamp ateşi$") ~= nil
+end
+
 M.LANDMARKS = {
     ru = {
         "вер",      -- дверь
@@ -460,6 +541,12 @@ function M.stemTail() return M.STEM_TAIL[M.lang] or 2 end
 -- printed W (heard 2026-12-16: jump is Ctrl+W there). Key names are said as printed on the
 -- player's keyboard: `names` maps the mod's own key names, `printed` a key as the game writes it.
 M.LAYOUTS = {
+    trq = {
+        names = { SEMICOLON="Ş", APOSTROPHE="İ", COMMA="Ö", PERIOD="Ç", SLASH=".",
+            BACKSLASH=",", NONUSHASH=",", LEFTBRACKET="Ğ", RIGHTBRACKET="Ü", MINUS="*", EQUALS="-" },
+        printed = { [";"]="Ş", ["'"]="İ", [","]="Ö", ["."]="Ç", ["/"]=".",
+            ["\\"]=",", ["["]="Ğ", ["]"]="Ü", ["-"]="*", ["="]="-" },
+    },
     azerty = {
         names = { A = "Q", Q = "A", W = "Z", Z = "W", M = ",", SEMICOLON = "M", COMMA = ";",
             PERIOD = ":", SLASH = "!", APOSTROPHE = "ù", LEFTBRACKET = "^", RIGHTBRACKET = "$", MINUS = ")",
@@ -479,6 +566,7 @@ M.LAYOUTS = {
 M.layout = _G.Lang and _G.Lang.layout or "auto"
 function M.keyboardLayout()
     if M.LAYOUTS[M.layout] or M.layout == "qwerty" then return M.layout end
+    if M.lang == "tr" then return "trq" end
     if M.lang == "fr" then return "azerty" elseif M.lang == "de" then return "qwertz" end
     return "qwerty"
 end
@@ -499,12 +587,38 @@ M.SIGN_WORDS = {
     [")"] = { "KeySignRightParen", "right parenthesis" }, ["*"] = { "KeySignAsterisk", "asterisk" },
 }
 local function signWord(sign)
+    if sign == "." then return M.t("SpokenKeyPERIOD", "Period") end
+    if sign == "-" then return M.t("NumberKeyMinus", "Minus") end
     local word = sign and M.SIGN_WORDS[sign]
     return word and M.t(word[1], word[2]) or sign
 end
 
+-- Speak scan-code labels without changing the actual bindings.
+local spokenKeys = {
+    PAGEUP = "SpokenKeyPAGEUP",
+    PAGEDOWN = "SpokenKeyPAGEDOWN",
+    UP = "SpokenKeyUP",
+    DOWN = "SpokenKeyDOWN",
+    LEFT = "SpokenKeyLEFT",
+    RIGHT = "SpokenKeyRIGHT",
+    BACKSPACE = "SpokenKeyBACKSPACE",
+    SPACE = "SpokenKeySPACE",
+    HOME = "SpokenKeyHOME",
+    END = "SpokenKeyEND",
+    DELETE = "SpokenKeyDELETE",
+    PERIOD = "SpokenKeyPERIOD",
+    SLASH = "SpokenKeySLASH",
+    APOSTROPHE = "SpokenKeyAPOSTROPHE",
+    LEFTBRACKET = "SpokenKeyLEFTBRACKET",
+    RIGHTBRACKET = "SpokenKeyRIGHTBRACKET",
+    RETURN = "KeyEnter", COMMA = "KeySignComma", SEMICOLON = "KeySignSemicolon",
+    BACKSLASH = "KeyBackslash", MINUS = "NumberKeyMinus", EQUALS = "NumberKeyEquals",
+}
 function M.keyName(name)
     local layout = M.LAYOUTS[M.keyboardLayout()]
+    if M.lang == "tr" and spokenKeys[name] and not (layout and layout.names[name]) then
+        return M.t(spokenKeys[name], name)
+    end
     return layout and layout.names[name] and signWord(layout.names[name]) or name
 end
 
@@ -518,6 +632,14 @@ end
 
 -- A whole key label as the game writes it ("CTRL + Z", "Shift+;"): every single-key part of it.
 function M.keyLabel(label)
+    if M.lang == "tr" and type(label) == "string" then
+        local prefix, key = label:match("^(.*%+%s*)([^+]+)$")
+        if not key then prefix, key = "", label end
+        if key then
+            local code = key:upper():gsub("%s", "")
+            if spokenKeys[code] then return prefix .. M.keyName(code) end
+        end
+    end
     local layout = M.LAYOUTS[M.keyboardLayout()]
     if type(label) ~= "string" or not layout or not gameLabelsPrinted() then return label end
     -- A keypad key ("Num -") is the same on every layout.

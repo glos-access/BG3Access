@@ -1,6 +1,6 @@
 # BG3 Access: all keys
 
-[Русская версия](keys.ru.md) · [Wersja polska](keys.pl.md) · [Version française](keys.fr.md) · [한국어판](keys.ko.md) · [Back to the README](../README.md)
+[Русская версия](keys.ru.md) · [Wersja polska](keys.pl.md) · [Version française](keys.fr.md) · [한국어판](keys.ko.md) · [Türkçe](keys.tr.md) · [Back to the README](../README.md)
 
 Every key the mod uses, grouped by where you are in the game. Each section is a heading, so
 with NVDA you can jump between them with H; each key is one list item.
@@ -471,11 +471,17 @@ Navigation:
 - Keep the camera facing north (on by default).
 - Camera follows the cursor (on by default; see [exploration cursor](#the-world-exploration-cursor)).
 - Keyboard layout: automatic (by the game's language: AZERTY in French, QWERTZ in German,
-  QWERTY otherwise), QWERTY, AZERTY or QWERTZ. Keys are said as printed on your keyboard, signs by
+  Turkish Q in Turkish, QWERTY otherwise), QWERTY, AZERTY, QWERTZ or Turkish Q. Keys are said as printed on your keyboard, signs by
   their word ("comma", "asterisk"): the game names them by their QWERTY place, so on AZERTY its
   Ctrl+Z (jump) is said, and pressed, as Ctrl+W. In German on automatic, the mod's own keys are
   said as printed on QWERTZ and the game's key labels as the game writes them. A French game with a
   Canadian (QWERTY) keyboard picks its layout here.
+- Turkish Q uses period for enemies, comma for allies and Home for
+  the cursor. Shift goes backwards and Ctrl with comma or period goes up or down a
+  floor. On Turkish Q, Ş plays the route sound, Shift+Ş checks threats and İ
+  examines the cursor target. The action bar keeps its own number assignment key.
+  Turkish Q initially inherits compatible bindings and saves its changes separately. Restoring default keys affects only
+  the selected set. See the [Turkish Q guide](keyboard.tr.md).
 - Pad chords and Pad layout (see [Controller](#controller)).
 - Restore navigation defaults (the keys stay as they are).
 

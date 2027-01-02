@@ -4,7 +4,7 @@ local M = {}
 M.scan = { A=4,B=5,C=6,D=7,E=8,F=9,G=10,H=11,I=12,J=13,K=14,L=15,M=16,
     N=17,O=18,P=19,Q=20,R=21,S=22,T=23,U=24,V=25,W=26,X=27,Y=28,Z=29,
     RETURN=40,ESCAPE=41,BACKSPACE=42,TAB=43,SPACE=44,MINUS=45,EQUALS=46,
-    LEFTBRACKET=47,RIGHTBRACKET=48,BACKSLASH=49,SEMICOLON=51,APOSTROPHE=52,
+    LEFTBRACKET=47,RIGHTBRACKET=48,BACKSLASH=49,NONUSHASH=50,SEMICOLON=51,APOSTROPHE=52,
     COMMA=54,PERIOD=55,SLASH=56,F1=58,F2=59,F3=60,F4=61,F5=62,F6=63,
     F7=64,F8=65,F9=66,F10=67,F11=68,F12=69,HOME=74,PAGEUP=75,DELETE=76,
     END=77,PAGEDOWN=78,RIGHT=79,LEFT=80,DOWN=81,UP=82,KP_ENTER=88,KP_5=93 }
@@ -208,17 +208,32 @@ end
 M.padMenu={DPAD_UP="UP",DPAD_DOWN="DOWN",DPAD_LEFT="LEFT",DPAD_RIGHT="RIGHT",A="RETURN",B="ESCAPE"}
 -- Returns the bindings and their map; on a clash nil, the reason, and the ids of the actions it
 -- is between.
-function M.build(overrides)
+-- On Turkish Q the printed period is US Slash. The comma beside Enter
+-- can arrive as either Backslash or Non-US Hash, as in the action bar.
+local trDefaults={
+    reviewToCursor={M.chord("HOME")},
+    enemies={M.chord("SLASH")}, enemiesPrevious={M.chord("SLASH",1)},
+    allies={M.chord("BACKSLASH")}, alliesPrevious={M.chord("BACKSLASH",1)},
+    upFloor={M.chord("BACKSLASH",2)}, downFloor={M.chord("SLASH",2)},
+}
+function M.build(overrides,localized)
     local result,map={},{}
     for _,entry in ipairs(M.defaults) do
         local copy={id=entry.id,label=entry.label,repeatable=entry.repeatable,held=entry.held,chords={}}
-        local keys=overrides and overrides[entry.id] or entry.chords
-        if type(keys)~="table" or #keys==0 then keys=entry.chords end
+        local defaults=localized and trDefaults[entry.id] or entry.chords
+        local keys=overrides and overrides[entry.id] or defaults
+        if type(keys)~="table" or #keys==0 then keys=defaults end
         for _,key in ipairs(keys) do
             if type(key)~="number" or key%1~=0 or key<0 or key>=4096 or key%512<4 or key%512>=224 or map[key] then
                 return nil,"Conflicting or invalid key binding",{entry.id,map[key] and map[key].id}
             end
             map[key]=copy; copy.chords[#copy.chords+1]=key
+            if localized and (key%512==49 or key%512==50) then
+                local alias=key%512==49 and key+1 or key-1
+                map[alias]=copy
+                copy.aliases=copy.aliases or {}
+                copy.aliases[#copy.aliases+1]=alias
+            end
         end
         result[#result+1]=copy
     end
@@ -227,11 +242,11 @@ end
 -- The saved keys, each kept unless it clashes: a new default on a key the player had given to
 -- something else threw every saved key away (review of #17, 2026-12-22). Only the player's key in
 -- the clash goes back to its default. Returns the keys kept and the ids of those given up.
-function M.restore(saved)
+function M.restore(saved,localized)
     local kept,dropped={},{}
     for id,chords in pairs(type(saved)=="table" and saved or {}) do kept[id]=chords end
     while true do
-        local ok,_,clash=M.build(kept)
+        local ok,_,clash=M.build(kept,localized)
         if ok then return kept,dropped end
         local id=kept[clash[1]] and clash[1] or clash[2]
         if kept[id]==nil then return {},dropped end

@@ -98,7 +98,8 @@ function M.new(host,keys,audio,combat,field,minigames)
     if n.config.units~="metres" and n.config.units~="feet" then n.config.units="metres" end
     if n.config.padLayout~="dpad" and n.config.padLayout~="chords" then n.config.padLayout="dpad" end
     if not FOOTSTEP_LEVELS[n.config.footstepVolume] then n.config.footstepVolume=defaults.footstepVolume end
-    local layouts={layoutAuto="auto",qwerty="qwerty",azerty="azerty",qwertz="qwertz"}
+    local layouts={layoutAuto="auto",qwerty="qwerty",azerty="azerty",qwertz="qwertz",
+        trLocalized="trq"}
     if not layouts[n.config.keyboardLayout] then n.config.keyboardLayout=defaults.keyboardLayout end
     -- The layout key names are said in (a11y-lang), here and in the graph's screens alike.
     function n.applyLayout() if _G.Lang then _G.Lang.layout=layouts[n.config.keyboardLayout] end end
@@ -107,8 +108,19 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- The off switch is the extender's, for the graph's pad chords too: apply the saved setting
     -- when the layer starts, not only once the world first has a character.
     if host.padEnabled then n.padEnabled=n.config.padChords; host.padEnabled(n.padEnabled) end
-    n.config.bindings,n.keysGivenUp=keys.restore(n.config.bindings)
-    n.bindings,n.keymap=assert(keys.build(n.config.bindings))
+    -- First use inherits compatible overrides. Never overwrite the original set.
+    if type(saved.trBindings)=="table" then n.config.trBindings=saved.trBindings end
+    function n.bindingProfile()
+        local localized=n.config.keyboardLayout=="trLocalized" or
+            (n.config.keyboardLayout=="layoutAuto" and _G.Lang and _G.Lang.lang=="tr")
+        return localized and "trBindings" or "bindings",localized
+    end
+    function n.loadBindings()
+        local field,localized=n.bindingProfile()
+        n.config[field],n.keysGivenUp=keys.restore(n.config[field] or n.config.bindings,localized)
+        n.bindings,n.keymap=assert(keys.build(n.config[field],localized))
+    end
+    n.loadBindings()
     n.padMenu={}
     for button,key in pairs(keys.padMenu or {}) do n.padMenu[keys.padChord(button)]=keys.chord(key) end
     n.audio=audio.new(host)
@@ -2071,7 +2083,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         {key="marks",label="Own marks",boolean=true},
         -- Keys are said as printed on this keyboard (a11y-lang keyboard layouts); "automatic"
         -- goes by the game's language (AZERTY in French, QWERTZ in German, QWERTY otherwise).
-        {key="keyboardLayout",label="Keyboard layout",values={"layoutAuto","qwerty","azerty","qwertz"}},
+        {key="keyboardLayout",label="Keyboard layout",values={"layoutAuto","qwerty","azerty","qwertz","trLocalized"}},
     }
     -- The mod settings: one model for both ways in, Ctrl+Shift+M here and the BG3Access tab the
     -- graph adds to the game's Options (a11y-graph-host, through n.settings). Three pages: the
@@ -2126,6 +2138,7 @@ function M.new(host,keys,audio,combat,field,minigames)
             n.config[row.key]=row.values[(index-1+dir)%#row.values+1]
         else n.config[row.key]=math.max(row.min,math.min(row.max,n.config[row.key]+dir*row.delta)) end
         if row.key=="primary" then n.overlay=n.config.primary end
+        if row.key=="keyboardLayout" then n.loadBindings(); release() end
         save(); return true
     end
     -- Each page restores its own: the settings leave the keys alone, the keys the settings.
@@ -2133,8 +2146,9 @@ function M.new(host,keys,audio,combat,field,minigames)
         if row.reset then
             for k,v in pairs(defaults) do if k~="bindings" then n.config[k]=v end end
             n.overlay=n.config.primary
-        elseif row.resetKeys then n.config.bindings={}; n.bindings,n.keymap=assert(keys.build())
+        elseif row.resetKeys then n.config[n.bindingProfile()]={}
         else return false end
+        n.loadBindings()
         save(); return true
     end
     -- What a binding waiting for its new key captures: every key with every modifier.
@@ -2150,11 +2164,12 @@ function M.new(host,keys,audio,combat,field,minigames)
         local key=chord%512
         if key==keys.scan.ESCAPE then return "cancelled" end
         if key>=224 then return nil end
-        local override={}; for k,v in pairs(n.config.bindings) do override[k]=v end
+        local field,localized=n.bindingProfile()
+        local override={}; for k,v in pairs(n.config[field]) do override[k]=v end
         override[id]={chord}
-        local bindings,map=keys.build(override)
+        local bindings,map=keys.build(override,localized)
         if not bindings then return "conflict" end
-        n.config.bindings=override; n.bindings,n.keymap=bindings,map
+        n.config[field]=override; n.bindings,n.keymap=bindings,map
         save(); return "bound"
     end
     -- The graph's capture, where the world holds no keys of its own (the Options): the next
@@ -2905,7 +2920,12 @@ function M.new(host,keys,audio,combat,field,minigames)
             else for _,key in ipairs({"UP","DOWN","LEFT","RIGHT","RETURN","KP_ENTER","ESCAPE","SPACE","HOME","END"}) do chords[#chords+1]=keys.chord(key) end end
         else
             for _,binding in ipairs(n.bindings) do
-                if n.enabled or binding.id=="toggle" then for _,chord in ipairs(binding.chords) do chords[#chords+1]=chord end end
+                if n.enabled or binding.id=="toggle" then
+                    for _,chord in ipairs(binding.chords) do chords[#chords+1]=chord end
+                    if binding.aliases then
+                        for _,chord in ipairs(binding.aliases) do chords[#chords+1]=chord end
+                    end
+                end
             end
             if n.enabled and n.actor.keyboard~=false and n.actor.plain and not n.map and host.summonSlot then
                 local slot=host.summonSlot(n.actor)
