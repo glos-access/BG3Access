@@ -1097,6 +1097,7 @@ function M.new()
             local sameLevel=(h.level or h.scene and h.scene:match("^(.*)/[^/]*$"))==level
             h.scene=scene; h.level=level; h.visible={}; h.sides={}; h.forgetGone(); h.states={}; h.known={}; h.knownCount=0; h.sightAt=-math.huge
             if not sameLevel then
+                h.talkAnnounced,h.talkCamp=nil,nil
                 h.playtest("level",{level=level})
                 if h.noteLevel then h.noteLevel(level) end
             end
@@ -3270,6 +3271,7 @@ function M.new()
         local markers=node and h.mapModel(node).Markers
         if not markers then return nil end
         local quests,people,missing,traderMarks={},{},0,{}
+        local campChest
         for i=1,count(markers) do
             local m=uiProps(soft(function() return markers[i] end))
             local at=m.WorldPos
@@ -3280,9 +3282,15 @@ function M.new()
                 quests[#quests+1]={handle=tostring(m.Name),name=loca(m.Name) or h.translate("Worldquests","quest target"),
                     quest=loca(quest.Title),title=type(quest.Title)=="string" and quest.Title or nil,
                     position={at[1],m.Height,at[2]}}
+            elseif m.Type=="CampChest" then
+                local pos=pair(at)
+                if pos then campChest={pos[1],0,pos[2]} end
             elseif kind then
-                local id=uiProps(m.GameObject).EntityUUID
-                if type(id)=="string" and #id==36 then people[#people+1]={id=id,kind=kind,trader=m.Type=="Trader" or nil}
+                local object=uiProps(m.GameObject)
+                local id=object.EntityUUID
+                if type(id)=="string" and #id==36 then
+                    people[#people+1]={id=id,kind=kind,trader=m.Type=="Trader" or nil,
+                        wantsTalk=object.WantsToTalk,markerName=object.WantsToTalk==true and loca(m.Name) or nil}
                 elseif m.Type=="Trader" and type(at)=="table" and tonumber(at[1]) and tonumber(at[2]) then
                     traderMarks[#traderMarks+1]={at[1],tonumber(m.Height),at[2],name=loca(m.Name)}
                 else missing=missing+1 end
@@ -3326,10 +3334,10 @@ function M.new()
             h.minimapTraderState=traderState
             h.diagnostic("minimap-trader-marks",{marks=#traderMarks,matched=matched,held=held,apart=apart})
         end
-        return quests,people
+        return quests,people,campChest
     end
     function h.readQuestMarkers(node) return (h.readMinimap(node)) end
-    function h.readMinimapPeople(node) return select(2,h.readMinimap(node)) end
+    function h.readMinimapPeople(node) return (select(2,h.readMinimap(node))) end
     -- The journal's map, for the map cursor (a11y-world map mode, 2026-12-20;
     -- docs/world-navigation.md). Everything here is what the game's map draws, read from the map page's
     -- own data context: CurrentPlayer.WorldMap, the same object the minimap binds (Minimap.xaml
@@ -3596,12 +3604,12 @@ function M.new()
     function h.questMarkers()
         local now=h.time(); local cache=h.questCache
         if cache and cache.scene==h.scene and now-cache.at<1 then return cache.list,cache.journal end
-        local list,journal,people,failed
+        local list,journal,people,failed,campChest
         local widgets=_G.Pad and soft(_G.Pad.findWidgets) or {}
         for _,widget in ipairs(widgets) do
             if tostring(widget.name):find("Minimap",1,true) then
-                local ok,quests,found=pcall(h.readMinimap,widget.node)
-                if ok then list,people=quests,found else failed=tostring(quests) end
+                local ok,quests,found,chest=pcall(h.readMinimap,widget.node)
+                if ok then list,people,campChest=quests,found,chest else failed=tostring(quests) end
                 journal=soft(function() return h.readJournal(widget.node) end)
                 if list then break end
             end
@@ -3612,7 +3620,7 @@ function M.new()
             h.minimapFailed=failed
             h.diagnostic("minimap-unread",{error=failed})
         end
-        if list then h.questCache={at=now,list=list,journal=journal,people=people,scene=h.scene}
+        if list then h.questCache={at=now,list=list,journal=journal,people=people,scene=h.scene,campChest=campChest}
         elseif cache and cache.scene==h.scene then list,journal=cache.list,cache.journal end
         return list or {},journal
     end
@@ -4623,6 +4631,52 @@ function M.new()
     -- estimate of the camera's leash; with the cursor as the camera, the leash itself
     -- (MaxDistFromChar) is what a sighted player can put on screen without walking. The room,
     -- hazards and openings stay around the cursor: they are what the camera looks at.
+    -- Only consume current, player-facing markers. An absent marker (e.g. while
+    -- the minimap is hidden) is not evidence that a conversation ended.
+    function h.talkMarkers(items,actor)
+        local cache=h.questCache
+        if not cache or cache.scene~=h.scene or not cache.people or h.time()-cache.at>PEOPLE_FRESH then return end
+        local active,absent={},{}
+        -- Camps can share a level with the wilderness. Remember the chest while
+        -- the minimap is hidden and rearm only after leaving its vicinity.
+        local pos=actor and actor.position
+        if pos and h.talkCamp and flat(h.talkCamp,pos)>160 then h.talkCamp=nil end
+        if pos and not h.talkCamp and cache.campChest and flat(cache.campChest,pos)<120 then
+            h.talkCamp=cache.campChest
+            h.talkAnnounced=nil
+        end
+        for _,p in ipairs(cache.people) do
+            if p.wantsTalk==true then active[p.id]=p
+            elseif p.wantsTalk==false then absent[p.id]=true end
+        end
+        local announced=h.talkAnnounced or {}
+        h.talkAnnounced=announced
+        for id in pairs(absent) do if not active[id] then announced[id]=nil end end
+        if not next(active) then return end
+        local word=h.translate(TALK_WORD[1],TALK_WORD[2])
+        local names,lines={},{}
+        for _,item in ipairs(items) do
+            if active[item.id] and not item.remembered then
+                item.talk=word
+                names[item.id]=item.name
+            end
+        end
+        for _,p in ipairs(cache.people) do
+            if active[p.id] and not announced[p.id] then
+                local name=names[p.id] or soft(function()
+                    return _G.Nav.nameOf(Ext.Entity.Get(p.id))
+                end) or active[p.id].markerName
+                if name and name~="" then
+                    lines[#lines+1]=name..", "..word
+                    announced[p.id]=true
+                end
+            end
+        end
+        if #lines>0 then
+            h.diagnostic("talk-markers",{count=#lines,camp=h.talkCamp~=nil})
+            h.speak(table.concat(lines,". "),false)
+        end
+    end
     function h.scan(center,range,actor,options,reach)
         h.scanParts=nil
         -- The people in the camera's picture, read here in the world tick for the next answer
@@ -4723,6 +4777,7 @@ function M.new()
         if options and options.marks then h.markItems(out,onMap) end
         part("marks")
         h.questRows(out,options,actor)
+        h.talkMarkers(out,actor)
         part("quests")
         -- Unexplored openings come from the game's own fog of war (a11y-world-frontier),
         -- named with the room they open into when it has been seen (WH40KRTAccess).

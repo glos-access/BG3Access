@@ -1374,9 +1374,48 @@ local peopleNode=uiObject({DataContext=uiObject({CurrentPlayer=uiObject({WorldMa
     uiObject({Type="CharacterEnemy",GameObject=uiObject({EntityUUID="aaaaaaaa-0000-0000-0000-000000000002"})}),
     uiObject({Type="Trader",GameObject=uiObject({EntityUUID="aaaaaaaa-0000-0000-0000-000000000003"})}),
     uiObject({Type="Trader",GameObject=uiObject({EntityUUID="aaaaaaaa-0000-0000-0000-000000000004"})}),
-    uiObject({Type="CharacterParty",GameObject=uiObject({EntityUUID="aaaaaaaa-0000-0000-0000-000000000005"})}),
+    uiObject({Type="CharacterParty",GameObject=uiObject({EntityUUID="aaaaaaaa-0000-0000-0000-000000000005",WantsToTalk=true})}),
+    uiObject({Type="CampChest",WorldPos={10,20}}),
     uiObject({Type="CharacterNeutral"})}})})})})
 local people=h.readMinimapPeople(peopleNode)
+do
+    local host=Host.new()
+    local said={}
+    host.speak=function(text,interrupt) assert(not interrupt); said[#said+1]=text end
+    local p=people[5]
+    local other={id="other",markerName="Gale",wantsTalk=true}
+    local row={id=p.id,name="Karlach"}
+    host.questCache={at=host.time(),scene=host.scene,people={p,p,other}}
+    host.talkMarkers({row})
+    check(row.talk=="wants to talk" and said[1]=="Karlach, wants to talk. Gale, wants to talk","two visible markers, one announcement")
+    host.talkMarkers({row})
+    check(#said==1,"a scan does not repeat a marker")
+    host.questCache.people={}
+    host.talkMarkers({})
+    host.questCache.people={p}
+    host.talkMarkers({row})
+    check(#said==1,"a hidden minimap does not rearm speech")
+    p.wantsTalk=false; host.talkMarkers({})
+    p.wantsTalk=true; host.talkMarkers({row})
+    check(#said==2,"a new exclamation is announced")
+    local _,_,chest=host.readMinimap(peopleNode)
+    host.questCache.campChest=chest
+    host.talkMarkers({row},{position={10,0,20}})
+    host.talkMarkers({row},{position={12,0,20}})
+    check(#said==3,"camp entry repeats active markers once")
+    host.questCache.campChest=nil
+    host.talkMarkers({row},{position={12,0,20}})
+    host.questCache.campChest=chest
+    host.talkMarkers({row},{position={12,0,20}})
+    check(#said==3,"a temporarily missing chest does not repeat speech")
+    host.talkMarkers({row},{position={500,0,500}})
+    host.talkMarkers({row},{position={12,0,20}})
+    check(#said==4,"returning to camp on the same level announces again")
+    host.questCache.at=host.time()-5
+    local stale={id=p.id}
+    host.talkMarkers({stale})
+    check(not stale.talk,"stale markers are ignored")
+end
 check(#people==5 and people[1].kind=="neutrals" and people[2].kind=="enemies" and people[3].trader and people[5].kind=="allies",
     "the minimap's people are read by entity with the marker's side, the party's own members as allies; markers without an entity are left out")
 -- A trader's icon names no character (2026-12-20: four went without an id in every session); the
