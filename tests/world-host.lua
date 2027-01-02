@@ -379,6 +379,31 @@ h.cameraPeople={scene=h.scene,at=h.time(),ids={onlyPicture="neutrals"}}
 upper.SightHelper={InShroudedRoom=true}
 snapshot.entities.upper="enemies"; snapshot.entities.lootBody=snapshot.entities.lootBody or "corpses"
 check(h.accept(snapshot),"matching sight snapshot accepted")
+do
+    local vent=entity("vent",{2,0,1},{["ecl::Item"]=true,Disarmable=true})
+    vent.Disarmable={}
+    local original=aggregate.ServerSightAggregatedData.Entities["item-sight"]
+    aggregate.ServerSightAggregatedData.Entities["item-sight"]={Entity=vent}
+    Osi.IsTrap=function(id) return id=="vent" and 1 or 0 end
+    Osi.IsInvisible=function() return 1 end
+    check(not snap(player,65536,1).entities.vent,"an invisible vent stays out of party sight")
+    Osi.IsInvisible=function() return nil end
+    check(not snap(player,65536,1).entities.vent,"unknown visibility does not reveal a trap")
+    Osi.IsInvisible=function() return 0 end
+    local revealed=snap(player,65536,1)
+    check(revealed.entities.vent=="traps","a revealed vent is a trap even without a use action")
+    h.visible.vent=revealed.entities.vent
+    local found=h.resolve("vent",actor)
+    check(found and found.kind=="traps" and found.name=="vent","the scanner resolves a revealed vent")
+    vent._components.InteractionDisabled=true
+    h.facts.vent=nil
+    check(not h.resolve("vent",actor),"a disabled trap is no longer a scanner target")
+    h.facts.vent=nil
+    Osi.IsTrap=function() return 0 end
+    check(snap(player,65536,1).entities.vent=="visible","a disarmable item alone does not count as a trap")
+    h.visible.vent,entities.vent,Osi.IsTrap,Osi.IsInvisible=nil,nil,nil,nil
+    aggregate.ServerSightAggregatedData.Entities["item-sight"]=original
+end
 check(h.visible.upper==nil and h.visible.lootBody,"someone in a room not yet uncovered is not listed, a body is")
 check(h.visible.onlyPicture=="neutrals" and not noted.onlyPicture and next(noted),"the picture's people are listed, the party's sight alone is remembered")
 h.noteSeen,h.cameraPeople,h.visible.onlyPicture,h.cameraOnly=noteSeen,nil,nil,{}
@@ -2043,6 +2068,24 @@ fire=true; scan=h.scan({0,0,0},5,actor)
 local hazard; for _,entry in ipairs(scan) do if entry.kind=="hazards" then hazard=entry end end
 check(hazard and hazard.name=="Localized fire" and h.description(hazard)=="Localized burning","known hazardous surface uses game template text")
 fire=false; check(not h.resolve(hazard.id,actor),"expired hazardous surface rechecked before action")
+do
+    local sample,templates,names=Ext.Navigation.SampleSurface,Ext.Navigation.GetSurfaceTemplates,h.surfaceNames
+    Ext.Navigation.SampleSurface=function(point)
+        local p,key,ground=sample(point)
+        return p,key,ground,"SporeGreenCloud"
+    end
+    Ext.Navigation.GetSurfaceTemplates=function()
+        return {{SurfaceType="SporeGreenCloud",DisplayName={Handle="fumes"}}}
+    end
+    h.surfaceNames=nil
+    check(h.hazardAt(actor.position)=="Localized fumes","the cursor uses the game's name for Noxious Fumes")
+    local fumes
+    for _,entry in ipairs(h.scan(actor.position,5,actor)) do
+        if entry.kind=="hazards" and entry.name=="Localized fumes" then fumes=entry end
+    end
+    check(fumes and h.resolve(fumes.id,actor),"the hazard list includes the cloud on explored ground")
+    Ext.Navigation.SampleSurface,Ext.Navigation.GetSurfaceTemplates,h.surfaceNames=sample,templates,names
+end
 -- A route's hazard (WH40KRTAccess's path preview): one it ends in outranks one it crosses, and
 -- the hazard the walker stands in is skipped until the route has left it.
 do

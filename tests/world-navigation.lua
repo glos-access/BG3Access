@@ -256,6 +256,20 @@ check(not staleTarget and #staleApproach.acted==0,"stale objects cannot supply a
 local onlyV=fixture(); onlyV.key("M")
 check((onlyV.spoken[#onlyV.spoken] or ""):find("No objects in this category",1,true),"M does not list doors or exits; only V does")
 onlyV.key("V"); check(onlyV.nav.selected=="door","V lists the door of the cursor's room")
+do
+    local traps=fixture()
+    traps.items[#traps.items+1]={id="vent",name="Vent",kind="traps",position={2,0,0},visible=true}
+    traps.items[#traps.items+1]={id="gas",name="Noxious Fumes",kind="hazards",position={1,0,0},visible=true}
+    traps.key("M")
+    check(traps.nav.selected=="vent","M finds the revealed vent and skips the cloud")
+    traps.key("PAGEDOWN",2)
+    traps.key("PAGEDOWN",2)
+    check(traps.nav.selected=="vent","Interactables includes the revealed vent")
+    traps.key("PAGEDOWN",2)
+    traps.key("PAGEDOWN",2)
+    check(#traps.nav.view==2 and traps.nav.view[1].id=="gas" and traps.nav.view[2].id=="vent",
+        "Hazards lists the vent and the cloud once each")
+end
 local f=fixture()
 check(f.nav.status().items==2,"hidden objects excluded")
 -- Searched-and-empty containers and bodies drop out of the scanner by default; unsearched

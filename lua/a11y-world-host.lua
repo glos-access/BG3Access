@@ -55,7 +55,7 @@ local hazardous={Fire=true,Hellfire=true,HolyFire=true,TrialFire=true,Lava=true,
     Poison=true,WyvernPoison=true,PurpleWormPoison=true,SerpentVenom=true,WaterElectrified=true,BloodElectrified=true,
     WaterFrozen=true,BloodFrozen=true,Grease=true,Web=true,ShadowCursedVines=true,SpikeGrowth=true,
     BlackTentacles=true,BladeBarrier=true,WaterCloudElectrified=true,PoisonCloud=true,ExplosionCloud=true,
-    CloudkillCloud=true,StinkingCloud=true,DarknessCloud=true,DrowPoisonCloud=true}
+    CloudkillCloud=true,StinkingCloud=true,DarknessCloud=true,DrowPoisonCloud=true,SporeGreenCloud=true}
 local function translated(value)
     if not value then return nil end
     local text=soft(function() return value:Get() end)
@@ -2315,6 +2315,9 @@ function M.new()
         local components=kept.components
         if components["eoc::inventory::MemberComponent"] and component(entity,"InventoryMember")
             and soft(function() return entity.InventoryMember.Inventory end)~=nil then return nil end
+        if kind=="traps" and (components.InteractionDisabled or components["eoc::item_template::DestroyedComponent"]) then
+            return nil
+        end
         if kind=="visible" then
             -- A sighted player can only act on an item the game lets them hover and use:
             -- one with a use action, one they can move or pick up, a container, door,

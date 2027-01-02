@@ -271,7 +271,11 @@ local function factsOf(cache,entity,id)
     -- (no-spoilers rule, 2026-11-30). One answer for every asker, asked here, where the entity
     -- is at hand also for an asker answered from another's sight.
     local hidden=isCharacter and not dead and _G.Shown~=nil and _G.Shown.hidden(entity)~=nil
-    facts={isCharacter=isCharacter,dead=dead,hidden=hidden,state=state,readingKey=readingKey,reading=reading}
+    -- A vent can be in sight before the party detects it. Only the server knows
+    -- whether the game has revealed the trap. Disarmable alone is not enough.
+    local trap=not isCharacter and soft(function() return entity.Disarmable and Osi.IsTrap(id)==1 end)
+    if trap then hidden=soft(function() return Osi.IsInvisible(id) end)~=0 end
+    facts={isCharacter=isCharacter,trap=trap,dead=dead,hidden=hidden,state=state,readingKey=readingKey,reading=reading}
     cache.facts[id]=facts
     return facts
 end
@@ -375,7 +379,9 @@ function M.snapshot(actor,user,sequence,story,quests,regions,sides,gone)
             state=state or {}; state.reading=facts.reading
         end
         local kind
-        if facts.isCharacter then
+        if facts.trap then
+            kind="traps"
+        elseif facts.isCharacter then
             -- A corpse is neither enemy nor ally, so check death first;
             -- otherwise every body would be listed as a neutral character.
             kind=facts.dead and "corpses" or M.side(actorId,id)

@@ -39,7 +39,7 @@ local categories={
     {id="unexplored",label="Unexplored",subs={"all","unexplored","places"}},
 }
 local characterKinds={enemies=true,allies=true,neutrals=true}
-local objectKinds={containers=true,corpses=true,objects=true}
+local objectKinds={containers=true,corpses=true,objects=true,traps=true}
 local function copy(p) return {p[1],p[2],p[3]} end
 -- The footstep volume setting's values and the levels of the footstep bank's events
 -- (a11y-world-host h.footstep).
