@@ -1071,6 +1071,7 @@
   <content contentuid="BG3AccessMarkNamed" version="1">Znacznik [1], [2]</content>
   <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">Zapamiętuj widziane obiekty</content>
   <content contentuid="BG3AccessWorldSettingsayLit" version="1">Mów, które światła się palą</content>
+  <content contentuid="BG3AccessWorldSettingspeakSubtitles" version="1">Automatycznie czytaj napisy</content>
   <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="3">Odczytuj gatunek wraz z nazwą</content>
   <content contentuid="BG3AccessScannerNameWithRace" version="2">[1], [2]</content>
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Własne znaczniki</content>

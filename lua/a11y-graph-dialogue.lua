@@ -239,6 +239,10 @@ function M.new(ui)
         elseif not roll then
             local body = landmarks.TextBodyContainer
             local line = rendered(body)
+            local nav = _G.WorldUI and _G.WorldUI.nav
+            local manual = nav and nav.config and nav.config.speakSubtitles == false
+            local manualLine = manual and line
+            if manual then line = nil end
             local active = landmarks.AnswersContainer and read(landmarks.AnswersContainer, "DataContext")
                 or landmarks.DialogueContainer and read(landmarks.DialogueContainer, "DataContext")
             -- Only what the game shows: the line is collapsed with subtitles off
@@ -248,8 +252,8 @@ function M.new(ui)
             -- (ActiveDialogue.BodyText), for Up to read: the player who hears the voices can
             -- look a line up without turning subtitles on. It is never said as the line
             -- arrives, which is what the option switches off (2026-12-18).
-            local unseen
-            if not line and not controller then
+            local unseen = not controller and manualLine or nil
+            if not line and not unseen and not controller then
                 local spoken = active
                 if read(spoken, "BodyText") == nil then
                     spoken = read(read(read(read(model, "CurrentPlayer"), "SelectedCharacter"),

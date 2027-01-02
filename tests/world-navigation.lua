@@ -97,6 +97,20 @@ end
 do
     local f=fixture()
     local settings=f.nav.settings
+    local subtitle
+    for _, row in ipairs(settings.rows("navigation")) do
+        if row.key=="speakSubtitles" then subtitle=row; break end
+    end
+    check(subtitle and settings.value(subtitle)=="on","automatic subtitle reading defaults on")
+    settings.change(subtitle,1)
+    local reopened=fixture(nil,f.saved())
+    check(reopened.nav.config.speakSubtitles==false,"manual subtitle reading survives reload")
+    reopened.nav.settings.change(subtitle,-1)
+    check(reopened.nav.config.speakSubtitles,"automatic subtitle reading can be restored")
+end
+do
+    local f=fixture()
+    local settings=f.nav.settings
     local raceSetting
     for _, row in ipairs(settings.rows("navigation")) do
         if row.key=="sayCreatureRace" then raceSetting=row; break end

@@ -421,6 +421,15 @@ check(not snapshot.passiveSpeech and entry(snapshot, "line").label == "We must r
     "with subtitles off the row above the replies still holds the line, to read, and it is not said as it arrives")
 active.props.BodyText = nil
 body.props.IsVisible = true
+do
+    local previous = WorldUI
+    local visible = assert(Host.snapshot())
+    WorldUI = {nav={config={speakSubtitles=false}}}
+    local quiet = assert(Host.snapshot())
+    check(visible.passiveSpeech and not quiet.passiveSpeech and quiet.initialKey=="reply/0"
+        and entry(quiet,"line").label==entry(visible,"line").label,"visible dialogue is manual; replies remain")
+    WorldUI = previous
+end
 widget.children[#widget.children + 1] = node("TextBox", { IsKeyboardFocused = true })
 check(Host.snapshot() == nil, "native text editing keeps input")
 nav.stop()

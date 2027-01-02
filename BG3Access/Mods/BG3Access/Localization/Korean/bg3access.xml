@@ -1024,6 +1024,7 @@
   <content contentuid="BG3AccessMarkNamed" version="1">표식 [1], [2]</content>
   <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">이전에 본 대상 기억</content>
   <content contentuid="BG3AccessWorldSettingsayLit" version="1">불이 켜진 광원 알림</content>
+  <content contentuid="BG3AccessWorldSettingspeakSubtitles" version="1">자막 자동 읽기</content>
   <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="1">이름과 함께 종족 알림</content>
   <content contentuid="BG3AccessScannerNameWithRace" version="1">[1], [2]</content>
   <content contentuid="BG3AccessWorldSettingmarks" version="1">내 표식</content>

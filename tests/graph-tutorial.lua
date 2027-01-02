@@ -275,6 +275,17 @@ local function wasLogged(how, line)
         if entry == "[notices] subtitles off, unsaid (" .. how .. "): " .. line then return true end
     end
 end
+local previousUI=WorldUI
+WorldUI={nav={config={speakSubtitles=false}}}
+subtitleText.props.Text="Gale: Manual only."
+count=#spoken
+pass()
+check(#spoken==count and wasLogged("subtitle","Gale: Manual only."),"manual reading silences visible subtitles")
+messages.children={message("Still visible")}
+pass()
+check(#spoken==count+1 and last()=="Still visible","manual reading keeps status messages audible")
+messages.children={}
+WorldUI=previousUI
 options.props.ShowSubtitles = false
 subtitleText.props.Text = "Lae'zel: Move."
 local function line(kind, s)

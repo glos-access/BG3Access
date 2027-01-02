@@ -2,7 +2,7 @@
 -- Original design/code: Bradley Renshaw (2026), zlib; license in assets/world-navigation/.
 -- Game queries/actions are injected: this module owns no engine pointers.
 local M={}
-local defaults={speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
+local defaults={speakSubtitles=true,speed=4.572,step=1.524,range=40,sonarRange=12,wallRange=4.572,
     volume=0.6,walls="continuous",sonar="continuous",slope=true,wallSlide=false,
     primary="continuous",units="metres",padChords=true,padLayout="dpad",hideLooted=true,hideFurnishings=true,hideTargetless=false,questHelp="hints",placeNames=false,
     rememberSeen=true,marks=true,usePassages=true,autoJump=true,confirmBattle=true,bindings={},radarSounds={},northUp=true,cameraFollows=true,sayLit=false,sayCreatureRace=false,hazardCues=true,footsteps=false,footstepVolume="medium",keyboardLayout="layoutAuto"}
@@ -2068,6 +2068,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         {key="confirmBattle",label="Movement keys ask for confirmation in battle",boolean=true},
         {key="rememberSeen",label="Remember seen objects",boolean=true},
         {key="sayLit",label="Say which lights are lit",boolean=true},
+        {key="speakSubtitles",label="Read subtitles automatically",boolean=true},
         {key="marks",label="Own marks",boolean=true},
         -- Keys are said as printed on this keyboard (a11y-lang keyboard layouts); "automatic"
         -- goes by the game's language (AZERTY in French, QWERTZ in German, QWERTY otherwise).

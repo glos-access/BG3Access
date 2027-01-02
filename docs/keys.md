@@ -468,6 +468,9 @@ Navigation:
   sight; the default), help, guide (leads even into unexplored places).
 - Wall tones, Wall tone range, Slope tone, Slide along walls, Sonar, Sonar range, Navigation
   audio volume.
+- Read subtitles automatically (on by default). Turn this off to keep subtitles visible
+  without hearing dialogue and overhead chatter read aloud. When replies appear, press Up
+  from the first reply to read the line. Replies and status messages are still spoken.
 - Keep the camera facing north (on by default).
 - Camera follows the cursor (on by default; see [exploration cursor](#the-world-exploration-cursor)).
 - Keyboard layout: automatic (by the game's language: AZERTY in French, QWERTZ in German,

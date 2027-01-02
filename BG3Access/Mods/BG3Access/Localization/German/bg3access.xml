@@ -1071,6 +1071,7 @@
   <content contentuid="BG3AccessMarkNamed" version="1">Markierung [1], [2]</content>
   <content contentuid="BG3AccessWorldSettingrememberSeen" version="1">Gesehene Objekte merken</content>
   <content contentuid="BG3AccessWorldSettingsayLit" version="1">Sagen, welche Lichter brennen</content>
+  <content contentuid="BG3AccessWorldSettingspeakSubtitles" version="1">Untertitel automatisch vorlesen</content>
   <content contentuid="BG3AccessWorldSettingsayCreatureRace" version="3">Art zusammen mit dem Namen ansagen</content>
   <content contentuid="BG3AccessScannerNameWithRace" version="2">[1], [2]</content>
   <content contentuid="BG3AccessWorldSettingmarks" version="1">Eigene Markierungen</content>

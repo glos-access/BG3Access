@@ -14,7 +14,7 @@
 --                           (EntityOverheads.Target.Text) and PassiveRolls (OverheadPassives.xaml:
 --                           ResultText and "(SourceName)", the outcome only as an icon). The
 --                           death saving throw overhead is icons only.
--- One exception to reading what is seen: talk follows the game's Subtitles option
+-- Automatic speech requires both Read subtitles automatically and the game's Subtitles option
 -- (CurrentPlayer.UIOptions.ShowSubtitles). The game applies that option to the dialogue window
 -- alone (DialogueTemplates.xaml) and keeps drawing chatter overhead with it off. Talk is the
 -- ambient subtitle and the overhead lines whose ls:OverheadMessage Type is Dialogue (the party)
@@ -178,7 +178,9 @@ function M.new(host)
                 N.optionUnread = true
                 host.log("[notices] the Subtitles option is unreadable; talk overhead is read")
             end
-            overheads(ui, overhead, texts, subtitles ~= false, unsaid)
+            local nav = _G.WorldUI and _G.WorldUI.nav
+            local manual = nav and nav.config and nav.config.speakSubtitles == false
+            overheads(ui, overhead, texts, subtitles ~= false and not manual, unsaid)
         end
         local dialogue = widgets.Dialogue and ui.read(widgets.Dialogue, "DataContext")
         local body = dialogue and clean(ui.text(path(ui, dialogue,
