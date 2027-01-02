@@ -21,6 +21,8 @@ just install  # rebuild and install; close BG3 first
 just status
 ```
 
+On a Mac the scripts are in `tools/macos/`; see [native development](native-development.md#build-on-a-mac).
+
 Run `just` to list all recipes. Paths can be set in an ignored `.env` (see
 [env.example](../env.example)); BG3 is detected automatically and Divine defaults to
 `~/.local/bin/lslib/Tools/Divine.exe`.
@@ -79,6 +81,7 @@ From a working copy the mod is installed with `just install` (above). The old re
 | `probes/` | Console probes run by hand during investigation |
 | `tools/` | PowerShell: build, install, hot-reload, console I/O, data indexes |
 | `tools/installer/` | The players' installer, `BG3Access-Setup.exe` (`setup.cpp`) |
+| `tools/macos/` | The same for the Mac: build, tests, package, installer app |
 | `docs/` | Design notes per screen and system; `keys.md` / `keys.ru.md` are the players' key list |
 | `external/bg3se/` | Script Extender submodule: upstream development baseline for our fork |
 | `external/prism/` | Prism source submodule, pinned to a release tag |

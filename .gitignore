@@ -22,6 +22,8 @@ build/
 *.zip
 
 # Local scratch
+.DS_Store
+__pycache__/
 .env
 *.log
 *.bak

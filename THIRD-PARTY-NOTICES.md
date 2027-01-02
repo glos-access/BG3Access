@@ -46,6 +46,15 @@ project's own.
 `assets/world-navigation/audio/radar/edge.wav` is this project's own, rendered by
 `tools/render-edge-sound.py`.
 
+# macOS port, with facts from bg3se-macos
+
+The Mac port of our extender is this project's own code. Two things were learned from
+[bg3se-macos](https://github.com/mageweaver/bg3se-macos), a separate Script Extender for the Mac
+(MIT licence, a fork of [tdimino/bg3se-macos](https://github.com/tdimino/bg3se-macos)): how Steam for
+the Mac takes launch options, and the sizes and places of structures its authors measured in the
+running game, which our layouts were checked against. One table of offsets, that of the story
+engine's nodes (`NodeVMT` in `external/bg3se/BG3Extender/GameDefinitions/Osiris.h`), follows theirs.
+
 # Radar jump sound, from d2r-access
 
 `assets/world-navigation/audio/radar/jump-ahead.wav`, `jump-side.wav` and `jump-behind.wav` are

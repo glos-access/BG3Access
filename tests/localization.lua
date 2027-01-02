@@ -185,7 +185,9 @@ check(language.keyboardLayout() == "qwertz" and language.keyName("Y") == "Z" and
     "German names the mod's keys as printed on QWERTZ and leaves the game's labels alone")
 language.lang = "fr"
 -- All executable source files are parsed using the same Lua dialect as SE.
-local pipe = assert(io.popen('cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'))
+local list = package.config:sub(1, 1) == "\\" and 'cmd /c dir /b "' .. root:gsub("/", "\\") .. '\\lua\\*.lua"'
+    or 'cd "' .. root .. '/lua" && ls *.lua'
+local pipe = assert(io.popen(list))
 local parsed = 0
 for path in pipe:lines() do
     check(loadfile(root .. "/lua/" .. path) ~= nil, "parse " .. path)

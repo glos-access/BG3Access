@@ -107,6 +107,25 @@ Outputs:
 - `build/native/prism/prism.dll`
 - `dist/BG3Access.pak`
 
+## Build on a Mac
+
+The same extender runs in the native Mac game (Steam, Apple silicon). Its Mac side is the folder `macos/` of
+`external/bg3se`, with a README of its own that says what is where. You need Apple's Command Line Tools
+(`xcode-select --install`) and CMake 3.24 or newer, neither Xcode nor PowerShell.
+
+```bash
+tools/macos/build-native.sh   # Prism and the extender; the first run fetches the outside libraries
+tools/macos/build-app.sh      # dist/BG3 Access.app, the installer app for players, and a zip of it
+tools/macos/test-lua.sh       # the Lua tests
+probes/macos/checks.sh        # the Mac's own checks, side by side, without the game
+tools/macos/start-game.sh     # the game with the library just built; Steam has to run
+```
+
+A change to the shared code of the extender has to build on both: what only the Mac compiles stands in
+`#if defined(__APPLE__)`. The C++ tests of `tests/native` and the PowerShell scripts need Windows. How the port
+works, how it is tested in the game without sound, and what it lacks: [notes/macos-port.md](../notes/macos-port.md).
+The players' page is [macos.md](macos.md).
+
 ## GitHub Actions packages
 
 Open **Actions → Package BG3Access**, select a run, and download the ZIP and
