@@ -1524,10 +1524,13 @@ do
         local function ask(what) got, times = nil, 0; h.hoverAnswer(what, function(answer) got, times = answer, times + 1 end) end
         ask(lever); look(20)
         check(times == 0, "the last thing's refusal is not this one's")
-        me.ClientCharacter.InputController.PreviewTask = { TaskType = "ItemUse", Item = lever, TaskInfo = { Texts = {} } }
+        -- Script Extender raises an error when the preview task type lacks a property.
+        me.ClientCharacter.InputController.PreviewTask = setmetatable(
+            { TaskType = "ItemUse", Item = lever, TaskInfo = { Texts = {} } },
+            { __index = function(_, key) error("unknown preview property: " .. key) end })
         task.CanExecute, task.Info = true, {}
         look(6)
-        check(times == 1 and got and got.canExecute == true, "its own answer is, named under its own field")
+        check(times == 1 and got and got.canExecute == true, "the current item preview works without path fields")
         ask(chest); look(60)
         check(times == 1 and got == nil, "none within a second is no answer, given once")
         h.hover, h.time, _G.Ext.OnNextTick, me.ClientCharacter, me.SpellCastIsCasting = kept[1], kept[2], kept[3], kept[4], kept[5]

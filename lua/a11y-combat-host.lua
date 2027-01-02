@@ -11,7 +11,11 @@
 --     update (Ext.Entity.OnSystemPostUpdate) while aiming. Verified: 85% / 2-7 on an imp.
 -- Engine objects expire at the end of a tick, so nothing below keeps one between calls.
 local M = {}
-local function soft(fn, ...) local ok, v = pcall(fn, ...); if ok then return v end end
+local function soft(fn, ...)
+    local ok, value = pcall(fn, ...)
+    if ok then return value end
+    return nil
+end
 -- A localization handle, as the game stores a name it has not rendered. Larian's own are
 -- "h" + 8 hex + "g" + 4 + "g" + 4 + "g" + 4 + "g" + 12; mods make their own shapes of hex and
 -- g ("he49c8d7b6c5c4288b3e0ab938aaa92d3be73", "h34aaa6ab55ac49d38f3b1d093710e717g997": a
