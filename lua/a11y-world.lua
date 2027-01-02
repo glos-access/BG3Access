@@ -181,12 +181,11 @@ function M.new(host,keys,audio,combat,field,minigames)
         local a=n.actor
         return a and a.combat and _G.Reasons and _G.Reasons.walk(a.movement,F) or T("MovementUnavailable", "Movement unavailable")
     end
-    -- The hazard a route meets (host.hazardOnRoute), said after the route: the one it ends in,
-    -- else the first it crosses and how far on; "" for a clean route.
-    local function hazardPart(hazard)
-        if not hazard then return "" end
-        if hazard.ends then return ", "..F("HazardAtRouteEnd", "ends in %s",hazard.name) end
-        return ", "..F("HazardOnRoute", "on the way: %s, in %s",hazard.name,length(hazard.at))
+    -- The hazard a route meets (host.hazardOnRoute), said after the route: the one it begins in, then
+    -- the one it ends in, else the first it crosses and how far on; "" for a clean route.
+    local function hazardPart(hazard,attacks)
+        local words=(hazard or attacks) and _G.Reasons.way(hazard,attacks,F,length)
+        return words and ", "..words or ""
     end
     -- Hidden, where the cursor rests: the light there when it differs from the last spot said
     -- (the game's own words, the sun on a sighted player's cursor), then who would notice the
@@ -664,6 +663,9 @@ function M.new(host,keys,audio,combat,field,minigames)
     local function recenter()
         n.cursor=copy(n.actor.position); n.gridOrigin=copy(n.cursor); n.lastScan=-math.huge; n.audio.lastHeight=nil
         n.tour=nil; n.tourAnchor=nil
+        -- Back at the character the planned spot is given up, as by resting there: the next
+        -- creature was still answered "From there" for the spot left (2026-12-26).
+        if combat and combat.clearSpot then combat.clearSpot() end
         local room=host.roomAt and host.roomAt(n.cursor); n.roomId=room and room.id
     end
     local function surface(point,maxDelta)
@@ -1119,13 +1121,19 @@ function M.new(host,keys,audio,combat,field,minigames)
         if not ground then what.route="noRoute"; journal("walk",what); speak(T("NoPathToCursor", "No path to cursor")); return end
         -- In a fight the move is the game's own click on the ground (host.combatMove): the
         -- controller order is refused there. The ground is the end of the game's own route.
+        -- In a fight what is said waits for the game to take the walk, or is its reason for not taking it.
+        local fight=n.actor.combat and host.combatMove~=nil
+        local text,watch
         local function begun(ok,stop,reason,leg,number)
             what.route=ok and (hopLeft and "hop" or "reached") or "refused"; what.metres=route.cost and math.floor(route.cost+0.5) or nil
             what.left=hopLeft and math.floor(hopLeft+0.5) or nil; what.leg=leg
             -- A hazard the game's route crosses (fire, acid, a poison cloud on explored ground) is
-            -- said with the start, as a sighted player sees the path run through it.
+            -- said with the start, as a sighted player sees the path run through it. In a fight the
+            -- question or the cursor's rest before it has said it.
             local hazard=ok and host.hazardOnRoute and host.hazardOnRoute(route.nodes,n.actor.position)
-            local onWay=hazardPart(hazard)..(ok and passagePart(route) or "")
+            local before=n.previewedAt
+            local heard=fight and (n.config.confirmBattle or before and same(before.point,n.cursor) and before.actor==n.actor.id)
+            local onWay=(heard and "" or hazardPart(hazard))..(ok and passagePart(route) or "")
             if hazard then what.hazard=hazard.name; what.hazardEnds=hazard.ends end
             journal("walk",what)
             -- Watched in tick until the party gets there, stops short, or a minute and a half passes.
@@ -1156,14 +1164,23 @@ function M.new(host,keys,audio,combat,field,minigames)
                         jumps=jumpChain and {count=jumps,previous=jumpChain.previous}}
                 end
             end
-            if ok and hopLeft then speak(F("MovingToward", "Moving toward it; %s left after this", length(hopLeft))..onWay)
+            if ok and hopLeft then text=F("MovingToward", "Moving toward it; %s left after this", length(hopLeft))..onWay
             elseif ok and route.approach and distance(ground,aim)>1 then
-                speak(F("MovingNearTarget", "Moving to the nearest reachable spot, %s from the target",
-                    length(distance(ground,aim)))..onWay)
-            elseif ok then speak(T("Moving", "Moving")..onWay)
-            else refused(reason) end
+                text=F("MovingNearTarget", "Moving to the nearest reachable spot, %s from the target",
+                    length(distance(ground,aim)))..onWay
+            elseif ok then text=T("Moving", "Moving")..onWay end
+            watch=n.walkWatch
+            if not ok then refused(reason) elseif not fight then speak(text) end
         end
-        if n.actor.combat and host.combatMove then begun(host.combatMove(n.actor,ground),ground)
+        if fight then
+            local ok=host.combatMove(n.actor,ground,function(went,why)
+                -- The walk begins now, however long the game took to answer.
+                if watch then watch.asked=nil; watch.started=host.time(); watch.still=watch.started end
+                if not went and n.walkWatch==watch then n.walkWatch=nil end
+                speak(went and text or why or walkRefused())
+            end)
+            begun(ok,ground)
+            if ok and watch then watch.asked=true end
         else order(route,ground,begun) end
         release()
     end
@@ -1386,7 +1403,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     local function watchWalk(now)
         local w=n.walkWatch
         -- While the server is asked for the walk or its next leg there is nothing to judge yet.
-        if not w or not n.actor or n.asking then return end
+        if not w or not n.actor or n.asking or w.asked then return end
         local here=n.actor.position
         local ended=w.server and host.legEnded and host.legEnded(w.server) or nil
         if ended and (ended.how=="combat" or w.jump and ended.how=="cancelled") then
@@ -1560,18 +1577,13 @@ function M.new(host,keys,audio,combat,field,minigames)
         return T("PathLength", "Path length")..", "..length(route.length or route.cost)
             ..(route.length and route.cost>route.length+0.05 and ", "..F("PathCosts","costs %s",length(route.cost)) or "")
             ..movementPart(route)
-            ..hazardPart(hazard)
+            ..hazardPart(hazard,host.opportunityAttacks and host.opportunityAttacks(route,n.actor.movement))
     end
-    -- The game's warning for the part of a way this turn's movement covers (a11y-combat watchWalk).
-    -- asking: Enter's question stands, and its "press again" comes after the warning.
-    local function watchRoute(route,to,asking)
-        if not (combat and combat.watchWalk) then return end
-        if not (route and route.reached) then if asking then combat.watchWalk(nil,true) end return end
-        local left=n.actor.movement
-        if left and route.cost>left+0.05 then
-            to=combat.partialPoint and combat.partialPoint(route,{from=copy(n.actor.position),ground=groundAt},left)
-        end
-        if to or asking then combat.watchWalk(to,asking) end
+    -- The cursor's place in a fight as the planned spot (a11y-combat's planSpot).
+    local function planHere(route)
+        local reach=route and route.reached and (not n.actor.movement or route.cost<=n.actor.movement+0.05)
+        combat.planSpot(copy(n.cursor),not reach)
+        if not reach and combat.warnWay then combat.warnWay(route) end
     end
     -- Enter on something the world itself uses or goes to in a fight (a door, a person, a way out,
     -- bare ground): what it is and what the way costs first, the same press again does it.
@@ -1582,7 +1594,8 @@ function M.new(host,keys,audio,combat,field,minigames)
             route=point and reach(n.actor.position,point,n.actor.entity,entity,near)
             return name..", "..(route and route.reached and costText(route) or T("NoRoute", "no route"))
         end,nil,true)
-        if not go then watchRoute(route,route and route.destination or point,true) end
+        -- "Press again" comes after the game's warning for the way.
+        if not go and combat.warnWay then combat.warnWay(route,route and route.destination or point,true) end
         return go
     end
     -- An action used (a11y-combat, c.used) is a new order: the walk under way and the use at its
@@ -1734,15 +1747,15 @@ function M.new(host,keys,audio,combat,field,minigames)
         local item=touchedItem()
         if item then return useItem(item) end
         if n.touched=="scanner" then speak(T("NothingSelected", "Nothing selected")); return end
-        -- Bare ground: in a fight the game's own click there (the pad's A on its selector),
-        -- out of one the mod's walk.
+        -- Bare ground: walked to, in a fight after the question, as Delete walks there. Until
+        -- 2026-12-28 the game's order went by itself, which says yes with no movement left too:
+        -- "Action at cursor" five times, and nobody walked.
         if n.actor.combat then
             local ground=surface(n.cursor,0.4)
             if not ground then speak(T("UnexploredOrBlocked", "Unexplored or blocked")); return end
             if not fightAsk(T("Cursor", "Cursor"),string.format("%.1f/%.1f/%.1f",ground[1],ground[2],ground[3]),ground) then return end
-            local ok,reason=host.act(n.actor,ground,nil,false)
-            speak((ok and T("ActionAtCursor", "Action at cursor") or reason or T("InteractionUnavailable", "Interaction unavailable"))); release()
-            return
+            local route=host.path(n.actor.position,n.cursor,n.actor.entity)
+            if not (route and route.reached) then speak(T("NoPathToCursor", "No path to cursor")); return end
         end
         n.useOnArrival=nil
         walk()
@@ -2341,6 +2354,22 @@ function M.new(host,keys,audio,combat,field,minigames)
         local name=keys.padNames[button]
         return name and (name[1] and T(name[1],name[2]) or name[2]) or tostring(button)
     end
+    -- The pad's way to cast with the targets chosen is the game's own: A held (ActionResources_c.xaml
+    -- ForceCastButton, UIAccept).
+    local function padCastNow() return F("PadHold", "hold %s", padName("A")) end
+    -- The key an action is on, for a hint in a fight (a11y-combat). On the pad only the game's held A
+    -- has one, and not after a scanner step: A is ours then (padPublish), and the game sees no hold.
+    if combat then
+        function combat.keyName(id)
+            if not n.actor then return nil end
+            if n.actor.keyboard==false then
+                local ours=n.touched=="scanner" and n.selected~=nil
+                return id=="castNow" and not ours and padCastNow() or nil
+            end
+            local b=bindingNamed(id)
+            return b and b.chords[1] and keys.label(b.chords[1]) or nil
+        end
+    end
     local function padChordName(chord)
         local button,modifier=keys.padParts(chord)
         if not modifier then return padName(button) end
@@ -2451,7 +2480,8 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- A is said in its own line above.
             if id=="interactCursor" then goto continue end
             local first,chords=padChordsFor(id)
-            if first then lines[#lines+1]=padLine(first,chords) end
+            if first then lines[#lines+1]=padLine(first,chords)
+            elseif id=="castNow" then lines[#lines+1]=F("PadPrompt", "%s, %s", actionName(id), padCastNow()) end
             ::continue::
         end
         lines[#lines+1]=F("KeysPadHolds", "Hold %s for navigation, hold %s for information. %s and both triggers name them all",
@@ -2496,7 +2526,11 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- Enter after a scanner step is what I on the scanner's object was (attack, or use
             -- the readied action on it); after a move of the spot, what Enter at the cursor was.
             local fightId=id
-            if id=="interactCursor" and n.touched=="scanner" then fightId="interactReview" end
+            if id=="interactCursor" and n.touched=="scanner" then fightId="interactReview"
+            -- Enter on bare ground with nothing readied is a walk. With the confirmation off it is
+            -- held to Delete's rule: the cost first, unless the cursor's rest has said it.
+            elseif id=="interactCursor" and actor.combat and not n.config.confirmBattle and not cursorItem()
+                and not combat.status().armed then fightId="move" end
             -- Delete after a scanner step walks toward that object, to the end of the game's
             -- route to it, checked first (two presses); a spot the cursor rested on was checked
             -- when it settled (previewed: one press).
@@ -2543,10 +2577,11 @@ function M.new(host,keys,audio,combat,field,minigames)
                 -- of a long straight leg floats (live 2026-11-28: 1.45 m above the ground under
                 -- it on a 41 m leg), so the ground is the game's to choose.
                 ground=groundAt,
-                walkTo=function(point)
+                walkTo=function(point,done)
                     local a=n.actor; if not a then return false end
                     local ok
-                    if a.combat and host.combatMove then ok=host.combatMove(a,point) else ok=host.act(a,point,nil,true) end
+                    if a.combat and host.combatMove then ok=host.combatMove(a,point,done)
+                    else ok=host.act(a,point,nil,true); if ok and done then done(true) end end
                     release(); return ok
                 end})
             if handled then
@@ -2666,6 +2701,11 @@ function M.new(host,keys,audio,combat,field,minigames)
                     end
                     diagnose("pad-cursor-to-target",{item=item.name,cursor=copy(n.cursor),aim=n.padOwn.aim~=nil})
                 end
+                -- Put there it is the planned spot as well, as where W, A, S, D bring it to rest: from
+                -- a door the enemies were still answered for the character's place (2026-12-28).
+                if fight and combat and combat.planSpot and not (combat.aimsAtGround and combat.aimsAtGround()) then
+                    if item.id==n.actor.id then combat.clearSpot() else planHere(host.path(n.actor.position,n.cursor,n.actor.entity)) end
+                end
                 local text=F("CursorOnTarget", "Cursor on %s", item.name)
                 if held then text=F("CursorAtReachEdge", "%s is beyond the camera's reach; cursor at its edge, %s from it", item.name, length(distance(n.cursor,wanted)))
                 elseif gap and gap>1 then text=text..", "..F("NearestReachable", "nearest reachable point, %s from it", length(gap))
@@ -2679,6 +2719,8 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- The object's menu aims at the object; a stepped cell's aim would take it over.
             dropPadAim()
             if not item then speak(T("NothingSelected", "Nothing selected"))
+            -- The menu is the game's for what is on screen: one seen earlier has none.
+            elseif item.remembered then speak(F("NotInSight", "%s is not in sight", item.name))
             elseif not host.contextMenu or not host.contextMenu(item) then speak(T("GameMenuUnavailable", "Game menu unavailable")) end
         elseif id=="guide" then guideWalk()
         elseif id=="stopWalk" then stopWalk()
@@ -3260,11 +3302,13 @@ function M.new(host,keys,audio,combat,field,minigames)
             watchPassage(now)
             watchJump(now)
         end
-        -- Standing in a hazard (fire, acid, a poison cloud): said once on stepping in.
+        -- Standing in a hazard (fire, acid, a poison cloud): said once on stepping in. It answers no
+        -- key, so it waits its turn: at the start of a turn it cut off whose turn it is, what they
+        -- have and the harm just taken (2026-12-28, "Ihr steht in: Feuer").
         if host.hazardAt and now-(n.hazardCheckAt or -math.huge)>=0.5 then
             n.hazardCheckAt=now
             local name=host.hazardAt(n.actor.position)
-            if name and name~=n.standingIn then speak(F("StandingInHazard", "Standing in: %s",name)) end
+            if name and name~=n.standingIn then speak(F("StandingInHazard", "Standing in: %s",name),false) end
             n.standingIn=name
         end
         lap("walk and hazard")
@@ -3425,10 +3469,12 @@ function M.new(host,keys,audio,combat,field,minigames)
                 -- Resting on the character itself is no place to walk to: the game finds no
                 -- route to the ground it stands on, which was said as "No path to cursor"
                 -- (heard 2026-12-04).
-                -- In a fight, a reachable resting place is the planned spot, with an action
+                -- In a fight, a resting place is the planned spot, with an action
                 -- readied or not (2026-12-06): a target's preview then answers from there
                 -- (a11y-combat's planSpot, the pad's first Delete). Resting on the character
-                -- gives it up.
+                -- gives it up. One no walk of this turn reaches counts too (the player,
+                -- 2026-12-26): it may be a walk and a jump away, and answers for it came from
+                -- where the character stood, without a word.
                 -- With an action readied that is used at the ground (Jump), the resting place is
                 -- where it goes, not a walk: no planned spot and no route; a11y-combat's restAt
                 -- below says the game's answer for the point (heard 2026-12-09: the walking route
@@ -3438,10 +3484,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                 if planning and item and item.id==n.actor.id then combat.clearSpot() end
                 if n.actor.combat and not atGround and not (item and item.id==n.actor.id) then
                     local route=host.path(n.actor.position,n.cursor,n.actor.entity)
-                    if planning then
-                        local reach=route and route.reached and (not n.actor.movement or route.cost<=n.actor.movement+0.05)
-                        if reach then combat.planSpot(copy(n.cursor)) else combat.clearSpot(); watchRoute(route) end
-                    end
+                    if planning then planHere(route) end
                     -- After a step it follows the cell readout instead of cutting it off. A hazard
                     -- the walk there ends in or crosses follows, where it can still change the
                     -- choice (WH40KRTAccess's path preview).

@@ -4,7 +4,7 @@
 -- it has none: a sighted player sees the used-up action on the bar. Then what the action costs, from
 -- the game's stats (UseCosts), is held against what the character has (ActionResources), and what
 -- lacks is named as the game names it. Asked only once the game has said no, so it explains a
--- refusal and never makes one.
+-- refusal and never makes one. What speaks against a way is worded here too.
 --
 -- The hotbar's own cost list is not enough: for a jump of 3 m with 2.4 m left it read 9 of 3
 -- (CostSummary, 2026-12-23), and the jump was "unavailable" with no reason.
@@ -51,6 +51,25 @@ end
 function M.walk(left,format)
     if type(left)~="number" or left>=0.1 then return nil end
     return format("CombatNeeds","needs %s",definitions().Movement or "movement")
+end
+-- What speaks against a way: the hazard it begins in and the one it ends in or crosses (the world's
+-- hazardOnRoute), and who attacks the walker as it leaves (opportunityAttacks), for the world's
+-- routes and the fight's plans alike. Nil for a clean way. An attacker without a name here is one the
+-- game does not show; the attack is said all the same, as its own warning is.
+function M.way(hazard,attacks,format,measure)
+    local provokes
+    if attacks and #attacks>0 then
+        local names={}; for _,who in ipairs(attacks) do if who.name then names[#names+1]=who.name end end
+        provokes=names[1] and format("CombatProvokesFrom","provokes attacks of opportunity from %s",table.concat(names,", "))
+            or format("CombatProvokes","provokes attacks of opportunity")
+    end
+    if not hazard then return provokes end
+    local begins=hazard.begins and format("HazardAtRouteStart","begins in %s",hazard.begins)
+    local met=hazard.ends and format("HazardAtRouteEnd","ends in %s",hazard.name)
+        or hazard.name and format("HazardOnRoute","on the way: %s, in %s",hazard.name,measure(hazard.at))
+    local words={}
+    for _,part in ipairs({begins or false,met or false,provokes or false}) do if part then words[#words+1]=part end end
+    return words[1] and table.concat(words,", ") or nil
 end
 -- Why the party cannot travel now, in the game's sentence, from CurrentPlayer.TravelError: the
 -- texts the map page itself has for it (JournalTemplates.xaml, WaypointErrorMessage). Nil for a

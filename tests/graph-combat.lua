@@ -121,23 +121,25 @@ check(jump.region == "zone/CommonHotBar" and flame.region == "zone/ClassHotBar",
 check(snapshot.regionTitles["zone/CommonHotBar"] == "tr:haf48b625" and snapshot.regionTitles["zone/ClassHotBar"] == "Cleric",
     "zone titles are the game's tab names (class tab = class name)")
 check(jump.label == "Jump, bonus action, key CTRL + Z", "slot label with the game's key: " .. jump.label)
--- An action aimed at the ground only (the combat host's groundOnly, from its SpellFlags) targets
--- a point whatever its kind; another of the same kind still targets a creature (2026-12-18: Jump
--- was read as "targets a creature").
+-- What an action aims at is not said, whatever its kind: the game shows neither a word nor an icon
+-- for it, and "targets a creature" was wrong for area spells (Grease, Faerie Fire). Its cost stays,
+-- and the combat host's groundOnly, which aiming needs, is not asked for the row.
 do
     local bar = pcp.KeyboardHotBars[1].SlotList
     local saved = bar[1]
-    bar[1] = slot("Jump", { id = "Projectile_Jump", cost = "BonusAction", target = "Projectile" })
-    bar[2] = slot("Fire Bolt", { id = "Projectile_FireBolt", cost = "Action", target = "Projectile" })
-    _G.WorldUI = { combatHost = { groundOnly = function(spell) return spell == "Projectile_Jump" end } }
+    local kinds = { Jump = "Projectile", Grease = "Target", ["Burning Hands"] = "Zone", Shield = "Shout", ["Misty Step"] = "Teleportation" }
+    local n = 0
+    for name, kind in pairs(kinds) do n = n + 1; bar[n] = slot(name, { cost = "Action", target = kind }) end
+    _G.WorldUI = { combatHost = { groundOnly = function() error("the row asks what the spell aims at") end } }
     local labels = {}
     for _, e in ipairs(G.inspect(widget).entries) do labels[e.key] = e.label end
     _G.WorldUI = nil
-    bar[1], bar[2] = saved, nil
-    check(labels["slot/CommonHotBar/Projectile_Jump"] == "Jump, bonus action, targets a point",
-        "a ground-only action targets a point: " .. tostring(labels["slot/CommonHotBar/Projectile_Jump"]))
-    check(labels["slot/CommonHotBar/Projectile_FireBolt"] == "Fire Bolt, action, targets a creature",
-        "its kind alone still targets a creature: " .. tostring(labels["slot/CommonHotBar/Projectile_FireBolt"]))
+    for i = n, 1, -1 do bar[i] = nil end
+    bar[1] = saved
+    for name in pairs(kinds) do
+        local label = labels["slot/CommonHotBar/" .. name]
+        check(label == name .. ", action", "name and cost, no word for the target: " .. tostring(label))
+    end
 end
 check(byKey["slot/CustomHotBar/empty"] and byKey["slot/CustomHotBar/empty"].region == "zone/CustomHotBar",
     "the empty Custom bar is still a zone")
@@ -304,6 +306,22 @@ do
     end
     check(passiveEntry and G.perform(passiveBindings[passiveEntry.key], "assign", passiveEntry.key, 4) and asked.action == "NonLethal",
         "a passive is named by its PassiveName: " .. tostring(asked and asked.action))
+    -- Its switch is said, on or off as the game marks the slot, and pressing it keeps the bar
+    -- open, where the new state is heard; an action's own mark (readied) is no switch.
+    check(passiveEntry.value == nil, "a switch the game gives no state for says none")
+    passive.IsActive, commonList[1].IsActive = true, true
+    local function barRow(wanted)
+        local shown, itsBindings = assert(G.inspect(widget))
+        for _, e in ipairs(shown.entries) do if itsBindings[e.key] and itsBindings[e.key].slot == wanted then return e, itsBindings[e.key] end end
+    end
+    local switch, switchBinding = barRow(passive)
+    check(switch.value == true and barRow(commonList[1]).value == nil, "a passive switched on says so, a readied action does not")
+    CombatGraph.open = true
+    check(G.perform(switchBinding, "activate", switch.key) and ran[#ran][1] == "UseSlotCommand" and CombatGraph.open == true,
+        "pressing the switch leaves the bar open")
+    passive.IsActive = false
+    check(barRow(passive).value == false and barRow(passive).key == switch.key, "switched off, the same row says off")
+    commonList[1].IsActive = nil
     commonList[#commonList] = nil
     -- A bar that does not say whose it is asks nothing.
     local unnamed = bindings[jump.key].hotbar.character
@@ -353,8 +371,17 @@ do
     check(radial and radial.key == "CombatRadial" and #radial.entries == 4, "the radial lists the page's slots")
     check(radial.title == "Cleric, page 2 of 2",
         "the title names the page the shoulder buttons turn to, not the wheel: " .. tostring(radial and radial.title))
-    check(radial.entries[1].label == "Rage, bonus action, self", "a slot is said as on the bar: " .. radial.entries[1].label)
+    check(radial.entries[1].label == "Rage, bonus action", "a slot is said as on the bar: " .. radial.entries[1].label)
     check(radial.entries[2].label:find("^unavailable, Fire Bolt, needs Action point, action"), "an unavailable slot says why: " .. radial.entries[2].label)
+    -- A spell slot's cost has no name of its own: the game's word for it, not its kind.
+    bolt.Content.CostSummary = { { TypeId = "WarlockSpellSlot", Value = 0, MaxValue = 1 } }
+    check(assert(G.inspect({ object = radialRoot, name = "HotBar" })).entries[2].label:find("needs Warlock Spell Slot", 1, true), "a missing pact slot by the game's name")
+    bolt.Content.CostSummary = { { Name = "Action point", Value = 0, MaxValue = 1 } }
+    -- A passive's switch is said on the wheel as on the bar.
+    rage.SlotType, rage.IsActive = "Passive", false
+    check(assert(G.inspect({ object = radialRoot, name = "HotBar" })).entries[1].value == false, "a passive on the wheel says it is off")
+    rage.SlotType, rage.IsActive = "Spell", nil
+    radial, radialBindings = G.inspect({ object = radialRoot, name = "HotBar" })
     check(radial.entries[3].label == "Potion, 3 left" and radial.entries[4].label == "", "items say how many; empty slots stay in place, silent")
     check(radial.focusKey == "radial/2" and radial.noGameFocus, "the focus is the slot under the stick")
     check(radialBindings["radial/1"].description == "Enter a rage.", "the description waits for the tooltip reader")
@@ -513,5 +540,133 @@ do
     order[2].undo = false
     check(inFight.mark(widget) ~= before, "an ending that can no longer be taken back changes the mark")
     _G.WorldUI = nil
+end
+-- Why an action is unavailable, in the game's words: the lines of the slot's tooltip, which the game
+-- makes on CreateFocusedTooltipDataCommand (HotBar's own view model; the pad's wheel runs it and draws
+-- FocusedSlotTooltipData.UnavailableReasons, each entry's Line: PreloadedActionRadials_c.xaml, Tooltips.xaml
+-- 7860; a scroll's stand on its Spell, 7104). Through the real graph, over objects that behave as the
+-- game's. The data is there in the update after the command (read in the running game, 2026-12-28).
+do
+    local game = assert(loadfile(root .. "/tests/game-fixture.lua"))().new()
+    local function module(name) return assert(loadfile(root .. "/lua/" .. name .. ".lua"))() end
+    local view, collection = game.view, function(items) return game.list("Noesis::BaseCollection", items or {}) end
+    local function reasons(...)
+        local lines = {}
+        for _, line in ipairs({ ... }) do lines[#lines + 1] = view("a warning line", { Line = line }) end
+        return collection(lines)
+    end
+    local function barSlot(id, name, canUse, kind)
+        return view("ls.VMHotBarSlot", { CanUse = canUse, SlotType = kind or "Spell", HotKey = game.none, SlotIndex = 0,
+            Content = view(kind == "Item" and "ls.VMItem" or "ls.VMCharacterAction", { Name = name, PrototypeID = id, MainCost = "BonusAction",
+                CostSummary = collection(), SpellUpcast = collection() }) })
+    end
+    local dash = barSlot("Shout_Dash", "Dash", true)
+    local hide, jump = barSlot("Shout_Hide", "Hide", false), barSlot("Projectile_Jump", "Jump", false)
+    local scroll = barSlot("Scroll", "Scroll of Fly", false, "Item")
+    local tooltips = {
+        [hide] = view("ls.VMTooltipSpell", { UnavailableReasons = reasons("Can't hide while an enemy sees you.", "") }),
+        [jump] = view("ls.VMTooltipSpell", { UnavailableReasons = reasons() }),
+        [scroll] = view("ls.VMTooltipItem", { UnavailableReasons = reasons(),
+            Spell = view("ls.VMTooltipSpell", { UnavailableReasons = reasons("Cannot be used in combat.") }) }) }
+    local made, used, coming = {}, {}, nil
+    local model = view("gui::DCHotBar", { FocusedSlotTooltipData = game.none })
+    local make = view("ls.DelegateCommand")
+    function make:Execute(slot)
+        local definition = slot ~= nil and game.behind(slot) or nil
+        made[#made + 1] = definition or "clear"
+        model.props.FocusedSlotTooltipData, coming = game.none, definition and tooltips[definition] or nil
+    end
+    local use = view("ls.DelegateCommand")
+    function use:Execute(slot) used[#used + 1] = game.behind(slot) end
+    model.props.CreateFocusedTooltipDataCommand, model.props.UseSlotCommand = make, use
+    local slots = view("ls.VMHotBar", { HotBarType = "CommonHotBar", SlotList = collection({ dash, hide, jump, scroll }) })
+    model.props.CurrentPlayer = view("ls.VMPlayer", { SelectedCharacter = view("ls.VMCharacter", { EntityUUID = "tav",
+        PlayerCharacterProperties = view("ls.VMPlayerCharacterProperties", { KeyboardHotBars = collection({ slots }) }) }) })
+    local bar = view("ls.UIWidget", { Name = "HotBar", ContextName = "HotBar", DataContext = model })
+    local canvas = view("Canvas", {}, { bar })
+    local keyboard, queue, published, said, traces, now = true, {}, nil, {}, {}, 0
+    Ext = { Graph = game.graph(function() return canvas end), Loca = { GetTranslatedString = function(handle) return "" end } }
+    Ext.Graph.IsKeyboardMode = function() return keyboard end
+    Ext.Graph.CanOwnInput = Ext.Graph.IsKeyboardMode
+    Tooltips, TooltipSource, _G.CombatGraph = module("a11y-tooltips"), module("a11y-tooltip-source"), CombatGraph
+    local Host, K = module("a11y-graph-host"), module("a11y-graph")
+    GraphHost, GraphCore = Host, K
+    function Host.time() return now end
+    function Host.speak(line) said[#said + 1] = line end
+    function Host.log(line) error(line) end
+    function Host.trace(line) if line:find("^unavailable ") then traces[#traces + 1] = line end end
+    function Host.publish(context) published = context; return true end
+    function Host.poll() local e = table.remove(queue, 1); if e then return e[1], e[2] end end
+    function Host.release() published, queue = nil, {} end
+    local nav = module("a11y-graph-nav").new(Host, K)
+    local function tick(n)
+        for _ = 1, n or 1 do
+            now = now + 100
+            if coming then model.props.FocusedSlotTooltipData, coming = coming, nil end
+            game.update(nav.tick)
+        end
+    end
+    local function press(name) said, made = {}, {}; queue[#queue + 1] = { published, name }; tick(4) end
+    CombatGraph.open = true
+    tick(3)
+    check(said[#said]:find("Dash, bonus action", 1, true) and #made == 0, "a usable action asks nothing: " .. tostring(said[#said]))
+    press("DOWN")
+    check(#said == 1 and said[1]:find("^unavailable, Hide, Can't hide while an enemy sees you., bonus action"),
+        "the game's reason is in the one line said: " .. table.concat(said, " / "))
+    check(#made == 2 and made[1] == hide and made[2] == "clear", "one tooltip, of this slot alone, and taken back: " .. #made)
+    check(traces[1] == "unavailable Hide: lines=1", "what came is traced: " .. tostring(traces[1]))
+    tick(30)
+    check(#said == 1 and #made == 2, "resting there says and asks nothing more: " .. #said .. " " .. #made)
+    press("RETURN")
+    check(#used == 0 and #said == 1 and said[1] == "unavailable, Can't hide while an enemy sees you.", "Enter says why: " .. table.concat(said, " / "))
+    press("DOWN")
+    check(#said == 1 and said[1]:find("^unavailable, Jump, bonus action"), "no line from the game: as before: " .. table.concat(said, " / "))
+    check(traces[#traces] == "unavailable Jump: lines=0", "and the trace says so: " .. tostring(traces[#traces]))
+    press("RETURN"); check(said[1] == "unavailable", "Enter as before too: " .. tostring(said[1]))
+    press("DOWN")
+    check(#said == 1 and said[1]:find("^unavailable, Scroll of Fly, Cannot be used in combat."), "a scroll's reason is its spell's: " .. table.concat(said, " / "))
+    press("UP"); press("UP")
+    check(said[1]:find("^unavailable, Hide, Can't hide", 1), "back on it, it is asked again: " .. tostring(said[1]))
+    said, made = {}, {}
+    hide.props.CanUse = true; tick(15)
+    check(#said == 1 and said[1]:find("^Hide, bonus action") and #made == 0, "usable again, the reason goes: " .. table.concat(said, " / "))
+    -- Another character's bar, and another turn, with the cursor on the same action: asked afresh.
+    hide.props.CanUse = false; tick(15)
+    local character = model.props.CurrentPlayer.props.SelectedCharacter
+    tooltips[hide].props.UnavailableReasons = reasons("Gale is busy.")
+    character.props.EntityUUID = "gale"; tick(15)
+    check(said[#said]:find("unavailable, Hide, Gale is busy.", 1, true), "the last character's reason is not kept: " .. said[#said])
+    tooltips[hide].props.UnavailableReasons = reasons("Not your turn.")
+    _G.WorldUI = { combatHost = { state = function() return { inCombat = false, myTurn = false, acting = { "Imp" } } end } }; tick(15)
+    _G.WorldUI = nil
+    check(said[#said]:find("unavailable, Hide, Not your turn.", 1, true), "nor the last turn's: " .. said[#said])
+    -- The bar shut and opened again by another character, on the same action (review, 2026-12-28).
+    press("ESCAPE"); tooltips[hide].props.UnavailableReasons = reasons("Wyll has no use for it.")
+    character.props.EntityUUID = "wyll"; tick(5); said = {}; CombatGraph.open = true; tick(8)
+    for _, line in ipairs(said) do check(not line:find("Not your turn.", 1, true), "never the last one's reason: " .. line) end
+    check(said[#said]:find("Wyll has no use for it.", 1, true), "but its own: " .. table.concat(said, " / "))
+    tooltips[hide].props.UnavailableReasons = reasons("Can't hide while an enemy sees you.")
+    -- The same action a second time on the bar is a row of its own, with its reason (review, 2026-12-28).
+    local twin = barSlot("Shout_Hide", "Hide", false)
+    tooltips[twin] = view("ls.VMTooltipSpell", { UnavailableReasons = reasons("Twice here.") })
+    slots.props.SlotList = collection({ dash, hide, jump, scroll, twin }); tick(5)
+    local heard = {}
+    for _ = 1, 6 do press("DOWN"); heard[#heard + 1] = table.concat(said, " / ") end
+    check(table.concat(heard, " / "):find("unavailable, Hide, Twice here.", 1, true), "the second place says why: " .. table.concat(heard, " / "))
+    slots.props.SlotList = collection({ dash, hide, jump, scroll }); tick(5); made = {}
+    -- The pad's wheel: the game itself made the tooltip for the slot under the stick; it is read, and
+    -- never made or taken back by us, which would empty the game's own panel.
+    hide.props.CanUse = false
+    local G = CombatGraph.new({ time = function() return now end, text = function(v) return type(v) == "string" and v ~= "" and v or nil end,
+        read = function(o, name) local ok, value = Ext.Graph.Read(o, name); return ok and value or nil end,
+        walk = function(o, visit) for _, child in ipairs(Ext.Graph.Children(o)) do visit(child) end end,
+        translate = function(_, fallback) return fallback end, format = function(_, fallback, ...) return string.format(fallback, ...) end })
+    local page = view("ls.PageView", { ItemsSource = collection({ dash, hide, jump }) })
+    local radial = view("ls.UIWidget", { Name = "ActionRadials", ContextName = "HotBar", DataContext = model, Tag = hide },
+        { view("ls.LSListBox", { Name = "HotBarList", Tag = page }) })
+    model.props.FocusedSlotTooltipData, made = tooltips[hide], {}
+    local wheel = game.update(function() return G.inspect({ object = game.hand(radial), name = "HotBar" }) end)
+    check(wheel.entries[2].label:find("^unavailable, Hide, Can't hide while an enemy sees you.") and wheel.entries[3].label:find("^unavailable, Jump, bonus")
+        and #made == 0, "on the pad's wheel the slot under the stick says it, the others as before: " .. wheel.entries[2].label)
 end
 print("Graph combat: " .. checks .. " action bar layout and command checks passed")

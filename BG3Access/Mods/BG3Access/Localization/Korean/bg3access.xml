@@ -881,6 +881,7 @@
   <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], 선택됨</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">턴 순서를 알 수 없습니다</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">허점 공격 유발</content>
+  <content contentuid="BG3AccessCombatProvokesFrom" version="1">허점 공격 유발: [1]</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">나</content>
   <content contentuid="BG3AccessCombatAreaAllies" version="1">아군 적중: [1]</content>
   <content contentuid="BG3AccessCombatAreaCatches" version="1">적중 대상: [1]</content>
@@ -906,10 +907,6 @@
   <content contentuid="BG3AccessCombatReady" version="1">준비 완료</content>
   <content contentuid="BG3AccessCombatSomeone" version="1">누군가</content>
   <content contentuid="BG3AccessCombatSpellLevel" version="1">[1]레벨 주문</content>
-  <content contentuid="BG3AccessCombatTargetsArea" version="1">영역</content>
-  <content contentuid="BG3AccessCombatTargetsCreature" version="1">크리처 대상</content>
-  <content contentuid="BG3AccessCombatTargetsPoint" version="1">지점 대상</content>
-  <content contentuid="BG3AccessCombatTargetsSelf" version="1">자신</content>
   <content contentuid="BG3AccessCombatTurnOf" version="1">[1]의 턴</content>
   <content contentuid="BG3AccessCombatUnavailable" version="1">사용할 수 없음</content>
   <content contentuid="BG3AccessCombatUsed" version="1">사용함</content>
@@ -1363,6 +1360,13 @@
   <content contentuid="BG3AccessKeySignDollar" version="1">달러 기호</content>
   <content contentuid="BG3AccessKeySignRightParen" version="1">닫는 소괄호</content>
   <content contentuid="BG3AccessKeySignAsterisk" version="1">별표</content>
+  <content contentuid="BG3AccessCombatTargetUnseen" version="1">보이지 않음</content>
+  <content contentuid="BG3AccessCombatUsingOnGround" version="1">[1], 커서 위치의 지면에</content>
+  <content contentuid="BG3AccessHazardAtRouteStart" version="1">시작 지점: [1]</content>
+  <content contentuid="BG3AccessNotInSight" version="1">[1]: 보이지 않음</content>
+  <content contentuid="BG3AccessOverheadNamed" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessOverheadEnded" version="1">[1]: [2] 종료</content>
+  <content contentuid="BG3AccessOverheadEndedUnnamed" version="1">[1] 종료</content>
   <content contentuid="BG3AccessItemHolds" version="1">내용물: [1]</content>
   <content contentuid="BG3AccessItemHoldsNew" version="1">내용물: [1], 새 아이템 있음</content>
   <content contentuid="BG3AccessInventoryTakenOff" version="1">해제됨</content>

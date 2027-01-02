@@ -875,6 +875,7 @@
   <content contentuid="BG3AccessCombatWalkThenJump" version="1">przejść [1], potem skok</content>
   <content contentuid="BG3AccessCombatWalkThenUse" version="1">przejść [1], potem użyć</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">Brak celu</content>
+  <content contentuid="BG3AccessCombatTargetUnseen" version="1">poza zasięgiem wzroku</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">koncentracja</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">akcja</content>
   <content contentuid="BG3AccessCombatCostBonus" version="1">akcja dodatkowa</content>
@@ -923,6 +924,7 @@
   <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], wybrana postać</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Kolejność tur niedostępna</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">prowokuje ataki okazyjne</content>
+  <content contentuid="BG3AccessCombatProvokesFrom" version="1">prowokuje ataki okazyjne: [1]</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">ciebie</content>
   <content contentuid="BG3AccessCombatAreaAllies" version="1">trafi sojuszników: [1]</content>
   <content contentuid="BG3AccessCombatAreaCatches" version="1">obejmie: [1]</content>
@@ -933,6 +935,9 @@
   <content contentuid="BG3AccessCombatVariants" version="1">Warianty</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Anulowano koniec tury</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Doświadczenie: po [1] dla [2] członków drużyny</content>
+  <content contentuid="BG3AccessOverheadNamed" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessOverheadEnded" version="1">[1]: [2], efekt zakończony</content>
+  <content contentuid="BG3AccessOverheadEndedUnnamed" version="1">[1], efekt zakończony</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] może awansować</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">z [1] do [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Zażądano końca tury</content>
@@ -948,14 +953,11 @@
   <content contentuid="BG3AccessCombatReady" version="1">gotowe</content>
   <content contentuid="BG3AccessCombatSomeone" version="1">ktoś</content>
   <content contentuid="BG3AccessCombatSpellLevel" version="1">czar [1]. poziomu</content>
-  <content contentuid="BG3AccessCombatTargetsArea" version="1">obszar</content>
-  <content contentuid="BG3AccessCombatTargetsCreature" version="1">na istotę</content>
-  <content contentuid="BG3AccessCombatTargetsPoint" version="1">na punkt</content>
-  <content contentuid="BG3AccessCombatTargetsSelf" version="1">na siebie</content>
   <content contentuid="BG3AccessCombatTurnOf" version="1">Tura: [1]</content>
   <content contentuid="BG3AccessCombatUnavailable" version="1">niedostępne</content>
   <content contentuid="BG3AccessCombatUsed" version="1">zużyte</content>
   <content contentuid="BG3AccessCombatUsingAtCursor" version="1">[1] w miejscu kursora</content>
+  <content contentuid="BG3AccessCombatUsingOnGround" version="1">[1] w ziemię w miejscu kursora</content>
   <content contentuid="BG3AccessCombatUsingOn" version="1">[1] na: [2]</content>
   <content contentuid="BG3AccessCombatYourTurnShared" version="1">Twoja tura: [1]. [2]: [3]</content>
   <content contentuid="BG3AccessCombatPartyTurn" version="1">Twoja tura: [1]</content>
@@ -1196,6 +1198,7 @@
   <content contentuid="BG3AccessTrapFound" version="1">Pułapka: [1], [2]</content>
   <content contentuid="BG3AccessHazardOnRoute" version="1">na drodze: [1], za [2]</content>
   <content contentuid="BG3AccessHazardAtRouteEnd" version="1">droga kończy się w: [1]</content>
+  <content contentuid="BG3AccessHazardAtRouteStart" version="1">droga zaczyna się w: [1]</content>
   <content contentuid="BG3AccessStandingInHazard" version="1">Stoisz w: [1]</content>
   <content contentuid="BG3AccessWayOut" version="1">wyjście</content>
   <content contentuid="BG3AccessWayYouCameIn" version="1">droga powrotna</content>
@@ -1409,6 +1412,7 @@
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planowane miejsce: przygotowany czar szkoły nekromancji sięga wroga</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planowane miejsce: przygotowany czar szkoły przemian sięga wroga</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">Na miejscu; [1] nie jest w zasięgu wzroku</content>
+  <content contentuid="BG3AccessNotInSight" version="1">[1] nie jest w zasięgu wzroku</content>
   <content contentuid="BG3AccessKeysPadAUse" version="1">A, podejdź i użyj: po kroku skanera jego obiekt, w przeciwnym razie cel gry</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">Marsz się nie rozpoczął</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">Kamera podąża za kursorem</content>

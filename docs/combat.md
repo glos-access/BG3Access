@@ -96,13 +96,26 @@ Per slot, in this order (RTAccess `ActionBarNodes.cs`):
 
 1. "unavailable", only when it is
 2. name
-3. the game's reason it cannot be used
+3. the game's reason it cannot be used, in its own words; where it gives none, what the slot lacks
 4. cost: action / bonus action / reaction, spell slot level
-5. targeting: self / targets a creature / targets a point / area
-6. range
-7. uses left, cooldown, concentration
-8. "has levels" for spells that can be cast at higher levels
-9. "key Z"
+5. range
+6. uses left, cooldown, concentration
+7. "has levels" for spells that can be cast at higher levels
+8. "key Z"
+
+What the action aims at ("targets a creature", "area") is not said: the game's bar shows neither a
+word nor an icon for it. The words were ours, read from `TargetingType`, and wrong for area spells
+such as Grease, whose kind is "Target" too (2026-12-28).
+
+The game's reason is not on the slot but on its tooltip (`UnavailableReasons`). The pad's wheel has
+the game make one for the slot under the stick (`CreateFocusedTooltipDataCommand`, read from
+`FocusedSlotTooltipData`), and the keyboard's bar has the same command: it is run for the one slot the
+cursor lands on, the lines are read and the tooltip is taken back. The line of an unavailable action
+therefore waits for one more read of the bar: the game has the tooltip ready in the update after the
+command (read live 2026-12-28: "Darf nicht bedroht sein." on Hide). The list is empty where only an
+action or a spell slot is lacking, which our own words say. Not yet heard; each answer is traced as
+`unavailable <name>: lines=N`. A slot of the wheel
+reached with the d-pad, not the stick, and a variant in the fly-out say only what they lack.
 
 Space opens the game tooltip in the existing tooltip reader. Enter readies the action; on an
 unavailable slot it speaks the reason. Backspace opens and closes the level rows after a
@@ -136,8 +149,8 @@ said first, before the hit chance, so a target that cannot be hit is known at th
 
 - Period / comma cycle enemies / allies; each entry adds the game preview:
   "Imp 2, 7 of 13 health, 4 m, 65% to hit, can kill, 1 of 3". The word the
-  cursor shows under the hit chance comes after it, "Advantage" or "Disadvantage" (both when
-  both apply), in the game's own words; the reasons only in O. It had been left out, and a 20%
+  cursor shows under the hit chance comes after it, "Advantage" or "Disadvantage" (neither when
+  both apply, as the cursor hides both then), in the game's own words; the reasons only in O. It had been left out, and a 20%
   ranged shot with an enemy beside the archer gave no hint why (2026-12-04).
   The preview is read once the game's preview task (`InputController.PreviewTask`, a
   `CharacterTask_Spell` with its `Spell` and `Target`) names the aimed creature and the readied
@@ -161,6 +174,13 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   said. An open route request (`PathId`) was counted as unsettled at first and is not: one
   stayed open 19 frames on an answer long final, and that ettercap was never said. Replayed
   over both fights (70 aims), every aim the game took was read on the answer that then stood.
+  A spell with a projectile that finds its own way (Magic Missile: the second of its
+  `Trajectories` has `ProjectilePath` Pathfind) shows the blocked straight flight, often still
+  ending at the last target, until the way round is found, up to 0.23 s later (2026-12-27). The
+  game says itself when that search is over: the preview's projectile step (0x141ee0b00) sets the
+  flight entry's byte at +9 (`field_9`) from the search's result, and `CannotFindPath` when there is
+  no way; for a flight that searches none it is true from the start. So "blocked" waits for it. A
+  fixed 0.4 s stood in for it until 2026-12-28.
   The waits each part of the answer had before (whose firing spot, whose flight, whether the two
   agree, whose the HUD's task is) went the same day: in the 50 aims said under the settle rule
   none of them held an aim back, and the HUD task's own target was never once readable. Only the
@@ -189,22 +209,35 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   Mari", or "No enemy can reach". The same check as the safe tock below, by name; the ranged
   half is the same estimate.
 - The planned spot (Rogue Trader Access's "desired position"). In a fight, with an action
-  readied or not (since 2026-12-06), where the cursor comes to rest within the movement left (the pad's stick, W, A, S, D) or where
+  readied or not (since 2026-12-06), where the cursor comes to rest (the pad's stick, W, A, S, D; since 2026-12-26 also
+  beyond this turn's walk, for a spot a jump away; the path said tells which), where Home puts it on
+  the scanner's object (since 2026-12-28, with no word more than Home's own), or where
   the first Delete plants a move is the planned spot. While it stands, a target's preview is
   the game's own answer from there, said as "From there": its targeting verdict (too far, out
   of sight, too high ...) and its hit chance with Advantage / Disadvantage, through the fork's
-  `Ext.Navigation.ValidateFrom` and `GetHitChance`. It goes when the character moves, the turn
-  passes or the fight ends; resting the cursor on the character gives it up. While it stands, places (a
+  `Ext.Navigation.ValidateFrom` and `GetHitChance`. One part the game takes from where the
+  character stands, whatever the spot: the disadvantage of a ranged attack while an enemy other
+  than the target threatens the attacker. `threatAt` asks that at the spot, by the game's own rule
+  (2026-12-29); the aim log has it as `threat`. It goes when the character moves, the turn
+  passes or the fight ends; resting the cursor on the character, or bringing it back there, gives it up. While it stands, places (a
   target's direction and distance, the scanner's) are said from it too. The game itself only ever
   previews from where the character stands or from the spot it would walk to first; the stick
   does not move that spot (logged 2026-12-05).
+- The planned spot only answers; the click never goes from it. So Enter's question names the shot
+  that will be made, from where the character stands or the game's firing spot, and is asked even
+  with the question switched off when the last answer was "From there" (2026-12-26). At bare ground
+  an action meant for a creature says "on the ground at the cursor"; the game allows it there.
 - Each new planned spot is heard as sounds, no words (2026-12-06; heard in the grove fight of
   2026-12-07: the school sound where a goblin was in Ray of Frost's reach and none 1.5 m further
   east, the bow, the safe tock, and no tock on grease). First what
   the character could attack from there: with a spell readied, that spell's school; with a
   weapon attack readied or nothing readied, a drawn sword when a melee attack reaches an enemy,
   else a drawn bow when a ranged one does. Each is the fork's `ValidateFrom` from the spot plus
-  `ProjectilePathFrom` for the flight. Then a short tock when no enemy can attack the spot on
+  `ProjectilePathFrom` for the flight. With an enemy picked for the readied action (the last one
+  aimed at), the sound is for that enemy alone, until the turn passes
+  or the character changes (readying an action keeps it, picked before or not); objects and allies looked at in between leave the pick (2026-12-26:
+  20 spots in a row sounded for an enemy in the open while the one meant stood behind a wall).
+  Then a short tock when no enemy can attack the spot on
   its next turn:
   none can walk within 2.5 m of it on its full movement (the game's path search from that
   enemy), and none has it within its walk plus its longest damaging spell or attack range with
@@ -215,10 +248,16 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   own (`tools/cut-combat-cues.py`, which names each source): the game's events, played by name,
   chose a variant at random, and the bow's plays nothing without a weapon switch the layer
   does not set. Every spot's answer is logged as `[combat] <seconds> reach {json}`.
+- The flight from another spot (2026-12-27): where the exact spot is blocked, the game has the
+  character take a free place beside it and shoots, so `flightFrom` (a11y-combat-host) asks the tiles
+  within 0.75 m that can be stood on as well. The extender's check flies to the point the hover
+  holds (`GetAimPoint`), no longer to one up to 0.6 m above it. Before, "From there, blocked" could
+  be said where the game shot: 6 of about 100 aims. Our answer and the game's stand side by side in
+  the aim log (`check`, with `beside`).
 - A shot the game calls "Path is interrupted!" says what blocks it instead, from the game's own
   flight preview (the fork's `ClientSpellPreviewProjectilePath` on the cast entity): the creature
   or object in the way as "blocked by Spider Web", else "blocked", the metres to where the flight
-  is cut off and how far up or down. The name stood alone until 2026-12-10, and "Spinnennetz, 35%
+  is cut off and how far up or down from the height the flight starts at. The name stood alone until 2026-12-10, and "Spinnennetz, 35%
   to hit" sounded like a state of the target, not what is in the way. No direction: the target's ping gives it. From a planned spot the
   flight is checked the same way, through the fork's `Ext.Navigation.ProjectilePathFrom` (the
   preview writer's own steps, from a given standing spot), and what blocks it is measured from
@@ -226,22 +265,32 @@ said first, before the hit chance, so a target that cannot be hit is known at th
 - With no planned spot, the preview names the game's firing spot when the game would have the
   character walk before acting, first, since the game's numbers are from there: "firing spot
   route 14.5 m, 2 m higher, 49% to hit ..." (the cast's CastStartPosition; the length is the
-  game's walking route there, to compare with the movement left, else the straight line).
+  game's walking route there, to compare with the movement left, else the straight line; outside a
+  fight it is the preview task's own `PathDistance`, once its search is done and when it ends at that
+  spot, since our route counts climbs there: 7.4 m said for 1.64 on 2026-12-11). The
+  hazard that walk ends in or crosses follows it ("ends in Grease"), and the one it begins in
+  ("begins in Grease") unless the same is named: slipping on the way ends the action uncast.
   That is where "Not enough movement" on a ranged attack comes from: the shot is blocked from
   here and the nearest free spot is beyond the movement left. In a fight, Enter on such a
   target plans the way there as Enter does for an enemy beyond reach with nothing readied: the
   first press says the game's refusal, the route to the firing spot, this turn's share of it and
-  the hazard that share meets ("Not enough movement. firing spot route 15 m, this turn 8.7 m,
-  6.3 m still to go, ends in Fire"); the second walks that share, uses nothing, and keeps the
+  the hazard that share meets ("Not enough movement. firing spot route 15 m, this turn 9 m,
+  6 m still to go, on the way: Fire, in 8 m"); the second walks that share, uses nothing, and keeps the
   firing spot as the goal said at the next turn. The walk lets the readied action go, since the
   game walks with nothing readied. Until 2026-12-20 Enter only said the refusal again (Gale's
   Fire Bolt and Wyll's Eldritch Blast on a spider up in its web).
 - Enter after a scanner step uses the action on the selected creature (the world passes it on
   as `interactReview`, what I was until 2026-12-19); Enter after a move of the cursor uses it at
   the cursor. Backspace cancels targeting and otherwise opens the target's menu.
+- An action with no target to choose (SpellType Shout: Blade Ward) is readied by the game all the
+  same: it shows "Click to confirm" at the cursor (CursorText.xaml) and casts it from the character
+  wherever the click falls. So readying it says "Confirm Blade Ward" (the pad page's words), the
+  scanner aims it at nobody else, and Enter or I, wherever the cursor is, uses it on the character
+  (2026-12-26: "Blade Ward on Astarion, 100% to hit" was said, and the caster got it).
 - An object with hit points that the game lets be targeted (the scanner item's `targetable`:
   `Health` and `CanBeTargeted`, a barrel that opens too) is aimed at like a creature while an
-  action is readied, and the game's preview answers for it. Enter with the cursor on a creature
+  action is readied, and the game's preview answers for it (an area spell that strikes its target
+  with an attack roll, Ice Knife, included). Enter with the cursor on a creature
   or such an object uses the action on it, not on the ground under it; an area or a ground-only
   action keeps the cursor's point. Enter goes the way I does (`useTarget`): a target not aimed
   at yet is aimed at first, and once the game's preview on it has come the action is used, or
@@ -259,7 +308,9 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   item (Jump), takes no creature as its target, and where the cursor rests is where it goes:
   no walking route and no planned spot there, but the game's own answer for that point once
   its preview is the action there ("Not enough space", "Target is too far!", else "can be used
-  here", with "provokes attacks of opportunity" when the game warns of it; traced as "point
+  here", with "provokes attacks of opportunity" when the game warns of it (at a step to a creature
+  the warning follows the answer, and only with a walk to a firing spot; in both cases it is read
+  three updates after the answer, see "provokes attacks of opportunity" below); traced as "point
   preview"). Until 2026-12-09 a jump aimed at each spider said "No preview for this target" and
   every rest said the walking route. The answer is taken once it has settled (see "Targeting"
   above); until 2026-12-10 it was taken a tick after the match, and two jumps of seven said a
@@ -284,13 +335,27 @@ said first, before the hit chance, so a target that cannot be hit is known at th
   on is said so and not clicked. Out of a fight there is no turn to plan: when the game says
   the object is too far, Enter says so with the distance, and Enter again walks the game's route there
   (our hover let go first, since the game takes no walk while its attack preview stands), to
-  the spot the game's own preview would attack from.
+  the spot the game's own preview would attack from. That second press is for the character that
+  heard it, where it stood then; an enemy in reach the game never previews an attack on is said so
+  and not clicked, as an object is.
 - Out of a fight, the outcome of a party member's own action is read from the log as in a fight
   (hit, damage, miss, resisted); another's action out of a fight stays unsaid.
+- "X on Y" and "Attacking Y" are said once the game has taken the click, and a click it does not take says
+  the game's reason after 15 updates instead of a second or two (`awaitTaken`, 2026-12-28). Until then the
+  sentence came with the key press: "Fire Bolt on Eagle Eye Neem", and a second later "Target is too far!".
+  The signs are the game's: a target more in the cast's `Targets` (two updates after the click), a running
+  task with `IsExecuting` (three). Traced as "click taken" and "click not taken". Not yet heard.
 - Several targets (Magic Missile's three darts) and a pool of hit points (Sleep's 24), read live
   on 2026-12-15 with `probes/probe-multi.lua`:
   - The readied slot's `MaxTargets` and `MaxTargetingHP` (0 without a pool). Readying says
     "Aiming Magic Missile, targets: 3" or "Aiming Sleep, targets: up to 6, hit points: 24".
+  - The slot keeps the spell's lowest level. The cast holds the spell of the level really cast
+    (`ClientSpellCastState.Spell.Prototype`, Projectile_MagicMissile_2), chosen in the bar or
+    the game's own step up once the lowest has no slots left, and that spell's stats give the
+    level (`PowerLevel`) and the targets (`AmountOfTargets`, unless it is a formula): "Aiming
+    Magic Missile, level 2 spell, targets: 4". The cast comes a moment after the slot, so the
+    sentence waits for it, half a second at most. Before, the count was the slot's three, and
+    the third dart was taken for the cast: "Nothing happened" (2026-12-27).
   - The targets taken so far are the cast's own `ClientSpellCastTargeting.Targets`, one more
     after each click (`SpellTargetingState` stayed 1 throughout). Each one taken is said from
     that list, not from the key press: "Barton, target 1 of 3", with "hit points left: 22" for
@@ -306,6 +371,11 @@ said first, before the hit chance, so a target that cannot be hit is known at th
     `Remaining`) count the hovered target in and keep a stale value off a valid target (Sleep's
     numbers were still there with Magic Missile readied), so they are not used.
   - A target over the pool is the game's own refusal, "Too many Hit Points", said as any other.
+  - When nothing is left to take (the game's "No target." on Enter, with a target taken), the
+    refusal names the way on, as the bar's tick button does: "No target. Finish Selection,
+    Shift+RETURN" (2026-12-26, Sleep with three goblins of six targets). On the pad it names the
+    game's own held button, "hold A" (`ForceCastButton` in ActionResources_c.xaml), except after a
+    scanner step, when A is the mod's and the game would not see the hold.
   - Shift+Enter casts with the targets taken so far: the bar's `ForceCastCommand`, which the
     task's `CanForceCast` allows from the first target on. O adds "targets chosen: 1 of 3" and
     the pool left. With an action of one target it casts nothing and says "Fire Bolt takes
@@ -375,7 +445,9 @@ said first, before the hit chance, so a target that cannot be hit is known at th
     `AdjustedTarget` within 1 m). No guessed wait. A point the game never answers for in a
     second is only logged, as the set then still belongs to an earlier aim. The answer: "hits allies: Lae'zel, you, catches Goblin, Goblin archer", or
     "catches nobody". WrathAccess's readout on the stop, not on every step. Allies come first
-    and always by name; more than four others are counted ("catches 6 others"). The same set
+    and always by name, then every other creature by name, then the things; more than four
+    things are counted ("catches Zurk, Tale, catches 5 others": until 2026-12-27 the two goblins
+    were in the number). The same set
     at the next rest is not said again. On the pad the game's cursor is already there. Resting
     on the creature aimed at keeps that aim: its preview and the others its area catches are the
     answer there (the point's aim had cleared Ice Knife's hit chance on the goblin, 2026-12-10).
@@ -389,7 +461,17 @@ said first, before the hit chance, so a target that cannot be hit is known at th
     "No preview for this target" on every target (2026-12-10). The game pulls a point beyond the
     zone's reach in along the same line, so its answer counts when its aim lies within 10
     degrees of that direction from the caster. Who the zone catches is said on each creature
-    chosen, "No preview for this target" when the game gives no answer, and I uses the zone at
+    chosen, "No preview for this target" when the game gives no answer, and the question before
+    the use names them again, "catches nobody" as well (2026-12-27: a Cleave known to catch
+    nobody was asked about as "No preview for this target" and spent). The game keeps a zone's set
+    for the way the character faces, and it turns to a new aim over some frames: the set of the
+    first update said "catches nobody" of a goblin 1.1 m away (2026-12-27). So the answer waits
+    until the character has turned to the game's own aim and two updates agree; Enter
+    before that asks without it, and it follows. Read in bg3_dx11.exe (2026-12-28): the client's
+    steering (0x14193b5c0) turns the character each frame by its speed toward
+    `SteeringComponent.TargetRotation` and lands on that angle itself; the longest turn logged took
+    0.53 s. Without the turn there is no answer, where the last direction's was given after 0.8 s
+    before. I uses the zone at
     the creature's place. A zone chosen in the bar, not readied, is clicked once the game's
     preview is that zone at that place (its target within 1 m, or that way within 10 degrees),
     not on the creature, which it never names: every chosen zone was refused (2026-12-10).
@@ -435,6 +517,10 @@ short (heard 2026-12-03).
 First Delete plans: "Reachable, costs 6 of 9 m, 3 left." Second Delete on the same spot
 walks (to be replaced by plain left/right clicks, see the world-click rework). No time limit between presses.
 
+Every walk in a fight waits for the game's own answer first (`h.moveTo`, a few frames). A walk the game refuses is not clicked, and its reason is said in place
+of "Moving": four parts of the way to a door were clicked under "Target point is not reachable" and
+said to be under way (2026-12-28).
+
 That is the rule for Enter as well (`c.confirm`, the setting "Movement keys ask for confirmation
 in battle", on by default, 2026-12-23): an attack, a readied action, a door, a person or a way
 out is said first with what the way costs, "press again to confirm", and the same press again does
@@ -443,8 +529,24 @@ heard for another place, so the question holds only for the same target, turn, p
 and readied action, and any other command lets it go. With the setting off one press acts, but an
 attack whose way provokes says the game's warning first, since nothing said it before.
 
-A spot too far for this turn has the warning for this turn's part of the way (`c.watchWalk`), at
-the cursor's rest and at the first Delete; until 2026-12-23 it had none.
+A way too far for this turn has the warning for this turn's part of it, at the cursor's rest, at the
+first Delete and at Enter's question; until 2026-12-23 it had none. What speaks against a way goes
+together wherever one is planned, in the world or the fight, and is worded in one place
+(`Reasons.way`): the hazard on it, and who attacks the character as it leaves their reach.
+
+That second answer is the game's own for the very way (`opportunityAttacks` in the world host, the
+fork's `GetOpportunityAttacks`, 2027-01-01): its `ecl::attack_range::TrackingSystem` puts a mark at each
+attacker on a previewed walk, by one check per straight stretch (`0x141b2d420`) with those who can
+react at all (`0x141b2dc40`), and the same two are asked about our route, for the part the movement left
+covers. So it is said at once with the way, and by name ("provokes attacks of
+opportunity from ..."), as the mark stands at the attacker; one the game does not show stays nameless.
+It answers for ways the game does not preview as well: toward an enemy too far away, or to a firing
+spot with an action readied. The move preview's flag (below) is only
+traced beside it then ("opportunity attacks: ours ..., the game's preview ..."). An extender without
+the function falls back to the flag (`c.warnWay`). There, on the pad, the hover goes to the way's end
+for the question, as on the keyboard: with the stick on Gale the game previewed the walk onto Gale,
+1 m and more from where it ends, the answer counted as another walk's, and Wyll left a spider's reach
+unwarned (2027-01-01).
 
 A planned walk that would provoke attacks of opportunity says so after the route, queued:
 "provokes attacks of opportunity". The answer is the game's own move preview, the
@@ -455,7 +557,11 @@ the player hears exactly what the game shows, and nothing when the game shows no
 exemptions (Disengage, hiding, an enemy without its reaction) that flag already honours is being
 read from the game, not assumed. It is read once the game's answer has settled (as above) after its preview task is a move
 (`CharacterTask_MoveTo`) whose `Target.Position` lies within 1 m of the spot, so the warning is
-that walk's; before 2026-12-07 it was read a fixed 0.12 s after the hover. The first version
+that walk's; before 2026-12-07 it was read a fixed 0.12 s after the hover. The flag itself comes
+later than the way: the game notes that a way leaves an enemy's reach (`0x14079c9c0`), applies the
+note and lets the interface copy it (`0x1416f0890`), one client update each, and marks nothing as
+new. So it is read three updates after the finished search, counted in updates and not in seconds
+(2026-12-28); one update after it, four of 53 recorded walks heard a warning the game took back. The first version
 also waited for the task's `PreviewPathCalculated`, and the fight that afternoon took it back:
 four planned walks, the task's target exactly on the spot each time, and the flag never set, so
 no warning could ever have been said. It is only traced now, with `PathDistance`, until someone
@@ -467,18 +573,32 @@ warning (2026-12-05), which is why it is there.
 Beyond this turn's movement (2026-11-28, the player's request), the move goes as far as the
 movement allows along the game's own route:
 
-- Planning says "Too far, 40 m. This turn 8.7 m of the way, 31.3 m still to go". The second
-  press walks to that point and says "Moving 8.7 m toward Transponder, 31.3 m still to go".
-- The cut point is the route's own nodes, measured from the character to the movement left
-  minus 0.3 m. The game then gives its own route to within 1.5 m of that point; its end is
-  where the party stops, and its length must fit in the movement left. When it does not, the
-  cut steps back 0.5 m at a time. The first version snapped the cut onto ground with the
-  cursor's surface check and never moved. A point on a 41 m straight leg floated 1.45 m above
-  the ground under it, the check refused it, and the player heard only "too far". Live after
-  the fix: the cut at 8.7 m cost 9.1 m by the game's route, so the next one back, 8.6 m, is
-  used with 9 m left.
-- Difficult terrain costs double in the game while the route's length is geometric, so a cut
-  across it may still be refused. Not yet seen.
+- Planning says "Too far, 40 m. This turn 9 m of the way, 31 m still to go". The second press
+  walks and says "Moving 9 m toward Transponder, 31 m still to go".
+- The click goes on the goal itself, and the game ends the walk (since 2026-12-28). Read in
+  bg3_dx11.exe: with a move's path found (0x142062130) the game holds it against the movement left
+  (0x142060a30) and, too long, marks it limited and puts its end on its own path node there
+  (`HasLimitPath`, `PathLimitDistance` of the preview task). Its cursor then says "Not enough
+  movement", which refuses no click; "not reachable" means no path all the way to the point
+  (0x14205f810). Live: Wyll sent 22.5 m to a door walked 8.9 m of 9, Astarion 9 m of 23.
+- Under the hover the game searches for a way in a fight with a horizon of 1600 instead of 32000
+  (0x142061490), and calls a goal very far away not reachable: a door 34 to 37 m off, five times of
+  five. The game is then asked for the nodes of our own route there instead, from the first beyond this
+  turn's movement on, and walks toward the first it finds a way to (`h.combatMove`). Its bare move order
+  (`ActAt`) was tried first: taken every time, walked three times of six (2026-12-28). With no movement
+  left it is refused at once, for that reason. Enter on bare ground walks the same way.
+- The game searches a way over several frames, and an answer read before it is done is the last goal's.
+  It says itself when it is done: the search's goal is the preview task's `StartTargetInfo`, its number
+  `PathId`, which is -1337 again once finished (0x1420619d0, 0x142062130); only then are `CanReachTarget`
+  and `HasLimitPath` this goal's (`h.walkPreviewMatches`). The HUD's reasons are read once its verdict
+  agrees with the task's. The second in `h.moveTo` only ends a wait for an answer that never comes, and
+  then nobody is sent.
+- Every plan and question with a walk in it names the hazard on it, at any distance: the one it begins
+  in, then the one it ends in or the first it crosses (`wayHazard`, `costText`, both from
+  `h.hazardOnRoute`). In a fight the walk itself does not say it again.
+- Until then this turn's point was cut out of the route here, 0.3 m short and stepped back 0.5 m at a
+  time until the game's route there fitted. On a stair the game found no way to that point, four
+  times of four; its own end of the same way lay 0.9 m beside it.
 - Orders in a fight went through the story's own Osiris commands on the server
   (a11y-world-server) from 2026-11-28 to 2026-12-08. In the Avernus fight (live 2026-11-28)
   both ways the mod had were refused: the controller order (`Ext.Navigation.ActAt`) answered
@@ -498,7 +618,8 @@ movement allows along the game's own route:
     player. The click of 2026-11-28 had two causes for doing nothing, both found since: the
     wrong character below, and injected input dying while the keyboard and mouse belong to no
     player after the pad (2026-12-04, Shift+I).
-  - Three of the game's refusals are ones its own click walks past: "Target is too far!",
+  - Three of the game's refusals are ones its own click walks past (in a fight a creature whose
+    flight is only blocked is not clicked any more: it walked 0 of 32 times, 2026-12-26): "Target is too far!",
     "Target is out of sight!" and "Path is interrupted!". A sighted player clicks through them
     and the character first walks to where the action can be used. I held them back as dead
     clicks until 2026-12-09, when both Jumps clicked at the cursor under "Target is too far! |
@@ -550,7 +671,11 @@ movement allows along the game's own route:
     refused 2 m ledge answered for the floor above, when the game took a few frames to move its
     preview (the follow-up of 2026-12-20). A new aim now notes where the preview's target stood
     before the game was aimed, and the preview counts only once it has left that place, or
-    lies within 0.1 m of the new point.
+    lies within 0.1 m of the new point. One that stays there through six looks and 0.3 s is the
+    answer all the same: 9 of 67 rests of a jump, most of them beside a creature, a door or a
+    fire bowl, waited the whole second and said "No preview for this target" (2026-12-27). The
+    trace names why a point got no answer: it showed the landing moved aside, 1.1 m off a spider,
+    so a preview that rests within 2 m on the same level counts as well.
 - That refusal had a second cause. ClientControl was on two party members, Shadowheart and
   "Us" (the intellect devourer), and `Nav.me()` took the first, Us, whose turn it was not and
   whose input controller was inactive. Routes and cuts were then measured from Us while the
@@ -563,8 +688,8 @@ movement allows along the game's own route:
 - Enter on an enemy picked in the scanner with nothing readied: within reach the game walks and
   strikes, as before. When the game refuses and the enemy is beyond this turn's movement, the
   first Enter plans the
-  walk ("Too far, 15 m. This turn 8.7 m of the way, 6.3 m still to go") and the second runs
-  toward it as far as the movement goes ("Moving 8.7 m toward Imp 3, 6.3 m still to go"), and
+  walk ("Too far, 15 m. This turn 9 m of the way, 6 m still to go") and the second runs
+  toward it as far as the movement goes ("Moving 9 m toward Imp 3, 6 m still to go"), and
   the enemy becomes the kept goal. One press walked at once until 2026-12-09, when a press
   meant for a Magic Missile the game had just used up sent Gale 8.5 m toward a spider 38 m
   away by its route. The plan holds for that enemy, turn and spot.
@@ -587,7 +712,10 @@ Final keys must be checked against world navigation (L is taken) and the game de
 ## Automatic
 
 - "Your turn, Us, action, bonus action, 9 m" / "Imp's turn, enemy".
-- Every combat log line: hits, misses, damage, saves, deaths, conditions. A line is new by
+- Every combat log line: hits, misses, damage, saves, deaths, conditions. The blow that ends a
+  fight is said before "Combat over", and the log speaks on for a second after it; until
+  2026-12-27 both were lost, as the log is quiet outside a fight.
+  A line is new by
   the entry itself, not by its place: the game puts a late damage line or a death under its
   attack, above lines already shown, and reading only the end said the last line twice and
   lost the inserted one (2026-12-04). However many lines come at once, all are said: a cap of
@@ -602,6 +730,17 @@ Final keys must be checked against world navigation (L is taken) and the game de
   A poll that finds the same count, first and last entry reads nothing more: any new line
   changes one of them. Every five seconds the whole log is read anyway, and a line found there
   under an unchanged count, first and last is logged as a warning (2026-12-07).
+- A miss and an effect coming or going stand over the head and in the log; in a fight only the log's
+  line is said (user, 2026-12-28). The game puts both up in the same moment: over 212 logs the two
+  were spoken up to a quarter of a second apart, in either order, which is no more than the two
+  readers' polls differ. So the notices reader (`a11y-notices.lua`) gives each word over a head
+  to `overheadLogged`: a line of the right kind with the same name and effect, read since the last
+  look at the heads, tells it; one the log's next two reads do not tell is said from the head. Some
+  effects have no line at all ("Singing", "Lured" at the harpies). "Critical Miss!" and "Critical
+  Hit!" are always said, since the log leaves out "critical".
+- A saving throw stands in both places too. It is said by the log alone, by the same rule (`SavingThrow` over the
+  head, `HitResisted` in the log); a death save by the head alone (`DeathSavingThrow`), whose words are clearer,
+  and the log's sentence only when no head told it (user, 2026-12-28). Not yet heard.
 - The steered character's name when it changes (F1-F4, [ and ], a portrait click), in and out
   of a fight (2026-12-05). Not when the game loads, and in a fight not when a turn
   announcement made within 0.4 s, before or after the change, already names them.
@@ -726,7 +865,7 @@ set and the light source.
 
 | Purpose | Source |
 | --- | --- |
-| Slots | `CurrentPlayer.SelectedCharacter.PlayerCharacterProperties.KeyboardHotBars[]`: `HotBarType` (CommonHotBar, ClassHotBar, ItemHotBar, PassivesHotBar, FixedSideBar, CustomHotBar), `SlotList[]` of `ls.VMHotBarSlot` (`CanUse`, `HotKey`, `SlotType`, `Content`) |
+| Slots | `CurrentPlayer.SelectedCharacter.PlayerCharacterProperties.KeyboardHotBars[]`: `HotBarType` (CommonHotBar, ClassHotBar, ItemHotBar, PassivesHotBar, FixedSideBar, CustomHotBar), `SlotList[]` of `ls.VMHotBarSlot` (`CanUse`, `HotKey`, `SlotType`, `Content`; `IsActive`: the action readied, or on a `SlotType` Passive its switch, said as on or off) |
 | Slot content | `ls.VMCharacterAction`: `Name`, `MainCost`, `CostSummary[]`, `TargetingType`, `PrototypeID`, `SpellSlotLevel`, `SpellUpcast[]`, `SpellVariants[]`, `IsConcentrationSpell`, `CooldownType`, `MaxTargets`, `ShortDescription` |
 | Ready, cancel | `UseSlotCommand(slot)`, `ActionCancelCommand` (both confirmed) |
 | Use on creature | `TargetGameobjectCommand(combatant VM)` (confirmed by ref/bg3, not yet here) |
@@ -838,6 +977,11 @@ movement left, is an attack.
 Tried and failed, live 2026-11-20: an SDL `SDL_MOUSEBUTTONDOWN`/`UP` pair pushed through SE's
 `SDL_PollEvent` hook was ignored by the game (the hover readied the attack, nothing ran).
 
+A hover on the ground needs the pointer off the interface as well: with it on the minimap, where it
+lies again each time the player comes back from another window, the game made no preview task for any
+spot, while creatures went on being previewed (2026-12-28). So each new point aimed at (a planned walk,
+a jump, an area) rests the pointer the same way first (`freePointer`). Not yet heard.
+
 Hovering a creature or a body makes the game preview its default attack in `ActiveSlot` with
 `SlotIndex` -1; a slot readied from a bar has its real index (0 and up). Only the latter is
 "aiming". The pad's radial, though, readies the main-hand and ranged attacks into slot -1 as
@@ -846,6 +990,10 @@ attack never reached the target while Charge, chosen the same way, did). The rad
 combat host which action the stick is on; slot -1 holding that action within two seconds is
 readied, and stays so while the game keeps it. Lae'zel's ranged attack used by I on 2026-11-20 hit (5 piercing) and killed; two
 earlier attacks (Hamstring Shot, Fire Bolt) logged only their "uses" line, cause unknown.
+An attack chosen in the bar can sit in slot -1 too: once the game's own cast holds that action
+(`h.holds`), the choice lasts exactly as long as that (2026-12-28: forgotten here after a minute,
+still readied in the game, and a walk's click shot at the ground). One the game never held is
+forgotten after a minute.
 
 Fight state, turns and the roster come from the character's components
 (`CombatParticipant.CombatHandle.CombatState.Participants`, `TurnBased.IsActiveCombatTurn`):
@@ -895,8 +1043,8 @@ navigation hands it each announced creature and first refusal of each key.
 A refusal says the game's own words first (the preview's Info lines). Often it has none, as for
 an attack with the action used up; then `a11y-reasons.lua` holds what the action costs (the stats'
 UseCosts) against what the character has (ActionResources) and names what lacks: "needs action".
-The aim, Enter on an enemy, the action bar and a refused walk all ask there; a new reason goes
-there too.
+The aim, Enter on an enemy, the action bar (once its tooltip has given no reason) and a refused walk
+all ask there; a new reason goes there too.
 
 ## The game's action bar, as a sighted player sees it (live 2026-11-20)
 

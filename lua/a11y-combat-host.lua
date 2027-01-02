@@ -376,8 +376,37 @@ function M.new()
         radialPick = { spell = spell, name = name, at = h.time() }
     end
 
+    -- The spell the character's cast holds, by its stats name, or nil without one.
+    local function castSpell()
+        local spell = soft(function()
+            return select(3, selected()).SpellCastIsCasting.Cast.ClientSpellCastState.Spell.Prototype
+        end)
+        spell = spell and tostring(spell) or ""
+        return spell ~= "" and spell or nil
+    end
+    -- The spell really being cast for the readied one: its slot keeps the lowest level, while the
+    -- cast holds the one of the level chosen, or of the next level up once the lowest has no
+    -- slots left (Projectile_MagicMissile readied, Projectile_MagicMissile_2 cast, 2026-12-27).
+    -- nil while the cast is not there yet, or is another action's.
+    local sameSpell -- below
+    local function readiedCast(id)
+        local spell = castSpell()
+        return spell and sameSpell(spell, id) and spell or nil
+    end
+    -- Whether the game itself holds that action readied, whatever its slot says (h.armed leaves slot
+    -- -1 out, where the main-hand and ranged attacks sit).
+    function h.holds(id) return readiedCast(id) ~= nil end
+    -- The level that spell is cast at: the slot's own for the readied spell itself, else its stats'.
+    local function castLevel(id, level)
+        local spell = readiedCast(id)
+        if not spell then return nil end
+        if spell == id then return level end
+        return tonumber((soft(function() return Ext.Stats.Get(spell).PowerLevel end))) or level
+    end
     -- The readied action: { key, name } (the slot and its level), or nil. from: the
     -- CurrentPlayer of another HUD widget (the controller HUD has no HotBar).
+    -- level is the slot's, castLevel the one it is really cast at (nil while not known yet),
+    -- levels whether the spell has several.
     function h.armed(from)
         local player = from or currentPlayer()
         local ui = prop(player, "UIData")
@@ -417,13 +446,11 @@ function M.new()
         -- every target said "No preview for this target". The key stays the slot's, so the cast
         -- appearing a moment later is the same readied action.
         local spell = id
-        if not prototype then
-            local _, _, me = selected()
-            local cast = me and soft(function() return me.SpellCastIsCasting.Cast.ClientSpellCastState.Spell.Prototype end)
-            if cast and tostring(cast) ~= "" then spell = tostring(cast) end
-        end
+        if not prototype then spell = castSpell() or id end
+        local level = tonumber(prop(content, "SpellSlotLevel"))
         return { key = id .. "/" .. tostring(prop(content, "SpellSlotLevel") or ""), name = name, spell = spell,
-            targeting = tostring(prop(content, "TargetingType") or "") }
+            targeting = tostring(prop(content, "TargetingType") or ""), level = level,
+            levels = #list(content, "SpellUpcast") > 1, castLevel = prototype and castLevel(id, level) or nil }
     end
 
     local function strings(o, name)
@@ -447,13 +474,105 @@ function M.new()
         [17] = "h5412b600g8189g4712ga2edgb0b3a7e4a590", [18] = "h20c735e1gd50fg48fcga6bfg1eef99eadf58",
         [21] = "hf138ef35g4924g4d62g9d65g6b92b0183fd6", [22] = "h54b2376bgde8cg4dffg9227gf05a597a4fcc",
         [23] = "h79b6dc4egf450g4037gad34g8bfd57289b9a" }
+    -- The flight from a spot as the game would make it: blocked from there, it has the character
+    -- take the place beside it that is free, half a metre at most (2026-12-27: past an edge blocked
+    -- from the spot itself, clear 2 cm beside it, and the game shot). So a blocked one is asked
+    -- again from the tiles around that can be stood on, on the same floor; the first free one is
+    -- the answer, marked beside. nil and why without one (no projectile, or an older extender).
+    local BARS = { WalkBlock = true, WalkBlock2 = true, WalkBlockItem = true, WalkBlockCharacter = true, StaticBlock = true,
+        GenericBlock = true, SlopeBlock = true }
+    local TILE, BESIDE, STEP_UP = 0.5, 0.75, 0.6
+    local AROUND = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
+    local function flightFrom(me, spell, target, point)
+        local nav = Ext.Navigation
+        if not nav.ProjectilePathFrom then return nil end
+        local function fly(at)
+            local ok, shot = pcall(nav.ProjectilePathFrom, me, spell, target, at)
+            return ok and type(shot) == "table" and shot or nil
+        end
+        local shot = fly(point)
+        if not shot or shot.Interrupted ~= true or not nav.SampleTile then return shot end
+        for _, d in ipairs(AROUND) do
+            local x = (math.floor(point[1] / TILE) + 0.5 + d[1]) * TILE
+            local z = (math.floor(point[3] / TILE) + 0.5 + d[2]) * TILE
+            local tile = math.sqrt((x - point[1]) ^ 2 + (z - point[3]) ^ 2) <= BESIDE
+                and soft(function() return nav.SampleTile({ x, point[2], z }) end) or nil
+            local y = type(tile) == "table" and tonumber(tile.MaxHeight)
+            local free = y and math.abs(y - point[2]) <= STEP_UP
+            for _, flag in ipairs(free and tile.Flags or {}) do if BARS[tostring(flag)] then free = false; break end end
+            local other = free and fly({ x, y, z })
+            if other and other.Interrupted ~= true then return other, true end
+        end
+        return shot
+    end
+    -- A ranged attack has a disadvantage of its own while an enemy other than its target threatens
+    -- the attacker (the target counts by its distance, under 3 m, from the spot GetHitChance is
+    -- given). The game reads who threatens from the character as it stands now
+    -- (eoc::combat::IsThreatenedComponent), wherever the shot is asked from: from a spot beside
+    -- another enemy the disadvantage was missing, and it stayed for a spot out of a melee. So for a
+    -- planned spot it is asked again there, by the rule the game fills that component with
+    -- (esv::combat::ThreatenedSystem, read in bg3_dx11 2026-12-29): an enemy in the fight that can
+    -- act, as far on the flat as its threat range and the character's own size reach, and less
+    -- than HighGroundThreshold above or below. Of enemies the game does not show nothing is told.
+    -- Returns { now, there, by }, or nil when it cannot be read or does not count.
+    local function threatAt(me, spell, target, point)
+        local roll = soft(function() return tostring(Ext.Stats.Get(spell).SpellRoll.Default) end)
+        if not (roll and roll:find("^%s*Attack%(AttackType%.Ranged")) then return nil end
+        local size = tonumber((soft(function() return me.Bound.Bound.AIBounds.Hit.Size * me.Bound.Bound.Scale end)))
+        if not size then return nil end
+        local world = _G.WorldUI and _G.WorldUI.host
+        local height = world and world.extraData and world.extraData("HighGroundThreshold", 2.3) or 2.3
+        local aimed = uuidOf(target)
+        local out = { now = false, there = false }
+        local by = soft(function() return me.CombatIsThreatened.ThreatenedBy end)
+        for i = 1, tonumber(by and soft(function() return #by end)) or 0 do
+            if soft(function() return uuidOf(by[i]) end) ~= aimed then out.now = true end
+        end
+        local known = false
+        for _, who in ipairs(h.enemies()) do
+            local e = who.entity
+            local at = uuidOf(e) ~= aimed and _G.Nav.positionOf(e)
+            local range = tonumber((soft(function() return e.ThreatRange.Range end)))
+            known = known or range ~= nil
+            if at and range and math.abs(at[2] - point[2]) < height
+                and math.sqrt((at[1] - point[1]) ^ 2 + (at[3] - point[3]) ^ 2) <= range + size + 0.01
+                and not soft(function() return e.StatusIncapacitated end) and not soft(function() return e.Invisibility end) then
+                out.there, out.by = true, who.name
+                break
+            end
+        end
+        -- No range read from anyone: nothing is known of the spot, and the game's answer stands.
+        return known and out or nil
+    end
+    -- hit (GetHitChance) with that one disadvantage put in or taken out, by the sums the hit chance
+    -- panel shows its base with (the fork's GetHitChance): the chance in percent and whether it has
+    -- disadvantage. How many there are tells whether another one stays.
+    local function threatened(hit, threat)
+        local chance, more = tonumber(hit.Probability), hit.Advantage == true
+        local count = tonumber(hit.DisadvantageCount) or 0
+        if not threat or threat.now == threat.there or not chance then return hit.Total, hit.Disadvantage end
+        if threat.there then
+            if hit.Disadvantage then return hit.Total, true end
+            chance = more and 1 - math.sqrt(1 - chance) or chance ^ 2
+        else
+            if not hit.Disadvantage or count ~= 1 then return hit.Total, hit.Disadvantage end
+            chance = more and 1 - (1 - chance) ^ 2 or math.sqrt(chance)
+        end
+        local total = math.floor(chance * 100 + 0.5)
+        if chance > 0 and chance <= 0.01 then total = 1 elseif chance >= 0.99 and chance < 1 then total = 99 end
+        return total, threat.there
+    end
     -- The game's answer for the readied action on a target as if the character stood at point:
     -- its targeting verdict and its hit chance, through the fork's Ext.Navigation.ValidateFrom
     -- and GetHitChance (docs/combat.md, "Targeting"; both match the game's own preview from the
     -- character's spot). Whether it can kill is kept from the game's own preview (base); a hit
-    -- chance only where the game's cursor would show one (base.hit, see h.preview).
-    -- nil when either cannot answer.
-    function h.previewFrom(target, spell, point, base)
+    -- chance only where the game's cursor would show one (base.hit, see h.preview), unless the
+    -- game refuses the action from where the character stands: an enemy too far from there shows
+    -- none, and from a spot in range that was said as "No preview" (2026-12-26). One refused from
+    -- the spot as well keeps the game's silence: a corpse is "Invalid target!" and no chance.
+    -- nil when either cannot answer. planned: a spot the character would be at by then, so who
+    -- threatens it is asked there too (threatAt); the game's own firing spot is left as the game says it.
+    function h.previewFrom(target, spell, point, base, planned)
         local nav = Ext.Navigation
         local _, _, me = selected()
         if not (nav and nav.GetHitChance and nav.ValidateFrom) or not me or not target or type(spell) ~= "string" or not point then return nil end
@@ -461,21 +580,23 @@ function M.new()
         local okVerdict, verdict = pcall(nav.ValidateFrom, me, spell, target, point)
         if not okHit or not okVerdict or type(verdict) ~= "table" then return nil end
         local p = { lethal = base and base.lethal, info = {} }
-        if type(hit) == "table" and (not base or base.hit ~= nil) then
-            p.hit, p.advantage, p.disadvantage = hit.Total, hit.Advantage, hit.Disadvantage
+        if type(hit) == "table" and (not base or base.hit ~= nil or (base.canExecute == false and verdict.Valid == true)) then
+            p.threat = planned and threatAt(me, spell, target, point) or nil
+            p.advantage = hit.Advantage
+            p.hit, p.disadvantage = threatened(hit, p.threat)
         end
         p.canExecute = verdict.Valid == true
         -- The flight from there, checked as the game checks it from the character's own spot
         -- (the fork's ProjectilePathFrom; non-projectile spells have none).
-        if nav.ProjectilePathFrom then
-            local okShot, shot = pcall(nav.ProjectilePathFrom, me, spell, target, point)
-            if okShot and type(shot) == "table" then
+        do
+            local shot, beside = flightFrom(me, spell, target, point)
+            if shot then
                 local blockers = {}
                 local name = shot.Blocker and soft(function() return _G.Nav.nameOf(shot.Blocker) end)
                 if name and name ~= "" then blockers[1] = name end
                 local function v(q) return q and { q[1], q[2], q[3] } or nil end
-                p.shot = { interrupted = shot.Interrupted == true, roof = shot.BlockedByRoof == true,
-                    reaches = shot.ReachesTarget == true, finish = v(shot.End), blockers = blockers }
+                p.shot = { beside = beside, interrupted = shot.Interrupted == true, roof = shot.BlockedByRoof == true,
+                    reaches = shot.ReachesTarget == true, finish = v(shot.End), launch = v(shot.Launch), blockers = blockers }
             end
         end
         if not p.canExecute then
@@ -497,7 +618,7 @@ function M.new()
     -- Whether two spell ids name the same action, a container spell and its variants alike, and
     -- a spell and its higher levels (2026-12-09: Cure Wounds readied at level 2 had no preview,
     -- the game previewing Target_CureWounds_2 for the readied Target_CureWounds).
-    local function sameSpell(a, b)
+    function sameSpell(a, b)
         if a == nil or b == nil then return nil end
         a, b = tostring(a), tostring(b)
         if a == b or containerOf(a) == b or containerOf(b) == a then return true end
@@ -514,7 +635,7 @@ function M.new()
     --     spell: the HUD is the game's copy, not watched by the settle rule (heard 2026-12-07: the
     --     first aim after a change of action said the last action's damage);
     --   firing: where the game would have the character stand first (the cast's
-    --     CastStartPosition): { point, distance, walk, rise }, or nil when that is where it
+    --     CastStartPosition): { point, distance, walk, rise, hazard }, or nil when that is where it
     --     stands (heard 2026-12-05: 12 m off and 2 m up for an archer on a ledge, the source of
     --     "not enough movement");
     --   shot: the flight, the projectile path entry the preview's CurrentIndex names:
@@ -523,18 +644,38 @@ function M.new()
     local function vec(p) return p and tonumber(p[1]) and { p[1], p[2], p[3] } or nil end
     local function flat(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[3] - b[3]) ^ 2) end
     -- The walk to a firing spot, kept while character and spot stand where they were: an aim is
-    -- read every tick until it settles, and the route does not change in between.
-    local firingRoute = {}
+    -- read every tick until it settles, and the route does not change in between. With it the
+    -- hazard the route ends in or crosses (the world's hazardOnRoute); asked again after a
+    -- second, as a surface comes and goes while both stand still.
+    local firingRoute, ROUTE_FOR = {}, 1
     local function walkTo(at, start, me)
         local key = string.format("%.1f %.1f %.1f %.1f %.1f %.1f", at[1], at[2], at[3], start[1], start[2], start[3])
-        if firingRoute.key ~= key then
+        if firingRoute.key ~= key or h.time() - firingRoute.at > ROUTE_FOR then
             local world = _G.WorldUI and _G.WorldUI.host
             local playerPath = world and world.lastPath
             local route = world and world.path and soft(function() return world.path(at, start, me) end)
             if world then world.lastPath = playerPath end
-            firingRoute = { key = key, walk = route and route.reached and tonumber(route.cost) or nil }
+            local reached = route and route.reached
+            local hazard = reached and type(route.nodes) == "table" and world.hazardOnRoute
+                and soft(function() return world.hazardOnRoute(route.nodes, at) end) or nil
+            firingRoute = { key = key, at = h.time(), walk = reached and tonumber(route.cost) or nil, hazard = hazard }
         end
-        return firingRoute.walk
+        return firingRoute.walk, firingRoute.hazard
+    end
+    -- How long the walk to that spot is by the game's own preview, outside a fight: our route adds up
+    -- the climbs and weighs the way differently there (2026-12-11: 7.4 m said for 1.64). Only once
+    -- its search is done and when its walk ends at the spot: of 34 aims with a walk 28 were so, and
+    -- otherwise the task can hold another walk's length. In a fight ours stands: it carries the
+    -- character's own factor, to compare with the movement left.
+    local NO_SEARCH = -1337
+    local function gameWalk(start, me)
+        if soft(function() return me.CombatParticipant.CombatHandle end) then return nil end
+        return soft(function()
+            local task = me.ClientCharacter.InputController.PreviewTask
+            local stop = vec(task.EndData.PreviewPosition)
+            if task.PathId ~= NO_SEARCH or flat(stop, start) > 0.5 or math.abs(stop[2] - start[2]) > 0.5 then return nil end
+            return task.PathDistance > 0 and task.PathDistance or nil
+        end)
     end
     function h.aimReadings(target, spell)
         local _, _, me = selected()
@@ -558,7 +699,8 @@ function M.new()
             if start and flat(start, at) >= 1 then
                 -- The walk there by the game's own pathfinder, to compare with the movement left;
                 -- up a ramp it is longer than the straight line.
-                r.firing = { point = start, distance = flat(start, at), rise = start[2] - at[2], walk = walkTo(at, start, me) }
+                local walk, hazard = walkTo(at, start, me)
+                r.firing = { point = start, distance = flat(start, at), rise = start[2] - at[2], walk = gameWalk(start, me) or walk, hazard = hazard }
             end
         end
         local entry = cast and soft(function()
@@ -631,7 +773,8 @@ function M.new()
         local _, sides = overlay()
         local function add(e, id)
             listed[id] = true
-            out[#out + 1] = { name = entityName(e), side = id == meId and "self" or h.relation(e, sides), at = _G.Nav.positionOf(e) }
+            out[#out + 1] = { name = entityName(e), side = id == meId and "self" or h.relation(e, sides), at = _G.Nav.positionOf(e),
+                creature = soft(function() return e.IsCharacter end) ~= nil }
         end
         for key, value in pairs(soft(function() return set.Highlights end) or {}) do
             local e = type(key) == "number" and value or key
@@ -709,12 +852,51 @@ function M.new()
         end
         return groundOnly[spell]
     end
+    -- Whether a spell with an area strikes its target first, by an attack roll on it (Ice Knife's
+    -- SpellRoll "Attack(AttackType.RangedSpellAttack)"; Fireball's is a saving throw).
+    local strikes = {}
+    function h.strikesTarget(spell)
+        if type(spell) ~= "string" or spell == "" then return false end
+        if strikes[spell] == nil then
+            strikes[spell] = soft(function() return tostring(Ext.Stats.Get(spell).SpellRoll.Default):find("Attack(", 1, true) ~= nil end) == true
+        end
+        return strikes[spell]
+    end
+    -- Whether the spell is meant for a creature or an object, so that at bare ground it hits
+    -- nothing by itself: Fire Bolt, Magic Missile, Ice Knife's strike; not a jump, a summon, an
+    -- area or a teleport.
+    local creatureSpells = {}
+    function h.creatureSpell(spell)
+        if type(spell) ~= "string" or spell == "" or h.groundOnly(spell) then return false end
+        local area = h.areaKind(spell)
+        if area then return area == "area" and h.strikesTarget(spell) end
+        if creatureSpells[spell] == nil then
+            local kind = soft(function() return tostring(Ext.Stats.Get(spell).SpellType) end)
+            -- One that asks for room to stand (Misty Step, a summons) is meant for a place.
+            local place = soft(function() return tostring(Ext.Stats.Get(spell).TargetConditions):find("CanStand(", 1, true) ~= nil end) == true
+            creatureSpells[spell] = kind == "Projectile" or kind == "Target" and not place
+        end
+        return creatureSpells[spell]
+    end
+    -- Whether the spell is cast from the character with no target to choose (SpellType Shout: Blade
+    -- Ward, Arms of Hadar).
+    local selfCasts = {}
+    function h.selfCast(spell)
+        if type(spell) ~= "string" or spell == "" then return false end
+        if selfCasts[spell] == nil then
+            selfCasts[spell] = soft(function() return tostring(Ext.Stats.Get(spell).SpellType) end) == "Shout"
+        end
+        return selfCasts[spell]
+    end
     -- The caught set once the game has worked out the area for our aim, not after a guessed wait:
     -- right after the spell preview system's update (its post-update, nothing runs between),
     -- when the cast's own targeting, which that system reads (ClientSpellCastTargeting), names
     -- the aim: the creature, or a point within AIM_NEAR of ours (its Target or AdjustedTarget,
     -- the game may set the point on the ground). Then the set is that update's answer, and
     -- done(list, raw, info) is called with it, once. A later watch replaces this one; nil stops it.
+    -- want.turn, for a zone: the answer is taken once the character has turned to the game's aim
+    -- (turnedTo) and the set is the same as an update before, never earlier: until then it is the
+    -- last direction's. One that does not turn gives no answer (a11y-combat, PREVIEW_GIVE_UP).
     -- info: the game's aimed point and how far it lay from ours, for the log.
     local AIM_NEAR = 1.0
     local ZONE_TURN = 10
@@ -725,6 +907,19 @@ function M.new()
         local function bearing(q) return math.deg(math.atan(q[3] - from[3], q[1] - from[1])) end
         local turn = math.abs((bearing(at) - bearing(p) + 180) % 360 - 180)
         return turn <= ZONE_TURN and turn or nil
+    end
+    -- Whether the character has turned to the point: a cone or a square goes the way it faces, and
+    -- it turns to a new aim over some frames. Read in the first frame, the set was the last
+    -- direction's: "catches nobody" of a Cleave at a goblin 1.1 m away, and five seconds later it
+    -- caught him (2026-12-27; Wyll faced 127 degrees elsewhere). A model looks along its own -z
+    -- (the aims of 2026-12-10: exactly 180 from +z once turned). The game turns it by its speed
+    -- each frame and onto the angle itself at the end (0x14193b5c0). True without a direction to tell.
+    local TURNED = 5
+    local function turnedTo(me, p)
+        local at, r = _G.Nav.positionOf(me), soft(function() return me.Transform.Transform.RotationQuat end)
+        if not at or not r or not tonumber(r[4]) or math.sqrt((at[1] - p[1]) ^ 2 + (at[3] - p[3]) ^ 2) < 0.3 then return true end
+        local faces, wanted = 2 * math.atan(r[2], r[4]) + math.pi, math.atan(p[1] - at[1], p[3] - at[3])
+        return math.abs((math.deg(wanted - faces) + 180) % 360 - 180) <= TURNED
     end
     local areaWatch
     local function stopWatch()
@@ -758,13 +953,24 @@ function M.new()
         stopWatch()
         if not want then return true end
         if not (Ext.Entity and Ext.Entity.OnSystemPostUpdate) then return false end
-        local watch = {}
+        local watch, since, last = {}, h.time(), nil
         watch.sub = soft(function()
             return Ext.Entity.OnSystemPostUpdate("ClientSpellPreview", function()
                 if areaWatch ~= watch then return end
                 local ok, matched, info = pcall(aimedAt, want)
                 if not ok or not matched then return end
                 local list, raw = h.caught(want.entity)
+                if want.turn and want.point then
+                    local turned = turnedTo(select(3, selected()), info and info.at or want.point)
+                    local names = {}
+                    for _, who in ipairs(list or {}) do names[#names + 1] = who.side .. who.name end
+                    table.sort(names)
+                    local set = turned and tostring(raw) .. table.concat(names, "|") or nil
+                    local settled = set ~= nil and set == last
+                    last = set
+                    if not settled then return end
+                    if info then info.after = h.time() - since end
+                end
                 stopWatch()
                 pcall(done, list, raw, info)
             end)
@@ -819,13 +1025,9 @@ function M.new()
         local ok, verdict = pcall(nav.ValidateFrom, me, spell, target, point)
         if not ok or type(verdict) ~= "table" then return false, "validator: " .. tostring(verdict) end
         if verdict.Valid ~= true then return false, "code " .. tostring(verdict.Code) end
-        if nav.ProjectilePathFrom then
-            local okShot, shot = pcall(nav.ProjectilePathFrom, me, spell, target, point)
-            if okShot and type(shot) == "table" then
-                if shot.BlockedByRoof == true then return false, "roof" end
-                if shot.Interrupted == true then return false, "flight interrupted" end
-            end
-        end
+        local shot = flightFrom(me, spell, target, point)
+        if shot and shot.BlockedByRoof == true then return false, "roof" end
+        if shot and shot.Interrupted == true then return false, "flight interrupted" end
         return true
     end
     -- The living enemies in turn order whom the game shows: who can reach a spot, and what can be
@@ -939,6 +1141,16 @@ function M.new()
         local world = _G.WorldUI and _G.WorldUI.host
         return world and world.hazardAt and point and world.hazardAt(point) or nil
     end
+    -- Who attacks the character on a route, by the world layer's own opportunityAttacks.
+    function h.opportunityAttacks(route, left)
+        local world = _G.WorldUI and _G.WorldUI.host
+        return world and world.opportunityAttacks and world.opportunityAttacks(route, left) or nil
+    end
+    -- The last such answer, for the trace beside the game's own warning.
+    function h.lastAttacks()
+        local world = _G.WorldUI and _G.WorldUI.host
+        return world and world.lastAttacks or nil
+    end
     -- The hazard a route ends in or crosses (its nodes from the start): the world layer's own
     -- hazardOnRoute, { name, at, ends }, or nil.
     function h.hazardOnRoute(nodes, from)
@@ -992,7 +1204,7 @@ function M.new()
         if world then world.lastPath = playerPath end
         local reached = route and route.reached and type(route.nodes) == "table"
         local hazard = reached and world.hazardOnRoute and soft(function() return world.hazardOnRoute(route.nodes, at) end) or nil
-        return { point = start, distance = flat(start, at), walk = reached and tonumber(route.cost) or nil, hazard = hazard }
+        return { point = start, distance = flat(start, at), walk = gameWalk(start, me) or reached and tonumber(route.cost) or nil, hazard = hazard }
     end
     function h.previewMatches(entity, spell)
         local _, _, me = selected()
@@ -1017,10 +1229,9 @@ function M.new()
     end
     -- Whether the game's move preview is for the planned spot yet: its preview task is a move
     -- (ecl::CharacterTask_MoveTo) whose target lies within WALK_NEAR of the spot, so its warnings
-    -- belong to that walk. PreviewPathCalculated was required too until the fight of 2026-12-07
-    -- showed it never set while the target sat exactly on the spot; it is only reported now, with
-    -- PathDistance. Returns true, false, or nil when the controller cannot be read; and the
-    -- task's kind, target position and {calculated, distance}.
+    -- belong to that walk, and whether it has finished its search for a way there. (PreviewPathCalculated
+    -- does not say that: in the fight of 2026-12-07 it was never set.) Returns true, false, or nil
+    -- when the controller cannot be read; and the task's kind, target position and what it says of the way.
     local WALK_NEAR = 1.0
     -- Whether the game's preview is the readied spell at a point (a ground-only action aimed
     -- where the cursor rests): a Spell task for it whose target lies within WALK_NEAR, and no
@@ -1052,7 +1263,11 @@ function M.new()
         if zone == true and zoneTurn(_G.Nav.positionOf(me), at, point) ~= nil then return true, nil, at end
         return false, string.format("preview target at %.1f/%.1f/%.1f", at[1], at[2], at[3]), at
     end
-    function h.walkPreviewMatches(point)
+    -- The game searches the way over several frames, and says itself when it is done (read in
+    -- bg3_dx11.exe 2026-12-28): a search begun (0x1420619d0) keeps its goal in StartTargetInfo and its
+    -- number in PathId; finished (0x142062130), PathId is NO_SEARCH again, and CanReachTarget and
+    -- HasLimitPath are set. Until then the task still holds the last goal's answer.
+    function h.walkPreviewMatches(point, within)
         local _, _, me = selected()
         local controller = me and soft(function() return me.ClientCharacter.InputController end)
         if not controller or type(point) ~= "table" then return nil end
@@ -1061,10 +1276,16 @@ function M.new()
         local kind = soft(function() return tostring(task.TaskType) end)
         if kind ~= "MoveTo" then return false, kind, nil end
         local at = soft(function() local p = task.Target.Position; return { p[1], p[2], p[3] } end)
-        local near = at and math.sqrt((at[1] - point[1]) ^ 2 + (at[3] - point[3]) ^ 2) <= WALK_NEAR
-        local path = { calculated = soft(function() return task.PreviewPathCalculated end),
-            distance = soft(function() return task.PathDistance end) }
-        return near or false, kind, at, path
+        local near = at and math.sqrt((at[1] - point[1]) ^ 2 + (at[3] - point[3]) ^ 2) <= (within or WALK_NEAR)
+        local answered = soft(function()
+            local p = task.StartTargetInfo.Position
+            return task.PathId == NO_SEARCH and p[1] == at[1] and p[2] == at[2] and p[3] == at[3]
+        end)
+        local path = { calculated = answered, distance = soft(function() return task.PathDistance end),
+            -- Where the game itself ends a way longer than the movement left, for the log.
+            limited = soft(function() return task.HasLimitPath end), limit = soft(function() return task.PathLimitDistance end),
+            reach = soft(function() return task.CanReachTarget end), takes = soft(function() return task.TaskInfo.Succeeded end) }
+        return near and answered or false, kind, at, path
     end
     -- Whether the game's answer for what is aimed has stopped changing. No field marks it final:
     -- the game works it out in steps, one frame each, each from what the step before left (the
@@ -1119,6 +1340,12 @@ function M.new()
                     .. tostring(soft(function() return entry.PathInterrupted end)) .. tostring(soft(function() return entry.ReachesTarget end))
                     .. at(soft(function() return entry.EndPosition end))
                 if launch and start and flat(launch, start) > SAME_SPOT then busy = true end
+                -- A projectile that finds its own way round what blocks it (Magic Missile) shows
+                -- the blocked flight until its way is found. The game says itself when that search
+                -- is over, with a way or without (0x141ee0b00: field_9 is set from the search's
+                -- result, and stays true for a flight that searches none).
+                if soft(function() return entry.PathInterrupted end) == true
+                    and soft(function() return entry.field_9 end) == false then busy = true end
             end
         end
         return table.concat(parts, "|"), busy
@@ -1129,7 +1356,9 @@ function M.new()
             answer.frame = frameNo
             local _, _, me = selected()
             local seen, busy = nil, false
-            if me then seen, busy = answerPrint(me) end
+            if me then
+                seen, busy = answerPrint(me)
+            end
             if seen ~= answer.seen or busy then answer.seen = seen; answer.since = frameNo end
         end
         return answer.seen ~= nil and frameNo > answer.since
@@ -1225,6 +1454,8 @@ function M.new()
     -- game's slot -1) is let go on the combat tick after its click, which then went out with
     -- the hover released, onto whatever the game's pointer rested on (2026-12-10).
     local clickHold
+    -- Rests the game's pointer on open world (below, with the click's own rest).
+    local freePointer
     local function setAim(target, isPoint, untilTime)
         if not target and aimTarget and clickHold and h.time() < clickHold then
             aimUntil = clickHold
@@ -1233,6 +1464,10 @@ function M.new()
         if target ~= aimTarget and _G.GraphHost and _G.GraphHost.blackbox then
             pcall(_G.GraphHost.blackbox, "combat-aim", { target = target and (isPoint and "point" or entityName(target)) or "clear" })
         end
+        -- Ground gets no preview from the game while its pointer lies on the interface, a creature
+        -- does: back from another window the pointer lay on the minimap, and every walk of a turn
+        -- was "did not start" (2026-12-28, no preview task for 16 spots and 3 walks).
+        if target and isPoint and target ~= aimTarget and not padMode() then freePointer() end
         aimTarget, aimIsPoint, aimUntil = target, isPoint == true, untilTime
         if target and not aimSub then
             aimSub = Ext.Entity.OnSystemPostUpdate("PickingHelper", function()
@@ -1268,11 +1503,14 @@ function M.new()
     -- The game's own move preview of a planned walk (a11y-combat's planSpot): on the keyboard the
     -- hover names the spot, as the mouse resting there would, and the game fills ActiveTask for
     -- the walk, its AoOWarning among it ("Provokes Attack of Opportunity" on the sighted
-    -- player's cursor, CursorText.xaml). On the pad the game's cursor already stands there.
+    -- player's cursor, CursorText.xaml). On the pad the game's cursor already stands at a planned
+    -- spot. It does not for a way asked about in passing, let go once answered: with the stick on
+    -- Gale the game previewed the walk onto Gale, not to where it ends beside, and the attack of
+    -- opportunity on the way went unsaid (2027-01-01).
     -- Clearing takes back only this hover, never an aim set since.
     local walkAim
-    function h.previewWalk(point)
-        if point and not padMode() then
+    function h.previewWalk(point, passing)
+        if point and (passing or not padMode()) then
             walkAim = { point[1], point[2], point[3] }
             setAim(walkAim, true, nil)
         elseif not point then
@@ -1369,6 +1607,25 @@ function M.new()
         restNext(rest)
         return rest
     end
+    -- The same for a hover on the ground, which waits for no click: each spot is looked at two
+    -- frames later, as there. With no free spot the hover stays, as before.
+    local freeing
+    function freePointer()
+        if freeing then return end
+        freeing = soft(function() return beginRest("hover") end)
+        if not freeing then return end
+        local function look()
+            local _, still = pointerCovered()
+            if still and not freeing.refused then restNext(freeing) end
+            if still and not freeing.refused and not freeing.full then
+                Ext.OnNextTick(function() Ext.OnNextTick(look) end)
+                return
+            end
+            trace(string.format("hover rest %d: %s; before: %s", freeing.i, still and "still on the interface" or "free", tostring(freeing.before)))
+            freeing = nil
+        end
+        Ext.OnNextTick(function() Ext.OnNextTick(look) end)
+    end
     local function finishRest(rest, go, fail)
         if not rest then go(); return end
         -- The pointer lies on the interface (beginRest is only reached then): a click where it lies
@@ -1392,10 +1649,53 @@ function M.new()
         -- The game works out what lies under it on its next frame.
         Ext.OnNextTick(function() Ext.OnNextTick(function() finishRest(rest, go, fail) end) end)
     end
-    -- settled(ok, reason), when given, is called once the click has gone (true) or was not made
+    -- Whether the game took a click, from its own state (logged 2026-12-28 for a buff, an attack, Magic
+    -- Missile's three picks and walks): the target stands in the cast's list two updates after the
+    -- click, the task it became runs (IsExecuting) after three, 18 to 42 ms. One it refuses changes
+    -- nothing at all (a Fire Bolt out of reach, 60 updates). Nil when the character cannot be read.
+    local function clickSigns()
+        local _, _, me = selected()
+        local controller = me and soft(function() return me.ClientCharacter.InputController end)
+        if not controller then return nil end
+        local running = soft(function() return controller.RunningTask end)
+        return { targets = soft(function() return #me.SpellCastIsCasting.Cast.ClientSpellCastTargeting.Targets end) or 0,
+            running = running ~= nil and tostring(soft(function() return running.Flags end)):find("IsExecuting", 1, true) ~= nil,
+            new = running ~= nil and soft(function() return controller.IsNewTaskStarted end) == true }
+    end
+    -- done(true, nil, true) once it did, done(false, nil, true) when it has not by TAKEN_UPDATES, five
+    -- times what the slowest took. A sign that comes after that, within TAKEN_LATE seconds, is told all
+    -- the same. A newer order, a cancel or another character ends the watch: a walk's task, or that
+    -- of a companion on the way, was taken for the refused attack's (review, 2026-12-28).
+    local TAKEN_UPDATES, TAKEN_LATE = 15, 1
+    local clicks = 0
+    local function awaitTaken(what, before, done)
+        clicks = clicks + 1
+        local mine, n, from, told, who = clicks, 0, h.time(), false, select(4, selected())
+        local function look()
+            if mine ~= clicks or select(4, selected()) ~= who then return end
+            n = n + 1
+            local s = clickSigns()
+            if not s then if not told then done(true) end return end
+            if s.targets > before.targets or s.new or s.running and not before.running then
+                trace(string.format("%s taken after %d updates, %.3f s", what, n, h.time() - from))
+                done(true, nil, true)
+                return
+            end
+            if not told and n >= TAKEN_UPDATES then
+                told = true
+                trace(string.format("%s not taken after %d updates, %.3f s", what, n, h.time() - from))
+                done(false, nil, true)
+            end
+            if told and h.time() - from >= TAKEN_LATE then return end
+            Ext.OnNextTick(look)
+        end
+        Ext.OnNextTick(look)
+    end
+    -- settled(ok, reason, sure), when given, is called once the click has gone (true) or was not made
     -- (false and why), and the host says nothing of its own: the caller's sentence for the click
     -- waits for it, so "Attacking" is not said for a click never made (2026-12-10). A refusal
-    -- returned at once (false, why) is not called back.
+    -- returned at once (false, why) is not called back. For a click that uses something (what "click")
+    -- it waits for the game's own sign that it was taken or not (awaitTaken, sure).
     local function fireOn(target, isPoint, event, padButton, what, settled)
         local pad = padMode()
         if pad and not (Ext.Graph and Ext.Graph.TapPad) then return false, "no pad tap in this extender build" end
@@ -1405,6 +1705,7 @@ function M.new()
             trace(string.format("%s %s pad=%s armed=%s canExecute=%s info=%s", what, isPoint and "point" or entityName(target),
                 tostring(pad), tostring(a and a.key), tostring(p and p.canExecute), table.concat(p and p.info or {}, " | ")))
         end)
+        clicks = clicks + 1
         if aimTarget ~= target then setAim(target, isPoint, h.time() + CLICK_HOLD)
         elseif aimUntil then aimUntil = h.time() + CLICK_HOLD end
         clickHold = h.time() + CLICK_HOLD
@@ -1437,13 +1738,15 @@ function M.new()
                     clickHold = h.time() + CLICK_HOLD
                     if aimTarget == target and aimUntil then aimUntil = clickHold end
                     -- A press the game never got is no action: say the refusal, not "Attacking".
+                    local before = what == "click" and settled and clickSigns() or nil
                     if not fire(true) then
                         local why = h.translate("CombatActionRefused", "The game refused the action")
                         if settled then settled(false, why) else h.speak(why) end
                         return
                     end
                     Ext.OnNextTick(function() fire(false) end)
-                    if settled then settled(true) end
+                    if before then awaitTaken(what, before, settled)
+                    elseif settled then settled(true) end
                 end, function(why)
                     if settled then settled(false, why) else h.speak(why) end
                 end)
@@ -1515,14 +1818,10 @@ function M.new()
     -- The game's own menu for the entity offers Examine where the cursor card's key does not:
     -- over the character the player steers, the game turns that binding off ("control
     -- disabled", 2026-12-10, Gale and Wyll; Shift+I then Examine opened the sheet). The menu's
-    -- rows are generated with no name, so its Examine row is known by the game's own text for
-    -- it: every handle the game words "Examine" with (German "Untersuchen", the ten of them).
-    -- Each row's ActionId is logged, so the row can later be known by that instead.
-    local EXAMINE_TEXTS = { "h31fbe6d9gc4b7g41f3ga286g3210717f2b7e", "h3d8bec47g2aaeg4a01g93d0g7c71f53649db",
-        "h643a42d9gfd0dg47acg9f36g171bfea81458", "h6d98e597g8452g4f8fg9c7ag90bc09a2bf23",
-        "h8b5b44cbga269g48b7g8525g7327bbf70376", "ha001833fgff11g4c00ga023g52757dbb4b17",
-        "haef840d6g59ecg44b1gaea9g6a5e582e2e1e", "hafde27eeg294dg41c9g9aa1g5d5f2be9afea",
-        "hc173e425geb02g4f20ga119g2cf1bd75643b", "hea6761cfgf10bg4bc0gb9abge1fa137da09a" }
+    -- rows are generated with no name, so its Examine row is known by the kind of action it runs
+    -- (TargetActionType, which the game's own style tests; Examine is 22 in its table of names,
+    -- bg3_dx11.exe 0x141581260). ActionId is only the row's number in this menu.
+    local EXAMINE_ACTION = 22
     local MENU_WAIT = 2.0 -- the hover's answer in a fight (ANSWER_WAIT), then the menu
     -- The open menu of WorldContextMenu.xaml's WorldContextEntity, and its rows (MenuItems).
     local function worldMenuRows()
@@ -1559,11 +1858,6 @@ function M.new()
     local function examineThroughMenu(entity)
         local opened, why = h.contextMenu(entity)
         if not opened then return false, why end
-        local wanted = {}
-        for _, handle in ipairs(EXAMINE_TEXTS) do
-            local s = text(handle)
-            if s then wanted[s] = true end
-        end
         local deadline = h.time() + MENU_WAIT
         local function look()
             local rows, menu = worldMenuRows()
@@ -1576,9 +1870,9 @@ function M.new()
             local seen = {}
             for _, row in ipairs(rows) do
                 local header = prop(row, "Header")
-                local label = text(prop(header, "Header"))
-                seen[#seen + 1] = tostring(label) .. "=" .. tostring(prop(header, "ActionId"))
-                if label and wanted[label] and prop(row, "IsEnabled") ~= false then
+                local kind = prop(header, "TargetActionType")
+                seen[#seen + 1] = string.format("%s=%s/%s", tostring(text(prop(header, "Header"))), tostring(prop(header, "ActionId")), tostring(kind))
+                if kind == EXAMINE_ACTION and prop(row, "IsEnabled") ~= false then
                     local ok, done = pcall(_G.InventoryGraph.runMenuCommand, Ext.Graph, menu, row)
                     trace("examine through the menu: " .. table.concat(seen, ", ") .. "; run " .. tostring(ok and done))
                     if ok and done then return end
@@ -1601,6 +1895,43 @@ function M.new()
                 h.speak(h.translate("InspectionUnavailable", "Inspection unavailable"))
             end
         end)
+    end
+    -- Examine a fighter out of sight, as a sighted player does from the turn order: the pointer on a
+    -- portrait makes that fighter the target (ShowGameobjectInTarget, TurnOrderLib.xaml MouseEnter), and
+    -- the examine key takes that target (CursorText.xaml, CurrentRegularOrCombatTurnTarget), when the
+    -- game lets it. False when the turn order shows no such fighter.
+    local PORTRAIT_WAIT = 1
+    function h.examinePortrait(id)
+        if type(id) ~= "string" or padMode() then return false end
+        local order, portrait = dc("Combatants"), nil
+        for _, combatant in ipairs(list(order, "Combatants")) do
+            local current = prop(combatant, "CurrentCombatant")
+            if tostring(prop(current, "EntityUUID")) == id then portrait = current end
+        end
+        if not portrait or not run(order, "ShowGameobjectInTarget", portrait) then return false end
+        setAim(nil)
+        local from = h.time()
+        local function finish(ok, why)
+            trace(string.format("examine by the portrait: %s after %.3f s", tostring(why), h.time() - from))
+            if not ok then h.speak(h.translate("InspectionUnavailable", "Inspection unavailable")) end
+            -- The pointer leaves the portrait. What was read before is dead by now, so it is found anew.
+            local now = dc("Combatants")
+            for _, combatant in ipairs(list(now, "Combatants")) do
+                local current = prop(combatant, "CurrentCombatant")
+                if tostring(prop(current, "EntityUUID")) == id then run(now, "HideGameobjectInTarget", current) end
+            end
+        end
+        local function look()
+            local target = prop(currentPlayer(), "CurrentRegularOrCombatTurnTarget")
+            if tostring(prop(target, "EntityUUID")) == id then
+                local ok, why = runExamine()
+                if ok or why ~= "not examinable" then finish(ok, why); return end
+            end
+            if h.time() - from >= PORTRAIT_WAIT then finish(false, target and "the game does not let it" or "never the target"); return end
+            Ext.OnNextTick(look)
+        end
+        Ext.OnNextTick(look)
+        return true
     end
     -- A short hover with nothing readied, so the game previews its default attack.
     function h.hover(entity) if entity and not padMode() then setAim(entity, false, h.time() + CLICK_HOLD + 0.5) end end
@@ -1646,12 +1977,61 @@ function M.new()
     -- cancelled first, as a sighted player's right click does, or the click would cast it there.
     -- On the pad it is A on the point, as the pad's own cursor walks. Until 2026-12-08 the server
     -- walked it (Osi.CharacterMoveToPosition) with the layer's own check of the movement left.
-    function h.moveTo(point)
+    -- done(ok, reason, noWay), when given, is told what came of it (noWay: the game found none there),
+    -- and on the keyboard the game's own answer for the walk is waited for first: one it refuses is
+    -- not clicked. Four walks were clicked under "Target point is not reachable" and said to be
+    -- under way (2026-12-28). The answer is taken once the game has finished its search for this
+    -- point (walkPreviewMatches); its other reasons are on the HUD, whose copy is current when it
+    -- agrees with the task's own verdict. MOVE_ANSWER only ends a wait for an answer that never comes.
+    local MOVE_ANSWER = 1
+    local NOT_REACHABLE = "ha9156ca2g7912g462cgab60gda4ada5938ce"
+    function h.moveTo(point, done)
         if type(point) ~= "table" then return false end
         if h.armed() then h.cancel() end
-        return fireOn({ point[1], point[2], point[3] }, true, "Action1", "A", "move")
+        local target = { point[1], point[2], point[3] }
+        if not done or padMode() then return fireOn(target, true, "Action1", "A", "move", done) end
+        local from, who = h.time(), select(4, selected())
+        clicks = clicks + 1
+        clickHold = from + MOVE_ANSWER + CLICK_HOLD
+        setAim(target, true, clickHold)
+        local function refuse(why, noWay)
+            clickHold = nil
+            if aimTarget == target then setAim(nil) end
+            done(false, why, noWay)
+        end
+        local function click()
+            local ok, why = fireOn(target, true, "Action1", "A", "move", done)
+            if not ok then done(false, why) end
+        end
+        local function ask()
+            -- Another character picked meanwhile is not sent there.
+            if select(4, selected()) ~= who then refuse(""); return end
+            -- Nor is a walk made once something else is aimed at: a newer order has taken its place,
+            -- and has its own answer. Nothing is said of the old one ("").
+            if aimTarget ~= target then done(false, ""); return end
+            -- Within a tile: the goal asked for just before lies near.
+            local match, kind, _, path = h.walkPreviewMatches(target, TILE)
+            if match == nil then click(); return end
+            local late = h.time() - from >= MOVE_ANSWER
+            local p = match and h.answerSettled() and h.preview() or nil
+            local current = p and (path.takes == nil or p.canExecute == path.takes)
+            local noWay = match and path.reach == false
+            if not (noWay or current or late) then Ext.OnNextTick(ask); return end
+            trace(string.format("move answer to %.1f/%.1f/%.1f after %.3f s: finished=%s reach=%s takes=%s canExecute=%s info=%s path=%s limited=%s limit=%s task=%s",
+                target[1], target[2], target[3], h.time() - from, tostring(match), tostring(path and path.reach), tostring(path and path.takes),
+                tostring(p and p.canExecute), p and table.concat(p.info, ", ") or "-", tostring(path and path.distance),
+                tostring(path and path.limited), tostring(path and path.limit), tostring(kind)))
+            if noWay then refuse(h.translate(NOT_REACHABLE, "Target point is not reachable"), true)
+            elseif p and p.canExecute ~= false then click()
+            else
+                local why = p and table.concat(p.info, ", ") or ""
+                refuse(why ~= "" and why or nil)
+            end
+        end
+        Ext.OnNextTick(ask)
+        return true
     end
-    function h.cancel() return run(dc("HotBar"), "ActionCancelCommand", nil) end
+    function h.cancel() clicks = clicks + 1; return run(dc("HotBar"), "ActionCancelCommand", nil) end
     -- A readied action that takes several targets (Magic Missile's three darts) or spends a pool
     -- of hit points on them (Sleep's 24): { max, pool, chosen, names, left, canForce }, or nil
     -- when the game shows no readied slot. Seen live 2026-12-15 (probes/probe-multi.lua): the
@@ -1674,6 +2054,14 @@ function M.new()
         local content = prop(prop(ui, "ActiveSlot"), "Content")
         if not content then return nil end
         local max = tonumber(prop(content, "MaxTargets")) or 1
+        -- The slot counts for the spell's lowest level: Magic Missile at level 2 has four darts,
+        -- was said with three, and the third was taken for the cast ("Nothing happened",
+        -- 2026-12-27). A count the stats give as a formula stays the slot's.
+        local id = tostring(prop(content, "PrototypeID") or "")
+        local cast = id ~= "" and readiedCast(id)
+        if cast and cast ~= id then
+            max = tonumber((soft(function() return Ext.Stats.Get(cast).AmountOfTargets end))) or max
+        end
         local pool = tonumber(prop(content, "MaxTargetingHP")) or 0
         local t = { max = max, pool = pool > 0 and pool or nil, chosen = 0, names = {},
             canForce = prop(prop(ui, "ActiveTask"), "CanForceCast") == true }

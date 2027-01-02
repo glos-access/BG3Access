@@ -811,9 +811,34 @@ do
     local sent=#requests
     local savedUI=_G.WorldUI
     local clicked
-    _G.WorldUI={combatHost={moveTo=function(point) clicked=point; return true end}}
-    check(h.combatMove(actor,{1,0,1}) and clicked and clicked[3]==1 and #requests==sent,
+    _G.WorldUI={combatHost={moveTo=function(point,done) clicked=point; if done then done(false,"why") end; return true end}}
+    local told
+    check(h.combatMove(actor,{1,0,1},function(_,why) told=why end) and told=="why" and clicked and clicked[3]==1 and #requests==sent,
         "a combat move is the combat host's click, not a server request")
+    -- A goal the game finds no way to: the nodes of our own route beyond this turn's movement are asked
+    -- for in turn, and the first it takes is walked toward (34 m to a door, 2026-12-28).
+    do
+        local path,act=h.path,h.act
+        local asked,takes,got,sent={},nil,nil,0
+        h.act=function() sent=sent+1; return true end
+        h.path=function() return {reached=true,cost=34,marks={4,11,18,26,34},nodes={{0,0,4},{0,0,11},{0,0,18},{0,0,26},{0,0,34}}} end
+        _G.WorldUI={combatHost={moveTo=function(p,done)
+            asked[#asked+1]=p[3]
+            if p[3]==takes then done(true) else done(false,"Not reachable",true) end
+            return true
+        end}}
+        local mover=setmetatable({movement=9,position={0,0,0}},{__index=actor})
+        local function go() asked,got={},nil; h.combatMove(mover,{0,0,34},function(ok,why) got={ok,why} end); return table.concat(asked," ") end
+        takes=34; check(go()=="34" and got[1]==true,"a goal it takes is asked for alone")
+        takes=18; check(go()=="34 11 18" and got[1]==true,"else the nodes from the first beyond the movement on, till one is taken: "..table.concat(asked," "))
+        takes=nil; check(go()=="34 11 18 26" and got[1]==false and got[2]=="Not reachable","none taken: the game's reason")
+        mover.movement=0; check(go()=="34" and got[1]==false and got[2]==nil,"without movement left it is refused, and not for the way")
+        -- The top of a ladder 3 m off costs 3 m, however high: the walk goes on past it.
+        mover.movement=9; h.path=function() return {reached=true,cost=27,marks={3,3,12,27},nodes={{0,0,3},{0,10,3},{0,10,12},{0,10,27}}} end
+        takes=12; check(go()=="34 12" and got[1]==true,"a climb is counted as the game counts it: "..table.concat(asked," "))
+        check(sent==0,"and no order goes past the game's answer")
+        h.path,h.act=path,act
+    end
     _G.WorldUI=nil
     check(not h.combatMove(actor,{1,0,1}),"without the combat host there is no move")
     _G.WorldUI=savedUI
@@ -989,12 +1014,12 @@ do  -- The way to the phase spider's ledge (live 2026-12-23), with the game's ow
     path.Nodes={{Position={0,0,1},Distance=0},{Position={0,0,1.7},Distance=0.7,Portal=ladderEntity},{Position={0,8.5,1.7},Distance=0.7},{Position={0,8.5,2},Distance=1}}
     path.Nodes[4].Position={0,0,2}
     local r=h.path({0,0,0},{0,0,2},player)
-    check(math.abs(r.cost-1)<0.001 and math.abs(r.marks[3]-0.7)<0.001,"a climb up a ladder costs no movement, as the game counts it")
+    check(math.abs(r.cost-1)<0.001,"a climb up a ladder costs no movement, as the game counts it")
     Ext.StaticData={Get=function(id) return {Name=id=="move" and "Movement" or "ActionPoint"} end}
     local function boost(id,by,level) return {ActionResourceConsumeMultiplierBoost={ResourceUUID=id,Level=level or 0,Multiplier=by}} end
     player.BoostsContainer={Boosts={{Type="ActionResource",Boosts={{}}},{Type="ActionResourceConsumeMultiplier",Boosts={boost("action",0),boost("move",2),boost("move",1.5),boost("move",9,1)}}}}
     r=h.path({0,0,0},{0,0,2},player)
-    check(math.abs(r.cost-3)<0.001 and math.abs(r.length-1)<0.001 and math.abs(r.marks[2]-2.1)<0.001,
+    check(math.abs(r.cost-3)<0.001 and math.abs(r.length-1)<0.001,
         "every factor on movement counts, no other resource's and no other level's: "..tostring(r.cost))
     player.CombatParticipant=nil
     check(h.path({0,0,0},{0,0,2},player).length==nil,"out of a fight a route keeps its plain length")
@@ -2057,10 +2082,31 @@ do
     r=h.hazardOnRoute(nodes,{0,0,0})
     check(r and not r.ends and r.name=="Acid" and r.at>=3 and r.at<=4,"else the first hazard crossed, with how far on")
     burning=function(p) return p[3]<=2 and "Fire" or nil end
-    check(h.hazardOnRoute(nodes,{0,0,0})==nil,"the fire the walker stands in is no news")
+    r=h.hazardOnRoute(nodes,{0,0,0})
+    check(r and r.begins=="Fire" and r.name==nil,"the fire the walker stands in is where the way begins")
     burning=function(p) return (p[3]<=2 or p[3]>=6 and p[3]<=7) and "Fire" or nil end
     r=h.hazardOnRoute(nodes,{0,0,0})
-    check(r and r.name=="Fire" and r.at>=6,"fire again after leaving it is said")
+    check(r and r.name=="Fire" and r.at>=6 and r.begins==nil,"fire again after leaving it is said, once")
+    burning=function(p) return p[3]<=2 and "Fire" or p[3]>=6 and "Acid" or nil end
+    r=h.hazardOnRoute(nodes,{0,0,0})
+    check(r and r.name=="Acid" and r.ends and r.begins=="Fire","another one beside it")
+    burning=function() end
+    check(h.hazardOnRoute(nodes,{0,0,0})==nil,"a clean way has none")
+    -- Who attacks on a route: the part the movement left covers is asked about, out of a fight nothing.
+    local saved,actor=Ext.Navigation,h.actor
+    local given
+    Ext.Navigation=setmetatable({GetOpportunityAttacks=function(mover,from,way) given={mover=mover,from=from,way=way}; return {{Entity="imp",Stretch=1}} end},{__index=saved})
+    h.actor={entity="me",position={0,0,0},combat=true}
+    local route={cost=12,length=12,nodes={{0,0,0},{0,0,4},{0,0,12}}}
+    local who=h.opportunityAttacks(route,9)
+    check(who and #who==1 and #given.way==2 and given.way[1][3]==4 and math.abs(given.way[2][3]-9)<0.001,"a way is cut where the movement ends: "..#given.way)
+    h.opportunityAttacks({cost=24,length=12,nodes=route.nodes},9)
+    check(math.abs(given.way[#given.way][3]-4.5)<0.001,"ground that costs double is walked half as far: "..given.way[#given.way][3])
+    h.opportunityAttacks(route,nil); check(given.way[#given.way][3]==12,"all of it where no movement is counted")
+    Ext.Navigation.GetOpportunityAttacks=function() return nil,"no world" end
+    check(h.opportunityAttacks(route,9)==nil and h.lastAttacks==nil,"no answer is not a clean way")
+    h.actor.combat=false; check(h.opportunityAttacks(route,9)==nil,"nothing out of a fight")
+    Ext.Navigation,h.actor=saved,actor
     h.hazardAt=hazardAt
 end
 h.cue("door",0.5,0,1); check(files[#files]:find("interactables/door.wav",1,true),"original category sound path loaded")

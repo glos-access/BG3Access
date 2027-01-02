@@ -442,7 +442,8 @@ Ruch i atak:
   potwierdzenie w walce”.
 - Gdy to ustawienie jest wyłączone, jeden Enter działa od razu, a jeden Delete prowadzi do
   miejsca, którego drogę i koszt mod właśnie podał. Miejsce jeszcze nieopisane, obiekt wybrany w
-  skanerze i zbyt daleki wróg nadal wymagają dwóch naciśnięć.
+  skanerze i zbyt daleki wróg nadal wymagają dwóch naciśnięć. Dla Entera na pustym miejscu
+  obowiązuje ta sama zasada co dla Delete.
 - Delete na osiągalnym miejscu prowadzi tam.
   Jeśli miejsce jest za daleko, idziesz tak daleko, jak pozwala ta tura, a reszta drogi zostaje
   na następne tury.
@@ -524,7 +525,8 @@ W menu i na ekranach gry:
 W świecie poza walką lewa gałka prowadzi Twoją postać. W walce, w Twojej turze, lewa gałka
 przesuwa znacznik gry na ziemi (mod mówi o drodze i pozostałym ruchu), a A idzie tam. Po kroku
 w skanerze (krzyżak) A podchodzi do obiektu skanera i go używa, jak Enter; gdy tylko gałka się
-poruszy, A znów należy do gry.
+poruszy, A znów należy do gry. Przy czarze z kilkoma celami przytrzymanie A (funkcja gry) rzuca go
+z dotychczas wybranymi celami.
 
 Przytrzymaj B dla nawigacji (samo stuknięcie B to B z gry):
 

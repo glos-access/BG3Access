@@ -877,6 +877,7 @@
   <content contentuid="BG3AccessCombatWalkThenJump" version="1">marcher [1], puis sauter</content>
   <content contentuid="BG3AccessCombatWalkThenUse" version="1">marcher [1], puis utiliser</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">Aucune cible</content>
+  <content contentuid="BG3AccessCombatTargetUnseen" version="1">hors de vue</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">concentration</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">action</content>
   <content contentuid="BG3AccessCombatCostBonus" version="1">action bonus</content>
@@ -925,6 +926,7 @@
   <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], personnage sélectionné</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Ordre des tours indisponible</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">provoque des attaques d'opportunité</content>
+  <content contentuid="BG3AccessCombatProvokesFrom" version="1">provoque des attaques d'opportunité de [1]</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">vous</content>
   <content contentuid="BG3AccessCombatAreaAllies" version="1">touche des alliés : [1]</content>
   <content contentuid="BG3AccessCombatAreaCatches" version="1">touche [1]</content>
@@ -935,6 +937,9 @@
   <content contentuid="BG3AccessCombatVariants" version="1">Variantes</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Fin du tour annulée</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Expérience : [1] chacun pour [2] membres du groupe</content>
+  <content contentuid="BG3AccessOverheadNamed" version="1">[1] : [2]</content>
+  <content contentuid="BG3AccessOverheadEnded" version="1">[1] : [2], effet terminé</content>
+  <content contentuid="BG3AccessOverheadEndedUnnamed" version="1">[1], effet terminé</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] peut monter de niveau</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">de [1] à [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Fin du tour demandée</content>
@@ -948,14 +953,11 @@
   <content contentuid="BG3AccessCombatReady" version="1">prêt</content>
   <content contentuid="BG3AccessCombatSomeone" version="1">quelqu'un</content>
   <content contentuid="BG3AccessCombatSpellLevel" version="1">sort de niveau [1]</content>
-  <content contentuid="BG3AccessCombatTargetsArea" version="1">zone</content>
-  <content contentuid="BG3AccessCombatTargetsCreature" version="1">cible une créature</content>
-  <content contentuid="BG3AccessCombatTargetsPoint" version="1">cible un point</content>
-  <content contentuid="BG3AccessCombatTargetsSelf" version="1">soi-même</content>
   <content contentuid="BG3AccessCombatTurnOf" version="1">Tour de [1]</content>
   <content contentuid="BG3AccessCombatUnavailable" version="1">indisponible</content>
   <content contentuid="BG3AccessCombatUsed" version="1">utilisé</content>
   <content contentuid="BG3AccessCombatUsingAtCursor" version="1">[1] au curseur</content>
+  <content contentuid="BG3AccessCombatUsingOnGround" version="1">[1] sur le sol au curseur</content>
   <content contentuid="BG3AccessCombatUsingOn" version="1">[1] sur [2]</content>
   <content contentuid="BG3AccessCombatYourTurnShared" version="1">Votre tour : [1]. [2] : [3]</content>
   <content contentuid="BG3AccessCombatPartyTurn" version="1">Votre tour : [1]</content>
@@ -1196,6 +1198,7 @@
   <content contentuid="BG3AccessTrapFound" version="1">Piège : [1], [2]</content>
   <content contentuid="BG3AccessHazardOnRoute" version="1">sur le chemin : [1], à [2]</content>
   <content contentuid="BG3AccessHazardAtRouteEnd" version="1">se termine dans : [1]</content>
+  <content contentuid="BG3AccessHazardAtRouteStart" version="1">commence dans : [1]</content>
   <content contentuid="BG3AccessStandingInHazard" version="1">Vous êtes dans : [1]</content>
   <content contentuid="BG3AccessWayOut" version="1">sortie</content>
   <content contentuid="BG3AccessWayYouCameIn" version="1">le chemin d'arrivée</content>
@@ -1401,6 +1404,7 @@
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Position prévue : le sort de nécromancie choisi atteint un ennemi</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Position prévue : le sort de transmutation choisi atteint un ennemi</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">Arrivé ; [1] n’est pas en vue</content>
+  <content contentuid="BG3AccessNotInSight" version="1">[1] n’est pas en vue</content>
   <content contentuid="BG3AccessKeysPadAUse" version="1">A, aller et utiliser : après un pas du scanner, son objet, sinon la cible du jeu</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">La marche n’a pas commencé</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">La caméra suit le curseur</content>

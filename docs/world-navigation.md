@@ -387,6 +387,10 @@ cursor's card (`CursorText.xaml`, `ExamineInput`) turns that key into `ExamineCo
 whatever the hover names, readied action or not, and the Examine page opens as a substate
 of the player's interface rather than in place of it. The pad has its own examine, d-pad
 down on the game's target (`ExamineTarget` on `ActionResources_c`), and is left to it.
+A fighter out of sight is examined by the portrait in the turn order, as a sighted player does: the
+portrait's own command (`ShowGameobjectInTarget`) makes it the target, the examine key's command
+follows once the game says so, and the portrait is let go (`h.examinePortrait`). The object menu has no
+such way, so on something seen earlier it says that it is not in sight. Not yet heard.
 The event itself did nothing: fired sixteen times in game the same day, on a cocoon and with
 Fire Bolt readied on an Ettercap, it was taken and no page opened. `ExamineInput` is an
 `LSInputBinding` on the card, which hears the widget's own input, not the game's event

@@ -1659,7 +1659,10 @@ Rule: speak only what a sighted player can see, so the game's own settings decid
   passive rolls once Finished, as their own text, which names the outcome ("Saved!", "[1]
   Failed"). Until 2026-12-10 a Success/Failure word of ours from the roll's view model followed
   it, and the outcome was said twice. The death saving throw overhead is icons only and not read.
-  Characters off screen are collapsed, and so not read.
+  Characters off screen are collapsed, and so not read. The words on a character (`ls:OverheadMessage`
+  Type `Status` and `Default`) are said with its name, and an effect that ends, which the game
+  draws crossed out (`TextAnimation` `StrikeThrough`), says so: "Shadowheart: Guidance ended".
+  In a fight a miss and an effect that the combat log tells are left to the log (docs/combat.md).
 - Each text is spoken once while it shows, without interrupting. A bark repeating the subtitle beside
   it is said once, and a line the dialogue window shows (`ActiveDialogue.BodyText`) is left to the
   dialogue reader.

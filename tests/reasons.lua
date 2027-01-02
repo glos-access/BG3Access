@@ -27,4 +27,13 @@ check(Reasons.needs(who(1, 1, 0), "Unknown", format) == nil and Reasons.needs(ni
     and Reasons.needs({}, "Projectile_Jump", format) == nil, "an unknown action or a character without resources says nothing")
 check(Reasons.walk(0, format) == "needs Bewegungsrate" and Reasons.walk(4, format) == nil and Reasons.walk(nil, format) == nil,
     "a refused walk names the movement only when none is left")
+-- What speaks against a way, for the world and the fight: where it begins, then the end before the crossing.
+local function metres(v) return v .. " m" end
+local function way(hazard, attacks) return Reasons.way(hazard, attacks, format, metres) end
+check(way(nil) == nil and way({}) == nil, "a clean way has nothing")
+check(way({ begins = "Fire" }) == "begins in Fire", "the one it begins in alone")
+check(way({ begins = "Fire", name = "Grease", at = 3 }) == "begins in Fire, on the way: Grease, in 3 m", "and the one it crosses")
+check(way({ name = "Acid", at = 9, ends = true }) == "ends in Acid", "the one it ends in")
+check(way(nil, {}) == nil and way(nil, { { name = "Imp" }, {}, { name = "Goblin" } }) == "provokes attacks of opportunity from Imp, Goblin", "and who attacks on it")
+check(way({ name = "Acid", at = 9, ends = true }, { {} }) == "ends in Acid, provokes attacks of opportunity", "after the hazard, one the game hides without a name")
 print(string.format("Reasons: %d checks passed", count))

@@ -422,7 +422,7 @@ Moving and attacking:
   target it asks afresh. The setting "Movement keys ask for confirmation in battle" turns this off.
 - With that setting off, one Enter acts, and one Delete walks to a spot whose path and cost
   were just said. A spot not yet said, the object selected in the scanner and an enemy too far
-  away still take two presses.
+  away still take two presses. Enter on bare ground follows the same rule as Delete.
 - Delete on a spot you can reach walks there. If the
   spot is too far, you walk as far as this turn allows, and the rest of the way is kept for the
   next turns.
@@ -507,7 +507,8 @@ On menus and game screens:
 In the world, out of a fight the left stick walks your character. In a fight, on your turn,
 the left stick moves the game's ground selector (the mod says the path and movement left) and
 A walks there. After a step in the scanner (the d-pad), A walks to the scanner's object and
-uses it, as Enter does; once the stick moves, A is the game's own again.
+uses it, as Enter does; once the stick moves, A is the game's own again. With a spell that takes
+several targets, the game's held A casts it with the targets chosen so far.
 
 Hold B for navigation (tap B alone for the game's B):
 

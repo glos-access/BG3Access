@@ -49,9 +49,12 @@ M.TALK = { Dialogue = true, DialogueNPC = true }
 -- Overhead lines said from the game's log instead (a11y-combat collapseXp): the experience number
 -- is drawn over a character only while it is on screen, the log line always comes (2026-12-13).
 M.OVERHEAD_ELSEWHERE = { Experience = true }
+-- The words on whoever they are drawn over: effects coming and going, misses, critical hits. Said
+-- with the name, since a sighted player sees over whom they stand.
+M.OVERHEAD_NAMED = { Status = true, Default = true }
 
 function M.new(host)
-    local N = { shown = {}, lastScan = -math.huge, unsaid = {} }
+    local N = { shown = {}, lastScan = -math.huge, unsaid = {}, held = {} }
     local function clean(value)
         if not value then return nil end
         value = value:gsub("<[Bb][Rr]%s*/?>", ". "):gsub("<[^<>]->", "")
@@ -70,6 +73,13 @@ function M.new(host)
         local data = ui.read(object, "DataContext")
         local kind = data and ui.read(data, "Type")
         return kind ~= nil and (tostring(kind):match("([%w_]+)$") or "") or nil
+    end
+    -- An effect that ends is drawn as its name with a line through it (OverheadPassives.xaml,
+    -- TextTemplate: TextAnimation StrikeThrough). The value itself reads "Strikethrough" (live
+    -- 2026-12-28); the XAML does not mind the case.
+    local function crossedOut(ui, object)
+        local data = ui.read(object, "DataContext")
+        return data ~= nil and (tostring(ui.read(data, "TextAnimation")):match("([%w_]+)$") or ""):lower() == "strikethrough"
     end
     local function saidElsewhere(ui, object)
         return M.SAID_ELSEWHERE[typeOf(ui, object) or ""] == true
@@ -94,6 +104,12 @@ function M.new(host)
     local sentences = host.sentences or function(parts) return table.concat(parts, ". ") end
     local translate = host.translate or function(_, fallback) return fallback end
     local format = host.format or function(_, fallback, ...) return string.format(fallback, ...) end
+    local function named(owner, word, ended)
+        if ended then
+            return owner and format("OverheadEnded", "%s: %s ended", owner, word) or format("OverheadEndedUnnamed", "%s ended", word)
+        end
+        return owner and format("OverheadNamed", "%s: %s", owner, word) or word
+    end
     -- Whose overhead a roll is on: the roll shows over the character who rolls, and a sighted
     -- player sees whom; heard without it, five "Initiative: 6. Success" at a fight's start and
     -- "Armor of Agathys. Saving throw succeeded!" with no name (2026-12-09). Each character's
@@ -123,7 +139,8 @@ function M.new(host)
             host.log("[notices] a roll's character is unread; tried " .. table.concat(OWNER_FIELDS, ", ") .. " on " .. tostring(ui.class(character)))
         end
     end
-    local function overheads(ui, widget, out, subtitles, unsaid)
+    -- heads collects the words said with a name, by the line said for them.
+    local function overheads(ui, widget, out, subtitles, unsaid, heads)
         local owner
         ui.walk(widget, function(object)
             local kind = ui.class(object)
@@ -141,6 +158,16 @@ function M.new(host)
             end
             if talk == "subtitle" then textsIn(ui, object, out); return true end
             if said and M.OVERHEAD_ELSEWHERE[said] then return true end
+            if said and M.OVERHEAD_NAMED[said] then
+                local words, ended = {}, crossedOut(ui, object)
+                textsIn(ui, object, words)
+                for _, word in ipairs(words) do
+                    local line = named(owner, word, ended)
+                    out[#out + 1] = line
+                    heads[line] = { owner = owner, word = word, ended = ended }
+                end
+                return true
+            end
             if kind:match("ContentPresenter$") then
                 local roll = ui.read(object, "DataContext")
                 local finished = roll and ui.read(roll, "Finished")
@@ -148,7 +175,14 @@ function M.new(host)
                     if finished ~= true then return true end
                     local words = { owner }
                     textsIn(ui, object, words)
-                    if #words > 0 then out[#out + 1] = sentences(words) end
+                    if #words > 0 then
+                        local line, rolled = sentences(words), typeOf(ui, object)
+                        out[#out + 1] = line
+                        -- Saving throws are in the combat log too: said once in a fight, a death save by
+                        -- these words, any other by the log's (a11y-combat).
+                        if rolled == "SavingThrow" then heads[line] = { owner = owner, save = true }
+                        elseif rolled == "DeathSavingThrow" then heads[line] = { owner = owner, death = true } end
+                    end
                     return true
                 end
             end
@@ -161,8 +195,8 @@ function M.new(host)
     end
     local function scan(ui)
         local root = host.root()
-        local widgets, texts, unsaid = {}, {}, {}
-        if not root then return texts, unsaid end
+        local widgets, texts, unsaid, heads = {}, {}, {}, {}
+        if not root then return texts, unsaid, heads end
         ui.walk(root, function(object)
             if ui.class(object):match("UIWidget$") then
                 local name = ui.text(ui.read(object, "ContextName")) or ui.text(ui.read(object, "Name"))
@@ -178,7 +212,7 @@ function M.new(host)
                 N.optionUnread = true
                 host.log("[notices] the Subtitles option is unreadable; talk overhead is read")
             end
-            overheads(ui, overhead, texts, subtitles ~= false, unsaid)
+            overheads(ui, overhead, texts, subtitles ~= false, unsaid, heads)
         end
         local dialogue = widgets.Dialogue and ui.read(widgets.Dialogue, "DataContext")
         local body = dialogue and clean(ui.text(path(ui, dialogue,
@@ -233,33 +267,65 @@ function M.new(host)
                 return true
             end, 4000, 48)
         end
-        return texts, unsaid
+        return texts, unsaid, heads
+    end
+    -- Words over a head in a fight wait for the combat log's next two reads, 0.4 seconds at the
+    -- most, which says most of them itself (a11y-combat overheadLogged); the others are said then.
+    -- One that left the head before the log was read is said too.
+    local function settle(combat)
+        if #N.held == 0 then return end
+        local held, lines = {}, {}
+        for _, item in ipairs(N.held) do
+            local told = combat and combat.overheadLogged(item)
+            if told == nil and combat and not item.gone then held[#held + 1] = item
+            elseif not told then lines[#lines + 1] = item.line end
+        end
+        N.held = held
+        if #lines > 0 then host.speak(sentences(lines), false) end
     end
     function N.tick()
         local now = host.time()
+        local combat = host.combat and host.combat()
+        settle(combat)
         if now - N.lastScan < M.INTERVAL then return end
         N.lastScan = now
         if not host.available() then N.shown = {}; N.unsaid = {}; return end
-        local ok, texts, unsaid = pcall(scan, host.ui())
+        local ok, texts, unsaid, heads = pcall(scan, host.ui())
         if not ok then host.log(texts); return end
         -- Each line left unsaid is logged once while it shows, with how it was known as talk.
         for value, how in pairs(unsaid) do
             if not N.unsaid[value] then host.log("[notices] subtitles off, unsaid (" .. how .. "): " .. value) end
         end
         N.unsaid = unsaid
-        -- A bark that repeats the subtitle beside it is said once, with the speaker.
+        -- A bark that repeats the subtitle beside it is said once, with the speaker. Words on a
+        -- character are no repetition: "Wyll: Bless" stands in "Wyll: Bless ended" as well.
         local present, fresh = {}, {}
         for _, value in ipairs(texts) do
             if not present[value] then
                 present[value] = true
                 local repeated = false
                 for _, said in ipairs(fresh) do
-                    if said:find(value, 1, true) then repeated = true; break end
+                    if not heads[value] and said:find(value, 1, true) then repeated = true; break end
                 end
                 if not N.shown[value] and not repeated then fresh[#fresh + 1] = value end
             end
         end
         N.shown = present
+        for _, item in ipairs(N.held) do item.gone = not present[item.line] end
+        if combat then
+            local read, kept = combat.logRead, {}
+            for _, value in ipairs(fresh) do
+                local item, told = heads[value], false
+                if item and item.death then combat.deathSaid(item.owner)
+                elseif item then
+                    item.line, item.from, item.seen = value, N.logRead or read, read
+                    told = combat.overheadLogged(item)
+                    if told == nil then N.held[#N.held + 1] = item end
+                end
+                if told == false then kept[#kept + 1] = value end
+            end
+            fresh, N.logRead = kept, read
+        end
         if #fresh > 0 then host.speak(sentences(fresh), false) end
     end
     return N
@@ -331,6 +397,8 @@ function M.start()
             end)
             return ok and name or nil
         end,
+        format = H.format,
+        combat = function() return _G.WorldUI and _G.WorldUI.combat end,
         root = function() return Ext.Graph.GetRoot() end,
         available = function() return Ext.Graph.IsAvailable() end,
     })

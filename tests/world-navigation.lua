@@ -1,4 +1,5 @@
 local root=assert(arg[1]); local function module(name) return assert(loadfile(root.."/lua/"..name..".lua"))() end
+_G.Reasons=module("a11y-reasons")
 local Keys,Core,Audio=module("a11y-world-keys"),module("a11y-world"),module("a11y-world-audio")
 local Field=module("a11y-world-field")
 local checks=0
@@ -2228,6 +2229,10 @@ do
     check(menus[1]=="upper" and menus[2]==k.nav.selected,"B + X and Backspace open the game's menu for the target")
     d.host.contextMenu=function() return false end
     d.button("X","B"); check(d.spoken[#d.spoken]=="Game menu unavailable","a refused menu says so")
+    -- One seen earlier (2026-12-28, 527771.648: a beast master 21.6 m off, "Game menu unavailable").
+    for _,item in ipairs(k.items) do if item.id==k.nav.selected then item.remembered=true end end
+    k.key("BACKSPACE"); check((k.spoken[#k.spoken] or ""):find("is not in sight",1,true) and #menus==2,"one out of sight says that, and nothing is asked: "..tostring(k.spoken[#k.spoken]))
+    for _,item in ipairs(k.items) do item.remembered=nil end
     local spoken=#d.spoken
     d.button("DPAD_UP","B"); d.button("DPAD_DOWN","B")
     check(d.pad.taps[1]==Keys.padButtons.DPAD_UP and d.pad.taps[2]==Keys.padButtons.DPAD_DOWN and #d.spoken==spoken,
@@ -2499,10 +2504,10 @@ do
     selectorAt(4,true); am.tick(); selectorAt(4); am.tick(0.5)
     check(#am.spoken==heard+1 and (am.spoken[#am.spoken] or ""):find("^Path length"),"the stick's next move is said again")
     -- The stick at rest in a fight with nothing readied plants the planned spot (a11y-combat's
-    -- planSpot): a reachable one is kept, one beyond the movement left is given up.
-    local planned,cleared={},0
+    -- planSpot), marked when no walk of this turn reaches it.
+    local planned,cleared,beyond={},0,nil
     local rests={}
-    local planCombat={action=function() return false end,review=function() end,planSpot=function(p) planned[#planned+1]=p end,clearSpot=function() cleared=cleared+1 end,
+    local planCombat={action=function() return false end,review=function() end,planSpot=function(p,far) planned[#planned+1]=p; beyond=far end,clearSpot=function() cleared=cleared+1 end,
         restAt=function(p) rests[#rests+1]=p end}
     local ps=fixture(planCombat)
     ps.route({reached=true,cost=3,straight=true})
@@ -2511,16 +2516,84 @@ do
             selector={0,0,z},stick=stick,movement=9,yaw=0})
     end
     stickTo(0); ps.tick(); stickTo(4,true); ps.tick(); stickTo(4); ps.tick(0.5)
-    check(#planned==1 and planned[1][3]==4,"the stick at rest plants the planned spot there")
+    check(#planned==1 and planned[1][3]==4 and beyond==false,"the stick at rest plants the planned spot there")
     ps.route({reached=true,cost=12,straight=true})
     stickTo(7,true); ps.tick(); stickTo(7); ps.tick(0.5)
-    check(#planned==1 and cleared>=1,"a spot beyond the movement left is no planned spot")
+    check(#planned==2 and planned[2][3]==7 and beyond==true,"a spot beyond the movement left is planned as well, as beyond a walk")
+    ps.route({reached=false})
+    stickTo(8,true); ps.tick(); stickTo(8); ps.tick(0.5)
+    check(#planned==3 and beyond==true and ps.spoken[#ps.spoken]=="No path to cursor","so is one with no path, which is still said")
+    cleared=0; ps.nav.action("recenter")
+    check(cleared==1,"the cursor brought back to the character gives the planned spot up")
     planCombat.armed={name="Fire Bolt"}
     local before=#planned
     ps.route({reached=true,cost=3,straight=true})
     stickTo(2,true); ps.tick(); stickTo(2); ps.tick(0.5)
     check(#planned==before+1 and planned[#planned][3]==2,"with an action readied the stick at rest plants the spot too")
     check(rests[#rests] and rests[#rests][3]==2,"and each rest is handed to combat for an area readied (restAt)")
+    -- Home puts the cursor on the scanner's object, and that place is the planned spot too, with
+    -- no word beyond its own (2026-12-28); aiming a jump it is not, nor out of a fight.
+    do
+        local at,far={},nil
+        local ground=false
+        local hc={action=function() return false end,review=function() end,clearSpot=function() end,restAt=function() end,
+            planSpot=function(p,b) at[#at+1]=p; far=b end,aimsAtGround=function() return ground end}
+        local hm=fixture(hc)
+        local function stand(fight) hm.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=fight,keyboard=true,movement=9,yaw=0}); hm.tick() end
+        stand(true); hm.route({reached=true,cost=3,straight=true,destination={0,0,2}})
+        hm.nav.action("next")
+        local said=#hm.spoken
+        hm.nav.action("reviewToCursor")
+        local cursor=hm.nav.status().cursor
+        check(#at==1 and near(at[1][1],cursor[1]) and near(at[1][3],cursor[3]) and far==false,"Home plants the planned spot at the cursor")
+        check(#hm.spoken==said+1 and hm.spoken[#hm.spoken]:find("^Cursor on"),"and says no more than before: "..tostring(hm.spoken[#hm.spoken]))
+        hm.route({reached=true,cost=25,straight=true,destination={0,0,2}}); hm.nav.action("reviewToCursor")
+        check(#at==2 and far==true,"beyond this turn's movement it is planned as beyond a walk")
+        ground=true; hm.nav.action("reviewToCursor")
+        check(#at==2,"not while a jump is aimed"); ground=false
+        stand(false); hm.nav.action("reviewToCursor")
+        check(#at==2,"nor out of a fight")
+    end
+    -- A walk in a fight is said once the game has taken it, else its reason (2026-12-28).
+    do
+        local fw=fixture({action=function() return false end,review=function() end,clearSpot=function() end,planSpot=function() end})
+        local told
+        fw.host.combatMove=function(_,_,done) told=done; return true end
+        fw.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=true,keyboard=true,movement=9,yaw=0}); fw.tick()
+        fw.route({reached=true,cost=3,straight=true,destination={0,0,3},nodes={{0,0,3}}})
+        fw.key("W",1)
+        local said=#fw.spoken
+        fw.nav.action("move")
+        check(told and #fw.spoken==said,"nothing is said before the game has answered: "..tostring(fw.spoken[#fw.spoken]))
+        told(false,"Not reachable")
+        check(fw.spoken[#fw.spoken]=="Not reachable","a refused walk says the game's reason")
+        fw.nav.action("move"); told(true)
+        check((fw.spoken[#fw.spoken] or ""):find("^Moving"),"one taken is said to be under way")
+        -- Enter on bare ground walks the same way and is refused the same way: "Action at cursor" was
+        -- said five times with no movement left and nobody walked.
+        fw.host.hazardOnRoute=function() return {name="Grease",at=2} end
+        fw.nav.config.confirmBattle=true
+        told=nil; fw.key("W",1); fw.nav.action("interactCursor"); told(true)
+        check(fw.spoken[#fw.spoken]=="Moving","the hazard its question or the cursor's rest named is not said again: "..tostring(fw.spoken[#fw.spoken]))
+        told=nil; fw.nav.action("interactCursor"); told(false,"Not enough movement")
+        check(fw.spoken[#fw.spoken]=="Not enough movement","Enter on bare ground says why nobody walks: "..tostring(fw.spoken[#fw.spoken]))
+        local acted=#fw.acted
+        told=nil; fw.route({reached=false}); fw.nav.action("interactCursor")
+        check(told==nil and #fw.acted==acted and fw.spoken[#fw.spoken]=="No path to cursor","and no way there is said, nothing ordered")
+    end
+    -- The key a fight's hint names: the one bound; on the pad the game's own held A (ForceCastButton in
+    -- ActionResources_c.xaml, UIAccept), but not while A is ours, after a scanner step.
+    local keyCombat={action=function() return false end,review=function() end}
+    local kc=fixture(keyCombat)
+    local function on(keyboard) kc.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=true,keyboard=keyboard,yaw=0}); kc.tick() end
+    on(true); check(keyCombat.keyName("castNow")=="Shift+RETURN","the bound key, named as in the key list: "..tostring(keyCombat.keyName("castNow")))
+    on(false); check(keyCombat.keyName("castNow")=="hold A","on the pad the held A: "..tostring(keyCombat.keyName("castNow")))
+    check(keyCombat.keyName("aimDetails")==nil,"no other action is on a held A")
+    kc.nav.action("padHelp")
+    check(kc.spoken[#kc.spoken]:find("Cast with the targets chosen, hold A",1,true),"the pad's key list names it in a fight: "..kc.spoken[#kc.spoken])
+    kc.nav.touched,kc.nav.selected="scanner","goblin"
+    check(keyCombat.keyName("castNow")==nil,"after a scanner step A is the scanner's: no hold is promised")
+    kc.nav.touched,kc.nav.selected="spot",nil
     -- With a planned spot in a fight, places are said from there, as the preview is.
     local spotCombat={action=function() return false end,review=function() end,spot={point={0,0,10}}}
     local sp=fixture(spotCombat)
@@ -2651,6 +2724,17 @@ do
     timed.tick(0.02)
     check(#lines==1 and lines[1]:find("commands 25.0 x1 (categoryNext)",1,true) and lines[1]:find("forced",1,true),
         "a category switch names its command and its forced scan: "..tostring(lines[1]))
+end
+do
+    -- The character itself in a hazard: said once on stepping in, and behind what is being said. At a
+    -- turn's start it cut off the turn and the harm just taken (2026-12-28, 531120.433 to .744).
+    local h=fixture(); local heard={}
+    h.host.hazardAt=function(p) return p[3]>3 and "Fire" or nil end
+    h.host.speak=function(text,interrupt) heard[#heard+1]={text=text,interrupt=interrupt} end
+    local function stand(z) h.actor({context="A/player",position={0,0,z},entity="player",name="Player",combat=true}); for _=1,60 do h.tick() end end
+    stand(0); heard={}; stand(5)
+    check(#heard==1 and heard[1].text=="Standing in: Fire" and heard[1].interrupt==false,
+        "stepping into fire is said once and cuts nothing off: "..#heard.." "..tostring(heard[1] and heard[1].text).." "..tostring(heard[1] and heard[1].interrupt))
 end
 do
     -- Hazard sounds under the cursor: crossing onto fire plays the hazard sound, crossing off
@@ -3182,4 +3266,50 @@ do
     g.actor({context="A/player",position={0,0,first.position[3]},entity="player",name="Player",combat=false}); g.tick(0.1); g.tick(0.1)
     check(g.acted[#g.acted].position[3]>first.position[3]+10,"the next stage goes on toward them: "..g.acted[#g.acted].position[3]..", "..tostring(g.spoken[#g.spoken]))
 end
+-- Enter on bare ground in a fight with the confirmation off, by the fight's real layer: the cost first,
+-- as with Delete, unless the cursor's rest has said it; then one press walks (review, 2026-12-28).
+do
+    local Fight=module("a11y-combat")
+    local w
+    local state={inCombat=true,myTurn=true,acting={"Player"},actor={id="player",name="Player",health={hp=9,max=9}},
+        resources={movement=9,action=1,bonus=1,reaction=1}}
+    local host={time=function() return w and w.clock or 0 end,translate=function(_,text) return text end,
+        format=function(_,text,...) return string.format(text,...) end,speak=function(text) if w then w.spoken[#w.spoken+1]=text end end,
+        state=function() return state end,order=function() return {} end,armed=function() end,
+        preview=function() return {canExecute=true,info={}} end,previewMatches=function() return true end,walkPreviewMatches=function() return true end,
+        aim=function() end,hover=function() end,previewWalk=function() end,cancel=function() end,logSince=function() return 0,{},{} end,
+        party=function() end,logLines=function() return {} end,position=function() return {0,0,0} end}
+    local function world(cost,rest)
+        w=nil
+        local fight=Fight.new(host)
+        w=fixture(fight); w.clock=0
+        local tick=w.tick; w.tick=function(dt) w.clock=w.clock+(dt or 0.02); tick(dt); fight.tick() end
+        for i=#w.items,1,-1 do w.items[i]=nil end
+        w.ordered=0; w.host.combatMove=function(_,_,done) w.ordered=w.ordered+1; done(true); return true end
+        w.nav.config.confirmBattle=false
+        w.actor({context="A/player",position={0,0,0},entity="player",id="player",name="Player",combat=true,keyboard=true,movement=9,yaw=0})
+        w.route({reached=true,cost=cost,straight=true,destination={0,0,cost},nodes={{0,0,cost}}})
+        for _=1,40 do w.tick() end
+        w.key("W",1); if rest then for _=1,60 do w.tick() end end
+        w.key("RETURN"); return w
+    end
+    local a=world(7); check(a.ordered==0 and a.spoken[#a.spoken]:find("Reachable, costs 7 m",1,true),"the cost first: "..a.spoken[#a.spoken])
+    a.key("RETURN"); check(a.ordered==1,"the second press walks")
+    a=world(40); check(a.ordered==0 and a.spoken[#a.spoken]:find("31 m still to go",1,true),"a far spot is said to be one: "..a.spoken[#a.spoken])
+    a.key("RETURN"); check(a.ordered==1 and a.spoken[#a.spoken]:find("Moving 9 m toward",1,true),"and what the walk does: "..a.spoken[#a.spoken])
+    a=world(7,true); check(a.ordered==1,"said at the rest, one press walks: "..a.spoken[#a.spoken])
+end
+-- An answer of the game that takes longer than a standing walk is given is waited for.
+do
+    local w,told=fixture({action=function() return false end,review=function() end,clearSpot=function() end,planSpot=function() end}),nil
+    w.host.combatMove=function(_,_,done) told=done; return true end
+    w.host.walkEnded=function() return true end
+    w.actor({context="A/player",position={0,0,0},entity="player",id="player",name="Player",combat=true,keyboard=true,movement=9,yaw=0}); w.tick()
+    w.route({reached=true,cost=30,straight=true,destination={0,0,30},nodes={{0,0,30}}})
+    w.key("W",1); w.nav.action("move"); local n=#w.spoken
+    for _=1,75 do w.tick() end; check(#w.spoken==n,"nothing said of a walk still asked for: "..w.spoken[#w.spoken])
+    told(true); check(w.spoken[#w.spoken]=="Moving","then that it goes: "..w.spoken[#w.spoken])
+    for _=1,75 do w.tick() end; check(w.spoken[#w.spoken]~="Moving","and one that never moves is still told: "..w.spoken[#w.spoken])
+end
+
 print("World navigation: "..checks.." cursor, floor, scanner, action, audio and binding checks passed")

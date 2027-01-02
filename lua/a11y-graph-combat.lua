@@ -54,9 +54,6 @@ M.landing, M.returning = nil, nil
 -- The filtered and variants views (SingleHotBar) have no index here, so Backslash is not
 -- offered there.
 M.BAR_INDEX = { CommonHotBar = 0, ClassHotBar = 1, ItemHotBar = 2, PassivesHotBar = 3, FixedSideBar = 4, CustomHotBar = 5 }
-local AREA = { Zone = true, Cone = true, Wall = true, Cylinder = true, Storm = true }
-local SELF = { Shout = true }
-local POINT = { Teleportation = true, Throw = true, Projectile_Point = true }
 
 -- Game strings (HotBar.xaml): section tabs and the tooltips of icon-only buttons.
 local TAB = { CommonHotBar = "haf48b625gb2f0g449egb3aegfddfa1be81c2", ItemHotBar = "h9dc5cd87g62b9g452ag8b97gdb226aa037d8",
@@ -129,28 +126,19 @@ function M.new(ui)
         if cost == "Reaction" or cost == "ReactionActionPoint" then return T("CombatCostReaction", "reaction") end
         return nil
     end
-    local function targetingText(content)
-        local kind = enum(read(content, "TargetingType"))
-        if not kind then return nil end
-        if SELF[kind] then return T("CombatTargetsSelf", "self") end
-        if AREA[kind] then return T("CombatTargetsArea", "area") end
-        if POINT[kind] then return T("CombatTargetsPoint", "targets a point") end
-        -- An action the game lets aim at the ground only (its SpellFlags bar characters and items,
-        -- the combat host's groundOnly, which aiming already follows) targets a point whatever its
-        -- kind: Jump's kind is not a point's, and it was read as "targets a creature" (2026-12-18).
-        local host = _G.WorldUI and _G.WorldUI.combatHost
-        if host and host.groundOnly and host.groundOnly(tostring(read(content, "PrototypeID") or "")) then
-            return T("CombatTargetsPoint", "targets a point")
-        end
-        return T("CombatTargetsCreature", "targets a creature")
-    end
     -- What the slot lacks, from its own cost list: Value is what is left, MaxValue the cost.
+    -- A spell slot's entry has no name there and was said by its kind, "needs WarlockSpellSlot"
+    -- (15 times in the fight of 2026-12-26): the game's own word for one slot of the kind.
+    local SLOT_NAMES = { SpellSlot = { "h4e0bbc17g498dg4eebgbd9fg439e25625039", "Spell Slot" },
+        WarlockSpellSlot = { "h89f33eeeg9befg4fa7g96f6g715568bf3e9b", "Warlock Spell Slot" } }
     local function shortfall(content)
         local missing = {}
         for _, cost in ipairs(list(content, "CostSummary")) do
             local have, need = tonumber(read(cost, "Value")), tonumber(read(cost, "MaxValue"))
             if have and need and have < need then
-                missing[#missing + 1] = plain(read(cost, "Name")) or enum(read(cost, "TypeId")) or "?"
+                local kind = enum(read(cost, "TypeId"))
+                local slotName = SLOT_NAMES[kind]
+                missing[#missing + 1] = plain(read(cost, "Name")) or slotName and T(slotName[1], slotName[2]) or kind or "?"
             end
         end
         if #missing > 0 then return F("CombatNeeds", "needs %s", table.concat(missing, ", ")) end
@@ -192,12 +180,13 @@ function M.new(ui)
         end
         return nil
     end
-    local function slotLabel(slot, content, item)
+    -- reason: why the game will not use it, in its own words (gameReason), where they were read.
+    local function slotLabel(slot, content, item, reason)
         local parts = {}
         local usable = read(slot, "CanUse") == true
         if not usable then parts[#parts + 1] = T("CombatUnavailable", "unavailable") end
         parts[#parts + 1] = plain(read(content, "Name")) or T("CombatAction", "action")
-        if not usable then parts[#parts + 1] = not item and shortfall(content) or nil end
+        if not usable then parts[#parts + 1] = reason or not item and shortfall(content) or nil end
         if item then
             local count = tonumber(read(content, "Count"))
             if count and count > 1 then parts[#parts + 1] = F("CombatQuantity", "%s left", count) end
@@ -205,7 +194,6 @@ function M.new(ui)
             parts[#parts + 1] = costText(content)
             local level = tonumber(read(content, "SpellSlotLevel"))
             if level and level > 0 then parts[#parts + 1] = F("CombatSpellLevel", "level %s spell", level) end
-            parts[#parts + 1] = targetingText(content)
             if read(content, "IsConcentrationSpell") == true then parts[#parts + 1] = T("CombatConcentration", "concentration") end
             if #list(content, "SpellUpcast") > 1 then parts[#parts + 1] = T("CombatHasLevels", "has higher levels") end
         end
@@ -331,6 +319,58 @@ function M.new(ui)
     local HOLD_LAST = 1500
     local lastReading = {}
     local function clock() return ui.time and tonumber(ui.time()) or 0 end
+    -- Why the game will not use a slot, in its own words: the warning lines of the slot's tooltip
+    -- (UnavailableReasons, Tooltips.xaml; a scroll's stand on the spell in it). The slot itself does
+    -- not hold them. The pad's wheel has the game make that tooltip for the slot under the stick
+    -- (CreateFocusedTooltipDataCommand, FocusedSlotTooltipData, PreloadedActionRadials_c.xaml) and
+    -- draws the lines; the keyboard's bar is the same class and draws nothing from it, so there it
+    -- is made here, read and taken back. The game has it ready in the next update, not in the one that
+    -- asks (read live 2026-12-28; until then every reason was missed, 14 of 14).
+    -- Nil when the game gives no line, which is so when only an action or a slot is lacking: what the
+    -- slot lacks is said as before.
+    local reasonTrace
+    local function makeTooltip(model, slot)
+        local command = read(model, "CreateFocusedTooltipDataCommand")
+        return command ~= nil and pcall(function() command:Execute(slot) end)
+    end
+    local function gameReason(model, content)
+        local data, lines = read(model, "FocusedSlotTooltipData"), {}
+        for _, owner in ipairs({ data, data and read(data, "Spell") }) do
+            for _, entry in ipairs(#lines == 0 and list(owner, "UnavailableReasons") or {}) do
+                lines[#lines + 1] = plain(read(entry, "Line"))
+            end
+        end
+        local found = tostring(plain(read(content, "Name"))) .. ": " .. (data and "lines=" .. #lines or "no tooltip")
+        if ui.trace and found ~= reasonTrace then
+            reasonTrace = found
+            ui.trace("unavailable " .. found)
+        end
+        return #lines > 0 and table.concat(lines, ", ") or nil, data ~= nil
+    end
+    -- Only the slot the cursor is on is asked, as it lands (G.perform, focus): a tooltip costs, and a
+    -- bar holds dozens. What was read stands while the slot stays unavailable for the same want in the
+    -- same moment (whose bar, whose turn), until the next press. sent: asked for, not read yet; the
+    -- line, and every scan, waits for it, READS reads at most.
+    local READS = 5
+    local asked = {}
+    local function focusedReason(key, model, slot, content, usable, moment)
+        if asked.key ~= key then return nil end
+        if usable then asked = { key = key }; return nil end
+        local when = moment .. "/" .. tostring(shortfall(content))
+        if asked.when == when then return asked.text end
+        if not asked.sent then
+            -- Another character's or turn's reason is not said while this one's is awaited.
+            if asked.moment ~= moment then asked.text = nil end
+            if makeTooltip(model, slot) then asked.sent = 0 else asked = { key = key, when = when } end
+            return asked.text, asked.sent ~= nil
+        end
+        local text, there = gameReason(model, content)
+        asked.sent = asked.sent + 1
+        if not there and asked.sent < READS then return asked.text, true end
+        makeTooltip(model, nil)
+        asked = { key = key, when = when, text = text, moment = moment }
+        return text
+    end
     local radialTrace
     local function inspectRadial(widget)
         local root = widget.object
@@ -467,7 +507,8 @@ function M.new(ui)
             if fromWheel and not content then row = nil
             elseif content then
                 local item = enum(read(slot, "SlotType")) == "Item"
-                local label, usable = slotLabel(slot, content, item)
+                local reason = isPointed(slot) and read(slot, "CanUse") ~= true and gameReason(model, content) or nil
+                local label, usable = slotLabel(slot, content, item, reason)
                 row.label, row.value = label, passiveValue(slot)
                 binding.usable = usable
                 if panel and isPointed(slot) then
@@ -734,6 +775,7 @@ function M.new(ui)
         -- object, dead at the next tick, so none is kept (barMark). The host's refresh rule makes
         -- whole reads rare instead. A filtered bar has no mark and is paced by its cost.
         local state = combat and combat.state and combat.state()
+        local moment = snapshot.context .. "/" .. tostring(state and state.myTurn) .. "/" .. table.concat(state and state.acting or {}, ",")
         local filterName = plain(read(model, "CurrentSingleHotbarFilter")) or ""
         local filtering = filterName ~= ""
         local named = {}
@@ -906,8 +948,13 @@ function M.new(ui)
                 if content then
                     any = true
                     local item = enum(read(slot, "SlotType")) == "Item"
-                    local label, usable = slotLabel(slot, content, item)
                     local id = actionId(content) or (b .. "/" .. s)
+                    local slotKey = "slot/" .. kind .. "/" .. id
+                    -- The second place of an action on a bar is a row of its own (add), with its own reason.
+                    if used[slotKey] then local n = 2; while used[slotKey .. "/" .. n] do n = n + 1 end; slotKey = slotKey .. "/" .. n end
+                    local reason, waiting = focusedReason(slotKey, model, slot, content, read(slot, "CanUse") == true, moment)
+                    if waiting then snapshot.mark = nil end
+                    local label, usable = slotLabel(slot, content, item, reason)
                     if kind ~= "CustomHotBar" and numberKeys[id] then
                         label = label .. ", " .. F("CombatKey", "key %s", numberKeys[id])
                     end
@@ -917,8 +964,8 @@ function M.new(ui)
                     -- is not read again while the bar is open, and after F2 the request went to
                     -- the one selected before (blindadventurer, review of #5, 2026-12-19).
                     local barIndex = M.BAR_INDEX[kind]
-                    local key = add({ key = "slot/" .. kind .. "/" .. id, label = label, stop = "actions", region = region,
-                        value = passiveValue(slot),
+                    local key = add({ key = slotKey, label = label, value = passiveValue(slot),
+                        stop = "actions", region = region,
                         activate = true, secondary = #upcasts > 1 or nil, assignKey = barIndex ~= nil or nil },
                         { slot = slot, usable = usable, findTooltip = slotTooltip(slot), description = description(content),
                           hotbar = barIndex and { bar = barIndex, slot = tonumber(read(slot, "SlotIndex")),
@@ -1103,7 +1150,20 @@ function M.new(ui)
     end
 
     function G.perform(binding, action, key, direction)
-        if action == "focus" then return true end
+        if action == "focus" then
+            -- An unavailable action is said with the game's reason, which the next read asks for
+            -- (focusedReason): the line waits for that read, as for a row not drawn yet.
+            local fresh = key ~= asked.key
+            if fresh then asked = { key = key } end
+            if fresh and binding.slot and not binding.usable and read(binding.slot, "Content")
+                and makeTooltip(binding.model, binding.slot) then
+                asked.sent = 0
+                return true, "pending"
+            end
+            return true
+        end
+        local reason = asked.key == key and asked.text or nil
+        asked = { key = asked.key, text = asked.text, moment = asked.moment }
         if binding.close then
             if action ~= "activate" then return false end
             M.open = false
@@ -1142,7 +1202,7 @@ function M.new(ui)
         if not binding.slot then return false end
         if not binding.usable then
             -- Enter on an unavailable action says why instead (its label already does).
-            ui.speak(T("CombatUnavailable", "unavailable"))
+            ui.speak(T("CombatUnavailable", "unavailable") .. (reason and ", " .. reason or ""))
             return true
         end
         local command = read(binding.model, "UseSlotCommand")
@@ -1174,7 +1234,8 @@ function M.new(ui)
             local content = read(binding.slot, "Content")
             local combat = _G.WorldUI and _G.WorldUI.combat
             if content and combat and combat.chose then
-                combat.chose(tostring(read(content, "PrototypeID") or ""), plain(read(content, "Name")), read(content, "SpellSlotLevel"))
+                combat.chose(tostring(read(content, "PrototypeID") or ""), plain(read(content, "Name")), read(content, "SpellSlotLevel"),
+                    #list(content, "SpellUpcast") > 1 or (tonumber(read(content, "MaxTargets")) or 1) > 1)
             end
         end
         return ok

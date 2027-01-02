@@ -875,6 +875,7 @@
   <content contentuid="BG3AccessCombatWalkThenJump" version="1">пройти [1], затем прыжок</content>
   <content contentuid="BG3AccessCombatWalkThenUse" version="1">пройти [1], затем применить</content>
   <content contentuid="BG3AccessCombatNoTarget" version="1">Цель не выбрана</content>
+  <content contentuid="BG3AccessCombatTargetUnseen" version="1">вне поля зрения</content>
   <content contentuid="BG3AccessCombatConcentration" version="1">концентрация</content>
   <content contentuid="BG3AccessCombatCostAction" version="1">действие</content>
   <content contentuid="BG3AccessCombatCostBonus" version="1">бонусное действие</content>
@@ -923,6 +924,7 @@
   <content contentuid="BG3AccessCombatOrderSelectedOnly" version="1">[1], выбранный персонаж</content>
   <content contentuid="BG3AccessCombatOrderUnknown" version="1">Порядок ходов недоступен</content>
   <content contentuid="BG3AccessCombatProvokes" version="1">провоцирует атаки по возможности</content>
+  <content contentuid="BG3AccessCombatProvokesFrom" version="1">провоцирует атаки по возможности: [1]</content>
   <content contentuid="BG3AccessCombatAreaYou" version="1">вас</content>
   <content contentuid="BG3AccessCombatAreaAllies" version="1">заденет союзников: [1]</content>
   <content contentuid="BG3AccessCombatAreaCatches" version="1">заденет: [1]</content>
@@ -933,6 +935,9 @@
   <content contentuid="BG3AccessCombatVariants" version="1">Варианты</content>
   <content contentuid="BG3AccessCombatEndTurnCancelled" version="1">Конец хода отменён</content>
   <content contentuid="BG3AccessCombatXpEach" version="1">Опыт: по [1] каждому из [2]</content>
+  <content contentuid="BG3AccessOverheadNamed" version="1">[1]: [2]</content>
+  <content contentuid="BG3AccessOverheadEnded" version="1">[1]: [2], эффект закончился</content>
+  <content contentuid="BG3AccessOverheadEndedUnnamed" version="1">[1], эффект закончился</content>
   <content contentuid="BG3AccessCombatLevelUpReady" version="1">[1] может повысить уровень</content>
   <content contentuid="BG3AccessHealthFromTo" version="1">с [1] до [2]</content>
   <content contentuid="BG3AccessCombatEndTurnRequested" version="1">Запрошен конец хода</content>
@@ -948,14 +953,11 @@
   <content contentuid="BG3AccessCombatReady" version="1">доступно</content>
   <content contentuid="BG3AccessCombatSomeone" version="1">кто-то</content>
   <content contentuid="BG3AccessCombatSpellLevel" version="1">заклинание [1] уровня</content>
-  <content contentuid="BG3AccessCombatTargetsArea" version="1">область</content>
-  <content contentuid="BG3AccessCombatTargetsCreature" version="1">на существо</content>
-  <content contentuid="BG3AccessCombatTargetsPoint" version="1">на точку</content>
-  <content contentuid="BG3AccessCombatTargetsSelf" version="1">на себя</content>
   <content contentuid="BG3AccessCombatTurnOf" version="1">Ход: [1]</content>
   <content contentuid="BG3AccessCombatUnavailable" version="1">недоступно</content>
   <content contentuid="BG3AccessCombatUsed" version="1">потрачено</content>
   <content contentuid="BG3AccessCombatUsingAtCursor" version="1">[1] у курсора</content>
+  <content contentuid="BG3AccessCombatUsingOnGround" version="1">[1] в землю у курсора</content>
   <content contentuid="BG3AccessCombatUsingOn" version="1">[1] на [2]</content>
   <content contentuid="BG3AccessCombatYourTurnShared" version="1">Ваш ход: [1]. [2]: [3]</content>
   <content contentuid="BG3AccessCombatPartyTurn" version="1">Ваш ход: [1]</content>
@@ -1196,6 +1198,7 @@
   <content contentuid="BG3AccessTrapFound" version="1">Ловушка: [1], [2]</content>
   <content contentuid="BG3AccessHazardOnRoute" version="1">на пути: [1], через [2]</content>
   <content contentuid="BG3AccessHazardAtRouteEnd" version="1">путь кончается в: [1]</content>
+  <content contentuid="BG3AccessHazardAtRouteStart" version="1">путь начинается в: [1]</content>
   <content contentuid="BG3AccessStandingInHazard" version="1">Вы стоите в опасной зоне: [1]</content>
   <content contentuid="BG3AccessWayOut" version="1">выход</content>
   <content contentuid="BG3AccessWayYouCameIn" version="1">путь, которым вы пришли</content>
@@ -1409,6 +1412,7 @@
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Выбранное место: подготовленное заклинание школы некромантии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Выбранное место: подготовленное заклинание школы преобразования достаёт врага</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">На месте; [1] не видно</content>
+  <content contentuid="BG3AccessNotInSight" version="1">[1] не видно</content>
   <content contentuid="BG3AccessKeysPadAUse" version="1">A, подойти и использовать: после шага сканера его объект, иначе цель игры</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">Движение не началось</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">Камера следует за курсором</content>

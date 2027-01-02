@@ -480,6 +480,7 @@ Se déplacer et attaquer :
 - Avec ce réglage désactivé, un seul appui sur Entrée agit, et un seul appui sur Suppr
   marche vers un endroit dont le chemin et le coût viennent d'être annoncés. Un endroit pas encore
   annoncé, l'objet sélectionné dans le scanner et un ennemi trop loin demandent toujours deux appuis.
+  Entrée sur un sol vide suit la même règle que Retour arrière.
 - Suppr sur un endroit accessible y fait marcher. Si l'endroit est trop loin, vous marchez aussi loin que ce tour le permet, et le
   reste du chemin est gardé pour les tours suivants.
 - Entrée sur un ennemi sélectionné dans le scanner, sans rien de préparé : l'attaquer avec l'arme
@@ -571,7 +572,8 @@ Dans le monde, hors combat, le stick gauche fait marcher votre personnage. En co
 votre tour, le stick gauche déplace le sélecteur au sol du jeu (le mod annonce le chemin et le
 mouvement restant) et A y fait marcher. Après un pas dans le scanner (la croix directionnelle), A
 marche jusqu'à l'objet du scanner et l'utilise, comme Entrée ; dès que le stick bouge, A redevient
-celui du jeu.
+celui du jeu. Avec un sort à plusieurs cibles, maintenir A (commande du jeu) le lance avec les cibles
+déjà choisies.
 
 Maintenez B pour la navigation (un appui bref sur B seul reste le B du jeu) :
 

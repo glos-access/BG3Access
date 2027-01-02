@@ -332,11 +332,36 @@ function M.new()
     end
     -- A move in a fight is the game's own click on the ground (a11y-combat-host, moveTo), so the
     -- game walks it and charges the movement; the controller order is refused in a fight.
-    function h.combatMove(actor,point)
+    function h.combatMove(actor,point,done)
         local combat=_G.WorldUI and _G.WorldUI.combatHost
         if not actor or not actor.id or type(point)~="table" or not (combat and combat.moveTo) then return false end
         h.diagnostic("combat-move",{actor=actor.id,from=copy(actor.position),to=copy(point)})
-        return combat.moveTo(point)==true
+        if not done then return combat.moveTo(point)==true end
+        -- In a fight the game looks for a way with a twentieth of its usual effort (0x142061490: a
+        -- horizon of 1600, not 32000), and calls a door 34 m off not reachable. Then it is asked for
+        -- the nodes of our own route there, from the first one beyond this turn's movement on, and
+        -- walks toward the first it finds a way to, as far as the movement goes. Its bare move order,
+        -- tried before that, was taken every time and walked three times of six (2026-12-28).
+        local nodes,at
+        local function answered(ok,why,noWay)
+            if ok or not noWay then done(ok,why); return end
+            local left=actor.movement
+            if left and left<0.1 then done(false); return end
+            if not nodes then
+                nodes,at={},0
+                local route=left and h.path(actor.position,point,actor.entity)
+                -- By the game's own count: a climb costs nothing, so the top of a ladder lies near.
+                for i,node in ipairs(route and route.reached and route.nodes or {}) do
+                    local walked=route.marks and route.marks[i] or 0
+                    -- A tile apart at least, so each question is about another place.
+                    if walked>left and distance(node,point)>0.5 and distance(node,nodes[#nodes] or point)>0.5 then nodes[#nodes+1]=node end
+                end
+            end
+            at=at+1
+            if not nodes[at] then done(false,why)
+            elseif not combat.moveTo(nodes[at],answered) then done(false) end
+        end
+        return combat.moveTo(point,answered)==true
     end
     -- A walk leg the controller refused, walked by the server (a11y-world-server, M.walkMove),
     -- which routes to the point again and refuses anything but a short complete route.
@@ -1236,17 +1261,20 @@ function M.new()
     -- The hazard a route ends in or crosses (its nodes from the start), sampled each metre for
     -- the first 60 m: { name, at = metres walked to it, ends = true when the route ends in it }.
     -- Ending in one is the worse case and outranks crossing another; the hazard the walker
-    -- already stands in is not news until the route has left it (WH40KRTAccess's path
-    -- preview: "Ends in fire" over "Crosses fire", the starting tile skipped).
+    -- already stands in is not met again until the route has left it (WH40KRTAccess's path
+    -- preview: "Ends in fire" over "Crosses fire", the starting tile skipped). That one is begins,
+    -- unless it is the one named: Gale, standing in grease, slipped on the first steps (2026-12-27).
     function h.hazardOnRoute(nodes,from)
         if type(nodes)~="table" or not from or #nodes==0 then return nil end
+        local begins=h.hazardAt(from)
+        local function met(name,at,ends) return {name=name,at=at,ends=ends,begins=begins~=name and begins or nil} end
         local final=h.hazardAt(nodes[#nodes])
         if final then
             local total,last=0,from
             for _,node in ipairs(nodes) do total=total+distance(last,node); last=node end
-            return {name=final,at=total,ends=true}
+            return met(final,total,true)
         end
-        local leaving=h.hazardAt(from)
+        local leaving=begins
         local walked,last=0,from
         for _,node in ipairs(nodes) do
             local seg=distance(last,node)
@@ -1255,12 +1283,51 @@ function M.new()
                 local f=i/steps
                 local point={last[1]+(node[1]-last[1])*f,last[2]+(node[2]-last[2])*f,last[3]+(node[3]-last[3])*f}
                 local name=h.hazardAt(point)
-                if name and name~=leaving then return {name=name,at=walked+seg*f} end
+                if name and name~=leaving then return met(name,walked+seg*f) end
                 if not name then leaving=nil end
             end
             walked=walked+seg; last=node
             if walked>60 then break end
         end
+        return begins and {begins=begins} or nil
+    end
+    -- Who attacks the character on a route in a fight, by the game's own check behind the marks a
+    -- sighted player gets on a previewed walk (the fork's GetOpportunityAttacks): asked for any way, as
+    -- the hazards are, and only for the part the movement left covers. { {entity, name} }, no name for
+    -- one the game does not show, empty when nobody attacks; nil out of a fight and with an extender
+    -- without it, where the game's preview of the walk has to answer (a11y-combat, warnWay).
+    function h.opportunityAttacks(route,left)
+        h.lastAttacks=nil
+        local a=h.actor
+        local ask=Ext.Navigation and Ext.Navigation.GetOpportunityAttacks
+        if not (a and a.combat and a.entity and ask and type(route)=="table" and type(route.nodes)=="table") then return nil end
+        -- Movement goes faster than the metres in a web or up a climb.
+        local pace=route.cost and route.length and route.length>0 and math.max(1,route.cost/route.length) or 1
+        local way,walked,last={},0,a.position
+        for _,node in ipairs(route.nodes) do
+            local d=distance(last,node)
+            local room=left and left/pace-walked or math.huge
+            if room<=0 then break end
+            if d>room then
+                local f=room/d
+                way[#way+1]={last[1]+(node[1]-last[1])*f,last[2]+(node[2]-last[2])*f,last[3]+(node[3]-last[3])*f}; break
+            end
+            if d>0.01 then way[#way+1]=copy(node) end
+            walked=walked+d; last=node
+        end
+        local ok,found,why=pcall(ask,a.entity,a.position,way)
+        if not ok or not found then
+            local reason=tostring(not ok and found or why)
+            if h.attacksError~=reason then h.attacksError=reason; h.diagnostic("opportunity-attacks",{reason=reason}) end
+            return nil
+        end
+        local out={}
+        for i,attack in ipairs(found) do
+            local hidden=_G.Shown and _G.Shown.hidden(attack.Entity)
+            out[i]={entity=attack.Entity,stretch=attack.Stretch,name=not hidden and soft(function() return _G.Nav.nameOf(attack.Entity) end) or nil}
+        end
+        h.lastAttacks=out
+        return out
     end
     function h.surface(point)
         local p,key,flags=api.SampleSurface(point)
@@ -1519,14 +1586,14 @@ function M.new()
             end
             -- In a fight the way costs what the game counts: its own distance on the nodes, which
             -- leaves a climb up a ladder out (the phase spider's ledge: 6.8 m, 16.2 through the
-            -- air, "Too far" with 9 m left, 2026-12-23), times the character's factor. marks is
-            -- the cost up to each node; length the way without the factor.
-            local marks,length
+            -- air, "Too far" with 9 m left, 2026-12-23), times the character's factor;
+            -- length is the way without the factor.
+            -- marks is that count at each node.
+            local length,marks
             if fighting and #all>0 and tonumber(path.Nodes[#all].Distance) then
                 local factor=h.movementFactor(entity)
-                marks={}
-                for i=1,cut do marks[i]=path.Nodes[i].Distance*factor end
                 length=path.Nodes[#all].Distance; cost=length*factor
+                marks={}; for i=1,cut do marks[i]=path.Nodes[i].Distance*factor end
             end
             return {reached=reached==true,cost=cost,length=length,marks=marks,nodes=nodes,destination=endpoint,straight=#all<=2 and reached==true,
                 ladders=ladders,passages=#passages>0 and passages or nil,errorCause=tonumber(tostring(path.ErrorCause))}
@@ -4953,6 +5020,11 @@ function M.new()
     function h.inspect(item)
         local fresh=h.resolve(item.id,h.actor)
         local combat=_G.WorldUI and _G.WorldUI.combatHost
+        -- Out of sight, a fighter still has a portrait in the turn order.
+        if (not fresh or not fresh.entity) and combat and combat.examinePortrait and combat.examinePortrait(item.id) then
+            h.diagnostic("controller-inspect",{accepted=true,reason="portrait",target=item.id})
+            return true
+        end
         if not fresh or not fresh.entity or not combat or not combat.examine then return false end
         if _G.GraphHost and _G.GraphHost.blackbox then pcall(_G.GraphHost.blackbox,"world-inspect",{target=fresh.id}) end
         local ok,detail=combat.examine(fresh.entity)

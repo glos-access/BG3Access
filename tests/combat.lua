@@ -1,5 +1,6 @@
 local root = assert(arg[1])
 local function module(name) return assert(loadfile(root .. "/lua/" .. name .. ".lua"))() end
+_G.Reasons = module("a11y-reasons")
 local Combat, Keys, Core, Audio = module("a11y-combat"), module("a11y-world-keys"), module("a11y-world"), module("a11y-world-audio")
 local checks = 0
 local function check(ok, message) checks = checks + 1; assert(ok, message) end
@@ -195,6 +196,15 @@ check(f.last() == "firing spot 12 m, 2 m higher, 85% to hit", "the game's firing
 f.firing = { distance = 12, walk = 14.5, rise = 2 }
 f.combat.review(imp); f.tick(0.2); f.tick(0.02)
 check(f.last() == "firing spot route 14.5 m, 2 m higher, 85% to hit", "by the game's walking route when it has one: " .. f.last())
+f.firing = { distance = 12, walk = 14.5, rise = 2, hazard = { name = "Grease", ends = true, at = 14 } }
+f.combat.review(imp); f.tick(0.2); f.tick(0.02)
+check(f.last() == "firing spot route 14.5 m, 2 m higher, ends in Grease, 85% to hit", "what the walk there goes through: " .. f.last())
+f.firing = { distance = 12, walk = 14.5, rise = 2, hazard = { begins = "Grease" } }
+f.combat.review(imp); f.tick(0.2); f.tick(0.02)
+check(f.last() == "firing spot route 14.5 m, 2 m higher, begins in Grease, 85% to hit", "the hazard the walk begins in: " .. f.last())
+f.firing = { distance = 12, walk = 14.5, rise = 2, hazard = { name = "Fire", at = 3, begins = "Grease" } }
+f.combat.review(imp); f.tick(0.2); f.tick(0.02)
+check(f.last() == "firing spot route 14.5 m, 2 m higher, begins in Grease, on the way: Fire, in 3 m, 85% to hit", "another further on beside it: " .. f.last())
 f.firing = nil
 -- A tooltip still for the action readied before is waited for; its damage is never said for this one.
 f.previewSpellFor = false
@@ -238,6 +248,13 @@ check(f.last() == "blocked by Crate, 30% to hit", "the thing in the way, in plac
 f.shot = { interrupted = true, blockers = {}, finish = { 3, 2, 0 } }
 f.combat.review(imp); f.tick(0.2); f.tick(0.02)
 check(f.last() == "blocked, 3 m, 2 m higher, 30% to hit", "a wall or ledge by distance and height: " .. f.last())
+-- The height is from where the flight starts, not from the feet.
+f.shot = { interrupted = true, blockers = {}, launch = { 0, 1.5, 0 }, finish = { 3, 1.25, 0 } }
+f.combat.review(imp); f.tick(0.2); f.tick(0.02)
+check(f.last() == "blocked, 3 m, 30% to hit", "a wall level with the caster is not higher: " .. f.last())
+f.shot.finish = { 3, 3.5, 0 }
+f.combat.review(imp); f.tick(0.2); f.tick(0.02)
+check(f.last() == "blocked, 3 m, 2 m higher, 30% to hit", "one above the start of the flight is: " .. f.last())
 f.shot = { interrupted = false, blockers = {}, finish = { 3, 2, 0 } }
 f.preview = { canExecute = true, hit = 85, base = 85, min = 2, max = 7, info = {} }
 f.fromThere, f.position, f.armed.spell, f.shot = nil, nil, nil, nil
@@ -459,7 +476,12 @@ check(#f.spoken == before, "the pad's A on a target the game takes adds nothing"
 check(f.last() == "Main Hand Attack on Imp", "use is confirmed: " .. f.last())
 check(f.aimed[#f.aimed] == "IMP" and f.combat.status().aim == "Imp", "the aim stays for another attack")
 local imp2 = { id = "imp2", entity = "IMP2", name = "Imp 2", kind = "enemies" }
-check(f.combat.action("interactReview", { item = imp2 }) and f.last() == "No target", "I on a creature not aimed at asks for one")
+do
+    local used, said = #f.used, f.last()
+    check(f.combat.action("interactReview", { item = imp2 }) and f.aimed[#f.aimed] == imp2.entity and #f.used == used and f.last() == said,
+        "I on a selected creature not aimed at aims at it, and waits for the game's preview")
+    f.combat.review(imp)
+end
 check(f.combat.action("interactCursor", { cursor = { 1, 2, 3 } }) and f.used[2][3] == 3,
     "Enter uses the readied action at the cursor")
 f.combat.review({ id = "door", entity = "DOOR", name = "Door", kind = "doors" })
@@ -468,7 +490,7 @@ check(f.aimed[#f.aimed] == false, "an object without hit points is not aimed at"
 -- scanner and by Enter with the cursor on it (Fire Bolt at an oil barrel, 2026-12-15).
 do
     local barrel = { id = "barrel", entity = "BARREL", name = "Oil Barrel", kind = "items", targetable = true, position = { 4, 0, 4 } }
-    f.combat.review(barrel)
+    f.combat.review(barrel); f.tick(0.1); f.tick(0.1)
     check(f.aimed[#f.aimed] == "BARREL" and f.combat.status().aim == "Oil Barrel", "a targetable object is aimed at")
     local n = #f.used
     check(f.combat.action("interactReview", { item = barrel }) and f.used[n + 1] == "BARREL"
@@ -495,7 +517,9 @@ check(not f.combat.status().armed, "after cancel nothing is readied")
 local short = f.combat.previewText({ canExecute = true, hit = 30, min = 2, max = 7, info = {}, disadvantage = true })
 check(short == "30% to hit, Disadvantage", "disadvantage is said as the cursor shows it: " .. short)
 short = f.combat.previewText({ canExecute = true, hit = 91, min = 2, max = 7, info = {}, advantage = true, disadvantage = true })
-check(short == "91% to hit, Advantage, Disadvantage", "both, when both apply: " .. short)
+check(short == "91% to hit", "neither when both apply, as the game's cursor hides both (CursorText.xaml): " .. short)
+short = f.combat.previewText({ canExecute = true, hit = 91, info = {}, advantage = true, disadvantage = true, advantages = { "Hidden" }, disadvantages = { "Too far" } }, true)
+check(short == "91% to hit, advantage: Hidden, disadvantage: Too far", "the reasons of both in the full form, as the target's panel lists them: " .. short)
 short = f.combat.previewText({ canExecute = false, hit = 20, min = 2, max = 7, info = { "Path is interrupted!" } })
 check(short == "Path is interrupted!, 20% to hit", "the game's refusal comes first: " .. short)
 
@@ -524,43 +548,67 @@ check(f.combat.action("move", ctx) == false, "second Delete on the same spot let
 ctx.route = function() return { reached = true, cost = 12 } end
 check(f.combat.action("move", ctx) and f.last() == "Too far, 12 m, 9 m left", "too far is said and not walked: " .. f.last())
 
--- The cut follows what the game counts (route.marks): a ladder of 8.5 m counts nothing, so this
--- turn's movement ends on the ledge above it, not halfway up.
-do
-    local g, at = fixture(), nil
-    g.tick(1); g.state.inCombat = true; g.state.acting = { "Tav" }; g.state.myTurn = true; g.tick()
-    g.combat.action("move", { cursor = { 0, 8.5, 20 }, from = { 0, 0, 0 },
-        route = function() return { reached = true, cost = 19, marks = { 1, 1, 19 }, nodes = { { 0, 0, 1 }, { 0, 8.5, 2 }, { 0, 8.5, 20 } } } end,
-        ground = function(p) at = p; return p end })
-    check(at and at[2] == 8.5 and math.abs(at[3] - 9.7) < 0.01, "a part of the way goes on past a ladder: " .. g.last())
-end
-
--- Beyond this turn: walk as far as the movement goes along the game's route, keep the goal.
+-- Beyond this turn: the click goes on the goal, the game walks as far as the movement goes; the goal is kept.
 local walked = {}
-local far = { cursor = { 0, 0, 12 }, from = { 0, 0, 0 }, name = "Transponder",
+local far; far = { cursor = { 0, 0, 12 }, from = { 0, 0, 0 }, name = "Transponder",
     route = function() return { reached = true, cost = 12, nodes = { { 0, 0, 6 }, { 0, 0, 12 } } } end,
     routeTo = function(point, entity) return { reached = true, cost = entity and 15 or 3.3,
         nodes = { { 0, 0, 15 } } } end,
     ground = function(p) return p end,
-    walkTo = function(p) walked[#walked + 1] = p; return true end }
-check(f.combat.action("move", far) and f.last() == "Too far, 12 m. This turn 8.7 m of the way, 3.3 m still to go",
+    walkTo = function(p, done) walked[#walked + 1] = p; done(not far.refused, far.refused); return true end }
+check(f.combat.action("move", far) and f.last() == "Too far, 12 m. This turn 9 m of the way, 3 m still to go",
     "first Delete beyond reach plans this turn's part: " .. f.last())
-check(f.combat.action("move", far) and #walked == 1 and math.abs(walked[1][3] - 8.7) < 0.01
-    and f.last() == "Moving 8.7 m toward Transponder, 3.3 m still to go",
-    "the second walks as far as the movement goes, along the route: " .. f.last())
-far.ground = function(p) return p[3] < 8 and p or nil end
-f.combat.action("move", far)
-check(f.last():find("This turn 7.7 m", 1, true), "the cut steps back to walkable ground: " .. f.last())
-far.ground = function(p) return p, p[3] + 0.5 end
-f.combat.action("next"); f.combat.action("move", far)
-check(f.last():find("This turn 8.7 m", 1, true), "the game's own route cost is said: " .. f.last())
-f.combat.action("move", far)
-check(math.abs(walked[#walked][3] - 8.2) < 0.01, "and decides how far the cut goes, inside what is left")
+check(f.combat.action("move", far) and #walked == 1 and walked[1][3] == 12
+    and f.last() == "Moving 9 m toward Transponder, 3 m still to go",
+    "the second is sent to the goal itself: " .. f.last())
 f.combat.action("combatStatus")
 f.state.acting = { "Imp" }; f.state.myTurn = false; f.tick()
 f.state.acting = { "Tav" }; f.state.myTurn = true; f.tick()
 check(f.queued[#f.queued] == "Your turn, Tav, action, bonus action, reaction, 9 m movement, to Transponder: 3.3 m, about 1 turns",
     "the next turn says how far the kept goal is: " .. tostring(f.queued[#f.queued]))
+-- Every plan and question with a walk in it names the hazard on it, the walk itself no more
+-- (Astarion ran into grease on Delete's walk, 2026-12-28).
+do
+    local met = { name = "Grease", at = 3, begins = "Fire" }
+    local w = fixture({ hazardOnRoute = function() return met end })
+    w.state.inCombat = true; w.state.acting = { "Tav" }; w.state.myTurn = true; w.tick()
+    local near = { cursor = { 0, 0, 5 }, from = { 0, 0, 0 }, route = function() return { reached = true, cost = 5, nodes = { { 0, 0, 5 } } } end }
+    local said = ", begins in Fire, on the way: Grease, in 3 m"
+    w.combat.action("move", near)
+    check(w.last() == "Reachable, costs 5 m, 4 m left after" .. said, "Delete within reach: " .. w.last())
+    w.combat.action("move", far)
+    check(w.last() == "Too far, 12 m. This turn 9 m of the way, 3 m still to go" .. said, "and beyond it: " .. w.last())
+    w.combat.action("move", far)
+    check(w.last() == "Moving 9 m toward Transponder, 3 m still to go", "the walk does not say it again: " .. w.last())
+    w.preview = { canExecute = false, info = { "Out of range" } }
+    local enemy = { item = { id = "e", entity = "E", name = "Imp", kind = "enemies", position = { 0, 0, 15 } }, from = { 0, 0, 0 },
+        routeTo = far.routeTo, walkTo = far.walkTo }
+    w.combat.action("interactReview", enemy); w.tick(0.2); w.tick(0.02)
+    check(w.last() == "Too far, 15 m. This turn 9 m of the way, 6 m still to go" .. said, "Enter on an enemy too far away: " .. w.last())
+    -- And the game's own warning follows, for this turn's part: until 2027-01-01 only the hazard did.
+    w.preview = { task = true, aoo = true, info = {} }; for _ = 1, 4 do w.tick() end
+    check(w.last() == "provokes attacks of opportunity" and w.walks[#w.walks] == false, "the attack of opportunity on the way too: " .. w.last())
+    walked = {}
+end
+-- Who attacks on the way is asked for the way itself, for the movement left, and said with it; the
+-- game's preview of the walk, which comes later, does not say it a second time.
+do
+    local asked, attacks = nil, { { name = "Imp" } }
+    local w = fixture({ opportunityAttacks = function(route, left) asked = { route = route, left = left }; return attacks end,
+        lastAttacks = function() return attacks end })
+    w.state.inCombat = true; w.state.acting = { "Tav" }; w.state.myTurn = true; w.tick()
+    w.preview = { task = true, aoo = true, info = {} }
+    w.combat.action("move", far)
+    check(w.last() == "Too far, 12 m. This turn 9 m of the way, 3 m still to go, provokes attacks of opportunity from Imp" and asked.left == 9,
+        "the way says who attacks: " .. w.last())
+    local said = #w.spoken; for _ = 1, 6 do w.tick() end
+    check(#w.spoken == said, "and the preview not again: " .. w.last())
+    attacks = {}; w.combat.plan = nil; w.combat.action("move", far)
+    check(w.last() == "Too far, 12 m. This turn 9 m of the way, 3 m still to go", "a way nobody attacks on: " .. w.last())
+    said = #w.spoken; for _ = 1, 6 do w.tick() end
+    check(#w.spoken == said, "the game's answer for the way stands over its preview's: " .. w.last())
+    walked = {}
+end
 -- Every use is the player's own click (host.useOn): the game casts and charges for it. Beyond
 -- this turn's reach, I walks this turn's part of the route toward the enemy, as a move, and
 -- keeps the enemy as the goal; nothing is clicked.
@@ -570,15 +618,15 @@ local imp3 = { id = "imp3", entity = "IMP3", name = "Imp 3", kind = "enemies", p
 local approach = {}
 g.preview = { canExecute = false, info = { "Out of range" } }
 local toImp3 = { item = imp3, from = { 0, 0, 0 }, routeTo = far.routeTo, ground = function(p) return p end,
-    walkTo = function(p) approach[#approach + 1] = p; return true end }
+    walkTo = function(p, done) approach[#approach + 1] = p; done(true); return true end }
 g.combat.action("interactReview", toImp3)
 g.tick(0.2); g.tick(0.02)
-check(#g.used == 0 and #approach == 0 and g.last() == "Too far, 15 m. This turn 8.7 m of the way, 6.3 m still to go",
+check(#g.used == 0 and #approach == 0 and g.last() == "Too far, 15 m. This turn 9 m of the way, 6 m still to go",
     "the first I on an enemy beyond reach plans the walk toward it and walks nothing: " .. g.last())
 g.combat.action("interactReview", toImp3)
 g.tick(0.2); g.tick(0.02)
-check(#g.used == 0 and #approach == 1 and math.abs(approach[1][3] - 8.7) < 0.01
-    and g.last() == "Moving 8.7 m toward Imp 3, 6.3 m still to go",
+check(#g.used == 0 and #approach == 1 and approach[1][3] == 15
+    and g.last() == "Moving 9 m toward Imp 3, 6 m still to go",
     "the second walks this turn's part toward it and uses nothing: " .. g.last())
 -- Enter and Delete each take back the other's first press (2026-12-28: a Delete, Enter's
 -- question, and the next Delete set off at once).
@@ -594,6 +642,11 @@ do
     check(#approach == 0 and g.last():find("^Too far, 15 m"), "and Enter after that Delete its own again: " .. g.last())
     g.combat.action("move", far); g.combat.action("move", far)
     check(#walked == 1, "two Deletes in a row walk")
+    -- A part of the way the game refuses is not said to be under way (2026-12-28, four times).
+    far.refused = "Target point is not reachable"
+    g.combat.action("move", far); g.combat.action("move", far)
+    check(g.last() == "Target point is not reachable", "the game's reason instead: " .. g.last())
+    far.refused = nil
 end
 -- No movement left and the enemy beside: the game's preview says it can attack, so it does,
 -- even though the approach route is a few centimetres long (live 2026-11-30).
@@ -685,18 +738,18 @@ do
     local spider = { id = "spider", entity = "SPIDER", name = "Spider", kind = "enemies", position = { 0, 0, 15 } }
     local walkedTo = {}
     local toSpider = { item = spider, from = { 0, 0, 0 }, routeTo = far.routeTo, ground = function(p) return p end,
-        walkTo = function(p) walkedTo[#walkedTo + 1] = p; return true end }
+        walkTo = function(p, done) walkedTo[#walkedTo + 1] = p; done(true); return true end }
     k.preview = { canExecute = true, info = { "?" } }
     k.combat.action("interactReview", toSpider)
     k.tick(0.2); k.tick(0.02)
     k.preview = { canExecute = false, info = {} }
     k.tick(0.1)
-    check(#k.used == 0 and #walkedTo == 0 and k.last():find("This turn 8.7 m", 1, true),
+    check(#k.used == 0 and #walkedTo == 0 and k.last():find("This turn 9 m", 1, true),
         "a flickering yes beyond reach plans the walk, it does not attack: " .. tostring(k.last()))
 end
 g.preview = { canExecute = true, info = {} }
 g.armed = { key = "Projectile_Shortbow/0", name = "Shortbow", spell = "Projectile_Shortbow" }
-g.tick(2); g.combat.review(imp3)
+g.tick(2); g.combat.review(imp3); g.tick(0.1); g.tick(0.1)
 g.combat.action("interactReview", { item = imp3 })
 check(g.used[#g.used] == "IMP3" and g.last() == "Shortbow on Imp 3",
     "a readied action is used by the player's click on the aimed creature: " .. g.last())
@@ -706,14 +759,14 @@ local usedBefore = #g.used
 g.combat.action("interactReview", { item = imp3 })
 check(#g.used == usedBefore and g.last():find("On cooldown", 1, true), "the game's refusal is said, not clicked: " .. g.last())
 -- A readied action refused because its firing spot lies beyond this turn's movement: the first
--- press says the refusal, this turn's share of the route there and the hazard that share ends
--- in; the second walks that share, clicks nothing and keeps the spot as the goal (Fire Bolt on
+-- press says the refusal, this turn's share of the route there and the hazard in that share;
+-- the second is sent there, as far as the movement goes, clicks nothing and keeps the spot as the goal (Fire Bolt on
 -- a spider in its web, 2026-12-20). A firing spot within the movement keeps the refusal alone.
 do
     local fs
-    local walkedTo = {}
+    local walkedTo, fireAt = {}, 8
     fs = fixture({ takeoff = function() return fs and fs.off end,
-        hazardOnRoute = function(nodes) return nodes[1][3] < 9 and { name = "Fire", at = 8.7, ends = true } or nil end })
+        hazardOnRoute = function() return { name = "Fire", at = fireAt } end })
     fs.state.inCombat = true; fs.state.acting = { "Tav" }; fs.state.myTurn = true; fs.tick()
     local spider = { id = "spider", entity = "SPIDER", name = "Spider", kind = "enemies", position = { 0, 0, 12 } }
     fs.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }
@@ -722,16 +775,19 @@ do
     fs.off = { point = { 0, 0, 15 }, distance = 15, walk = 15 }
     local toSpot = { item = spider, from = { 0, 0, 0 }, ground = function(p) return p end,
         routeTo = function(point) return { reached = true, cost = point[3], nodes = { { 0, 0, point[3] } } } end,
-        walkTo = function(p) walkedTo[#walkedTo + 1] = p; return true end }
+        walkTo = function(p, done) walkedTo[#walkedTo + 1] = p; done(true); return true end }
     local usedAtStart = #fs.used
     fs.combat.action("interactReview", toSpot)
     check(#fs.used == usedAtStart and #walkedTo == 0
-        and fs.last() == "Not enough movement. firing spot route 15 m, this turn 8.7 m, 6.3 m still to go, ends in Fire",
+        and fs.last() == "Not enough movement. firing spot route 15 m, this turn 9 m, 6 m still to go, on the way: Fire, in 8 m",
         "the first press says the refusal and this turn's share of the way to the firing spot: " .. fs.last())
     fs.combat.action("interactReview", toSpot)
-    check(#fs.used == usedAtStart and #walkedTo == 1 and math.abs(walkedTo[1][3] - 8.7) < 0.01
-        and fs.last() == "Moving 8.7 m toward the firing spot for Spider, 6.3 m still to go",
+    check(#fs.used == usedAtStart and #walkedTo == 1 and walkedTo[1][3] == 15
+        and fs.last() == "Moving 9 m toward the firing spot for Spider, 6 m still to go",
         "the second walks that share and clicks nothing: " .. fs.last())
+    fireAt = 12
+    fs.combat.action("interactReview", toSpot)
+    check(fs.last():find("6 m still to go, on the way: Fire, in 12 m$"), "a hazard beyond this turn's share too: " .. fs.last())
     fs.state.acting = { "Imp" }; fs.state.myTurn = false; fs.tick()
     fs.state.acting = { "Tav" }; fs.state.myTurn = true; fs.tick()
     check(fs.queued[#fs.queued]:find("to the firing spot for Spider: 15 m", 1, true),
@@ -754,7 +810,7 @@ do
     fs.off = { point = { 0, 0, 15 }, distance = 15, walk = 15 }
     local toSpot = { item = spider, from = { 0, 0, 0 }, ground = function(p) return p end,
         routeTo = function(point) return { reached = true, cost = point[3], nodes = { { 0, 0, point[3] } } } end,
-        walkTo = function(p) walkedTo[#walkedTo + 1] = p; return true end }
+        walkTo = function(p, done) walkedTo[#walkedTo + 1] = p; done(true); return true end }
     fs.combat.action("interactReview", toSpot)
     fs.armed = { key = "Projectile_RayOfFrost/0", name = "Ray of Frost", spell = "Projectile_RayOfFrost" }
     fs.tick(0.2); fs.combat.review(spider); fs.tick(0.2); fs.tick(0.2)
@@ -770,12 +826,13 @@ g.preview = { canExecute = true, info = {} }
 -- out of a fight, live 2026-11-30) is clicked only when the game's preview under the hover is
 -- that action on that creature, and only once.
 do
-    local k = fixture()
+    local held
+    local k = fixture({ holds = function(spell) return held ~= nil and spell == held end })
     k.tick(1)
     k.combat.chose("Target_MainHandAttack", "Main Hand Attack"); k.tick(0.25)
     check(k.last() == "Aiming Main Hand Attack", "a chosen action is announced as readied: " .. k.last())
     local boar = { id = "boar", entity = "BOAR", name = "Boar", kind = "neutrals", position = { 0, 0, 2 } }
-    k.combat.review(boar)
+    k.combat.review(boar); k.tick(0.1); k.tick(0.1)
     k.taskMatch = false
     k.combat.action("interactReview", { item = boar })
     check(#k.used == 0 and k.last() == "The game has not readied Main Hand Attack",
@@ -794,6 +851,55 @@ do
     check(#k.used == 1, "and it is not used afterwards")
     k.combat.chose("Zone_Cleave", "Cleave"); k.clock = k.clock + 61; k.tick(0.25)
     check(not k.combat.status().armed, "a choice older than a minute is forgotten")
+    -- One the game still holds is not: the ranged attack stands in slot -1, which host.armed leaves
+    -- out, and was forgotten while aimed (2026-12-28).
+    held = "Projectile_MainHandAttack"
+    k.combat.chose("Projectile_MainHandAttack", "Ranged Attack"); k.tick(0.25)
+    k.clock = k.clock + 40; k.tick(0.25); k.clock = k.clock + 40; k.tick(0.25)
+    check(k.combat.status().armed == "Ranged Attack", "a choice the game still holds outlasts the minute")
+    held = nil; k.tick(0.25)
+    check(not k.combat.status().armed, "once the game lets it go, it is gone here too")
+end
+-- Too far out of a fight: "Enter again walks there" is for the character that heard it, where it
+-- stood then, and for as long as that holds (2026-12-28: Gale walked to the spot worked out for Tav,
+-- and the same character was asked again after 30 s).
+do
+    local function asked()
+        local b = fixture({ firingSpot = function() return { 11, 0, 0 } end })
+        b.position, b.state.actor.id = { 0, 0, 0 }, "tav"; b.tick()
+        b.preview = { canExecute = false, info = { "Target is too far away." } }
+        local ctx = { item = { id = "web", entity = "WEB", name = "Web", kind = "objects", breakable = true, position = { 14, 0, 0 } }, from = { 0, 0, 0 },
+            routeTo = function() return { reached = true, cost = 14.3, nodes = { { 7, 0, 0 }, { 12, 0, 0 } } } end,
+            walkTo = function(point) b.walked = point; return true end }
+        function b.press() b.combat.action("interactReview", ctx); for _ = 1, 8 do b.tick(0.25) end end
+        b.press(); return b
+    end
+    local b = asked()
+    for _ = 1, 240 do b.tick(0.25) end
+    b.press(); check(b.walked and b.last() == "Walking to Web", "a minute later the same character still walks: " .. b.last())
+    b = asked()
+    b.state.actor = { id = "gale", name = "Gale", health = { hp = 20, max = 20 } }; b.tick(0.25)
+    b.press(); check(not b.walked and b.last():find("Enter again walks there", 1, true), "another one is asked anew: " .. b.last())
+    b = asked()
+    b.position = { 3, 0, 0 }
+    b.press(); check(not b.walked, "so is the same one from elsewhere: " .. b.last())
+end
+-- An enemy the game never previews its attack on is not clicked: "Attacking" was said with nothing
+-- known of what the click would do (2026-12-28). One beyond reach is planned as ever.
+do
+    local b = fixture(); b.position = { 0, 0, 0 }
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true; b.tick()
+    local imp = { id = "imp", entity = "IMP", name = "Imp", kind = "enemies", position = { 3, 0, 0 } }
+    b.taskMatch = false
+    b.combat.action("interactReview", { item = imp }); for _ = 1, 8 do b.tick(0.25) end
+    check(#b.used == 0 and b.last() == "The game offers no attack on Imp", "no answer, no click: " .. b.last())
+    b.combat.action("interactReview", { item = imp, from = { 0, 0, 0 }, routeTo = function()
+        return { reached = true, cost = 20, destination = { 20, 0, 0 }, nodes = { { 20, 0, 0 } } } end })
+    for _ = 1, 8 do b.tick(0.25) end
+    check(b.last():find("^Too far, 20"), "one beyond this turn's reach is still planned: " .. b.last())
+    b.taskMatch = nil
+    b.combat.action("interactReview", { item = imp }); for _ = 1, 8 do b.tick(0.25) end
+    check(#b.used == 1 and b.last() == "Attacking Imp", "with its answer the attack goes: " .. b.last())
 end
 -- An action chosen in the bar and then shown readied by the game is one action, said once
 -- (heard 2026-12-09: "Aiming Hold Person" twice for every choice); the game's record takes over.
@@ -827,27 +933,33 @@ do
         "a creature is not aimed at with it, and no preview is waited for: " .. j.last())
     j.pointMatch = true
     j.preview = { canExecute = false, info = { "Not enough space" } }
-    j.combat.restAt({ 4, 0, 4 }); j.tick(0.05); j.tick(0.05)
+    -- The match, the answer standing still, then the three updates the game's warning takes.
+    local function answered() for _ = 1, 5 do j.tick(0.05) end end
+    j.combat.restAt({ 4, 0, 4 }); answered()
     check(j.last() == "Not enough space", "a refused point says the game's reason: " .. j.last())
     j.preview = { canExecute = true, info = {} }
-    j.combat.restAt({ 5, 0, 5 }); j.tick(0.05); j.tick(0.05)
+    j.combat.restAt({ 5, 0, 5 }); answered()
     check(j.last() == "can be used here" and #traced == 2, "a point it takes says so: " .. j.last())
     j.preview = { canExecute = true, aoo = true, info = {} }
-    j.combat.restAt({ 6, 0, 6 }); j.tick(0.05); j.tick(0.05)
+    j.combat.restAt({ 6, 0, 6 }); answered()
     check(j.last() == "can be used here, provokes attacks of opportunity",
         "and the game's warning when the way there provokes: " .. j.last())
+    -- Still the last point's when the answer has settled, gone two updates later.
+    j.combat.restAt({ 6, 0, 7 }); j.tick(0.05); j.tick(0.05); j.tick(0.05); j.preview = { canExecute = true, info = {} }; answered()
+    check(j.last() == "can be used here", "not the last point's warning: " .. j.last())
+    j.preview = { canExecute = true, aoo = true, info = {} }
     -- Beyond the jump's own reach the game walks to a take-off spot first: the walk is said
     -- instead, with the hazard on it, and no jump reach (Gale through a burning web, 2026-12-20).
     j.off = { point = { 7, 0, 3 }, distance = 2.5, walk = 2.9, hazard = { name = "Fire", at = 1.1 } }
-    j.combat.restAt({ 7, 0, 7 }); j.tick(0.05); j.tick(0.05)
+    j.combat.restAt({ 7, 0, 7 }); answered()
     check(j.last() == "walk 2.9 m, then jump, on the way: Fire, in 1.1 m, provokes attacks of opportunity",
         "a jump that walks first says the walk and the fire on it: " .. j.last())
     j.preview = { canExecute = true, info = {} }
     j.off = { point = { 8, 0, 3 }, distance = 3, hazard = { name = "Fire", at = 3, ends = true } }
-    j.combat.restAt({ 8, 0, 8 }); j.tick(0.05); j.tick(0.05)
+    j.combat.restAt({ 8, 0, 8 }); answered()
     check(j.last() == "walk 3 m, then jump, ends in Fire", "without a route, the straight line: " .. j.last())
     j.preview = { canExecute = false, info = { "Not enough movement." } }
-    j.combat.restAt({ 9, 0, 9 }); j.tick(0.05); j.tick(0.05)
+    j.combat.restAt({ 9, 0, 9 }); answered()
     check(j.last() == "Not enough movement.", "a refused point keeps the game's reason alone: " .. j.last())
     j.off = nil
 end
@@ -872,13 +984,13 @@ do
     j.target, j.preview = { 0, 0, 0 }, { canExecute = true, info = {} }
     j.combat.restAt(ledge); frames(1)
     j.target, j.preview = { 4, 0, 4 }, { canExecute = false, info = { "Not enough space" } }
-    frames(2)
+    frames(5)
     check(j.last() == "Not enough space", "the ledge's foot is refused: " .. j.last())
     local said = #j.spoken
     j.combat.restAt(floor); frames(3)
     check(#j.spoken == said, "the floor above is not answered with the ledge's refusal: " .. j.last())
     j.target, j.preview = { 4.4, 2, 4.3 }, { canExecute = true, info = {} }
-    frames(2)
+    frames(5)
     check(j.last() == "can be used here", "it is answered once the game's preview is there: " .. j.last())
     -- The other way round: Enter on the refused ledge while the preview is still the floor's.
     local used = #j.used
@@ -987,7 +1099,7 @@ do
 end
 -- A breakable object is aimed at and struck like a creature (a cage's weak bottom, 2026-11-30).
 local bottom = { id = "bottom", entity = "BOTTOM", name = "Weak bottom", kind = "objects", breakable = true, position = { 0, 0, 1 } }
-g.tick(2); g.combat.review(bottom)
+g.tick(2); g.combat.review(bottom); g.tick(0.1); g.tick(0.1)
 g.combat.action("interactReview", { item = bottom })
 check(g.used[#g.used] == "BOTTOM" and g.last() == "Shortbow on Weak bottom", "a readied attack strikes a breakable object: " .. g.last())
 local lever = { id = "lever", entity = "LEVER", name = "Lever", kind = "objects", position = { 0, 0, 1 } }
@@ -1022,8 +1134,19 @@ f.state.actor.conditions = nil
 f.combat.action("combatOrder")
 check(f.last() == "Tav 20 of 30 health; Imp enemy acting now 7 of 13 health", "Shift+R: " .. f.last())
 check(f.combat.action("combatHud") and f.hud == 1, "Tab opens the action bar")
+-- The blow that ends the fight is in the log with its end, a death by it a moment after: both are
+-- said, the blow before "Combat over"; later lines are quiet, as outside any fight (2026-12-27).
+f.lines[#f.lines + 1] = "Imp takes 15 damage."; f.kinds[#f.lines] = ""
 f.state.inCombat = false; f.tick()
 check(f.queued[#f.queued] == "Combat over", "the end of a fight is announced")
+check(f.queued[#f.queued - 1] == "Imp takes 15 damage.", "after the blow that ended it: " .. tostring(f.queued[#f.queued - 1]))
+f.lines[#f.lines + 1] = "Summoned Spider vanished."; f.kinds[#f.lines] = ""
+f.tick()
+check(f.queued[#f.queued] == "Summoned Spider vanished.", "a death just after the end is said too: " .. f.queued[#f.queued])
+for _ = 1, 20 do f.tick() end
+f.lines[#f.lines + 1] = "Halsin ended Wild Shape."; f.kinds[#f.lines] = ""
+f.tick()
+check(f.queued[#f.queued] ~= "Halsin ended Wild Shape.", "the log is quiet again after that")
 
 -- A planned walk is shown to the game as a resting cursor would be; when the game's move
 -- preview says it provokes attacks of opportunity, that follows the route, queued.
@@ -1038,7 +1161,7 @@ do
     local said = #p.queued
     p.tick(0.05)
     check(#p.queued == said, "the warning waits for the game's preview")
-    p.tick(0.1)
+    for _ = 1, 3 do p.tick(0.02) end
     check(p.queued[#p.queued] == "provokes attacks of opportunity", "the game's warning follows, queued: " .. tostring(p.queued[#p.queued]))
     p.tick(0.3)
     check(#p.queued == said + 1, "and is said once")
@@ -1046,7 +1169,7 @@ do
     check(walks[#walks] == false, "giving the spot up gives the hover back")
     -- No warning from the game, nothing said.
     p.preview = { task = true, aoo = false, info = {} }
-    p.combat.planSpot({ 6, 0, 1 }); p.tick(0.2)
+    p.combat.planSpot({ 6, 0, 1 }); for _ = 1, 5 do p.tick(0.05) end
     check(#p.queued == said + 1, "a walk the game does not warn about adds nothing")
     -- With an action readied the walk is not previewed; readying one gives the hover back.
     p.armed = { key = "Target_MainHandAttack/0", name = "Main Hand Attack" }; p.tick(0.3)
@@ -1055,20 +1178,383 @@ do
     p.combat.planSpot({ 7, 0, 1 })
     check(#walks == count, "with an action readied the spot is not previewed as a walk")
     -- The warning is read when the game's move preview is for the spot and its path worked out,
-    -- a tick after, not after a fixed wait; a preview that never comes says nothing.
+    -- three updates after, not after a fixed wait; a preview that never comes says nothing.
     p.armed = nil; p.tick(0.3)
     p.preview = { task = true, aoo = true, info = {} }
     p.walkMatch = false
     said = #p.queued
     p.combat.planSpot({ 8, 0, 1 }); p.tick(0.5)
     check(#p.queued == said, "the warning waits for the game's move preview of the spot, however long")
-    p.walkMatch = true; p.tick(0.02)
-    check(#p.queued == said, "and is given a tick once it is there")
+    p.walkMatch = true; p.tick(0.02); p.tick(0.02); p.tick(0.02)
+    check(#p.queued == said, "and is given three updates once it is there")
     p.tick(0.02)
     check(p.queued[#p.queued] == "provokes attacks of opportunity", "then read: " .. tostring(p.queued[#p.queued]))
     p.walkMatch = false; said = #p.queued
     p.combat.planSpot({ 9, 0, 1 }); p.tick(0.5); p.tick(0.6); p.tick(0.5)
     check(#p.queued == said, "a move preview that never comes says nothing")
+end
+
+-- The warning a planned walk hears, frame by frame as the game gave it (aim-frames of 2026-12-10,
+-- log-109): the preview task has finished its search for the point while the interface still shows the
+-- last point's warning for two updates. Until 2026-12-28 it was read one update after the search: a
+-- warning said that the game took back, and one left out.
+do
+    -- 67747.341: finished with the last goal's warning still on, gone two updates later; the point is safe.
+    -- 67748.199: the mirror, off when the search ended, on two updates later; the walk provokes.
+    -- 67762.608: a search still open for the point, then finished, and the warning two updates on.
+    local W = "provokes attacks of opportunity"
+    local function heard(frames)
+        local p = fixture(); p.tick()
+        p.state.inCombat = true; p.state.myTurn = true; p.state.acting = { "Tav" }; p.tick()
+        p.walkMatch = false
+        p.combat.planSpot({ 3, 0, 4 })
+        local before, at = #p.queued, nil
+        for i = 1, 12 do
+            local f = frames[math.min(i, #frames)]
+            p.walkMatch, p.preview = f[1], { task = true, aoo = f[2], info = {} }
+            p.tick(0.015)
+            if #p.queued > before and not at then at = i end
+        end
+        return p.queued[before + 1], at
+    end
+    local said = heard({ { false, true }, { true, true }, { true, true }, { true, false } })
+    check(said == nil, "a warning the game takes back is not said: " .. tostring(said))
+    local late, at = heard({ { false, false }, { true, false }, { true, false }, { true, true } })
+    check(late == W and at == 5, "one that comes two updates after the search is: " .. tostring(late) .. " " .. tostring(at))
+    late, at = heard({ { false, false }, { false, false }, { true, false }, { true, false }, { true, true } })
+    check(late == W and at == 6, "counted from the end of the search: " .. tostring(at))
+    check(heard({ { true, true }, { false, true }, { true, true }, { true, true }, { true, false } }) == nil,
+        "and anew when the game searches again")
+end
+
+-- A spot no walk of this turn reaches (a jump away): answers come from there, no walk to it is
+-- previewed, and the last spot's walk is let go.
+do
+    local b = fixture(); b.position = { 0, 0, 0 }
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true; b.tick()
+    b.combat.planSpot({ 3, 0, 3 }); check(#b.walks == 1 and b.walks[1], "a reachable spot previews the walk")
+    b.combat.planSpot({ 20, 0, 3 }, true)
+    check(b.walks[#b.walks] == false and b.combat.walk == nil, "one beyond it previews none")
+    b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+    b.fromThere = { canExecute = true, info = {}, hit = 70 }
+    b.combat.review({ id = "imp", entity = "IMP", name = "Imp", kind = "enemies" }); b.tick(0.1); b.tick(0.1)
+    check(b.last() == "From there, 70% to hit" and b.askedFrom.point[1] == 20, "and a target answers from it: " .. b.last())
+end
+
+-- The host's answer from a planned spot: the fork's hit chance, left out only where the game allows
+-- the action and shows no chance itself; an enemy too far from where the character stands shows
+-- none, and has one from the spot. And which area spells strike their target, by their own roll.
+do
+    local saved = { Ext = _G.Ext, Nav = _G.Nav }
+    local tav = { Uuid = { EntityUuid = "tav" } }
+    local function vm(props) return { GetProperty = function(_, key) return props[key] end } end
+    local player = vm({ SelectedCharacter = vm({ EntityUUID = "tav" }), UIData = vm({}) })
+    local bar = { Type = "ls::UIWidget", VisualChildrenCount = 0, GetProperty = function(_, key)
+        return ({ Name = "HotBar", DataContext = vm({ CurrentPlayer = player }) })[key] end }
+    local root = { Type = "Canvas", VisualChildrenCount = 1, VisualChild = function() return bar end }
+    local rolls = { Projectile_IceKnife = "Attack(AttackType.RangedSpellAttack)",
+        Projectile_Fireball = "not SavingThrow(Ability.Dexterity, SourceSpellDC()) " }
+    _G.Ext = { UI = { GetRoot = function() return root end }, Entity = { Get = function() return tav end },
+        StaticData = { GetAll = function() return {} end },
+        Stats = { Get = function(id) return { SpellRoll = { Default = rolls[id] } } end },
+        Navigation = { GetHitChance = function() return { Total = 70, Advantage = false, Disadvantage = false } end,
+            ValidateFrom = function() return { Valid = true, Code = 1 } end } }
+    _G.Nav = { nameOf = function(e) return e.Uuid.EntityUuid end, positionOf = function() return { 0, 0, 0 } end }
+    local h = module("a11y-combat-host").new()
+    local function hit(base) local p = h.previewFrom({}, "Projectile_EldritchBlast", { 5, 0, 5 }, base); return p and p.canExecute and p.hit end
+    local far, silent, shows = hit({ canExecute = false, info = {} }), hit({ canExecute = true, info = {} }), hit({ canExecute = true, hit = 40 })
+    _G.Ext.Navigation.ValidateFrom = function() return { Valid = false, Code = 6 } end
+    local corpse = h.previewFrom({}, "Projectile_EldritchBlast", { 5, 0, 5 }, { canExecute = false, info = {} })
+    local ice, fire = h.strikesTarget("Projectile_IceKnife"), h.strikesTarget("Projectile_Fireball")
+    -- Meant for a creature or for a place, by the stats of Patch 8 (Spell_Target.txt, Spell_Zone.txt).
+    do
+        local get, stats = _G.Ext.Stats.Get, { Target_Bless = { SpellType = "Target", TargetConditions = "Character() and not Dead() and not Enemy()" },
+            Target_MistyStep = { SpellType = "Target", TargetConditions = "CanStand('') and not Character() and not Self()" },
+            Zone_Cleave = { SpellType = "Zone", SpellRoll = { Default = "Attack(AttackType.MeleeWeaponAttack)" } } }
+        _G.Ext.Stats.Get = function(id) return stats[id] end
+        check(h.creatureSpell("Target_Bless") and not h.creatureSpell("Target_MistyStep") and not h.creatureSpell("Zone_Cleave"),
+            "only what is meant for a creature is said to go to the ground")
+        _G.Ext.Stats.Get = get
+    end
+    -- A flight blocked from the spot itself is asked again from the places beside it, as the game
+    -- moves the character there itself; never from one that cannot be stood on, on another floor
+    -- or further off (2026-12-27: blocked at an edge, clear 2 cm beside it).
+    local nav, flags, height, asked = _G.Ext.Navigation, {}, 0, 0
+    nav.ValidateFrom = function() return { Valid = true, Code = 1 } end
+    local open = function() return false end
+    nav.ProjectilePathFrom = function(_, _, _, p) asked = asked + 1; return { Interrupted = not open(p), BlockedByRoof = false } end
+    nav.SampleTile = function(p) return { Flags = flags, MaxHeight = height } end
+    local function shot() asked = 0; return h.previewFrom({}, "Projectile_EldritchBlast", { 5.1, 0, 5.1 }, nil).shot end
+    open = function() return true end; local clear, once = shot(), asked
+    open = function(p) return p[1] > 5.6 end; local beside = shot()
+    open = function(p) return p[1] > 6 end; local farther = shot()
+    open = function(p) return p[1] > 5.6 end
+    flags = { "WalkBlock" }; local wall = shot(); flags, height = {}, 3; local ledge = shot(); height = 0
+    nav.SampleTile = nil; local older = shot()
+    _G.Ext, _G.Nav = saved.Ext, saved.Nav
+    check(clear.interrupted == false and clear.beside == nil and once == 1, "a free flight is asked once: " .. once)
+    check(beside.interrupted == false and beside.beside == true, "a free one from beside the spot is the answer")
+    check(farther.interrupted and wall.interrupted and ledge.interrupted, "not a metre off, in a wall or on another floor")
+    check(older.interrupted == true, "an extender without the tiles answers as before")
+    check(far == 70, "refused from here, allowed from the spot: its chance from the spot: " .. tostring(far))
+    check(corpse and corpse.canExecute == false and corpse.hit == nil, "refused from the spot as well (a corpse): no chance is made up")
+    check(silent == nil and shows == 70, "a chance the game keeps to itself is not said: " .. tostring(silent))
+    check(ice and not fire, "Ice Knife strikes its target, Fireball only bursts")
+end
+
+-- A shot from a planned spot: whether an enemy other than the target threatens it is asked at the
+-- spot, not where the character stands, and the one disadvantage that makes goes in or out of the
+-- game's chance. Components by the extender's headers (Combat.h, Data.h, RootTemplates.h); the
+-- rule and the 2.3 m read in the executable and Data.txt (2026-12-29).
+do
+    local game = assert(loadfile(root .. "/tests/game-fixture.lua"))().new()
+    local saved = { Ext = _G.Ext, Nav = _G.Nav, WorldUI = _G.WorldUI }
+    local places, range = {}, 1.5
+    local function creature(id, at, more)
+        local parts = { Uuid = game.struct("ls::uuid::Component", { EntityUuid = id }), CombatIsThreatened = game.none,
+            ThreatRange = range and game.struct("eoc::combat::ThreatRangeComponent", { Range = range, TargetCeiling = 0, TargetFloor = 0 }) or game.none,
+            StatusIncapacitated = game.none, Invisibility = game.none }
+        for k, v in pairs(more or {}) do parts[k] = v end
+        places[id] = at
+        return game.entity(parts)
+    end
+    local function vm(props) return { GetProperty = function(_, key) return props[key] end } end
+    local bar = { Type = "ls::UIWidget", VisualChildrenCount = 0, GetProperty = function(_, key)
+        return ({ Name = "HotBar", DataContext = vm({ CurrentPlayer = vm({ SelectedCharacter = vm({ EntityUUID = "tav" }), UIData = vm({}) }) }) })[key] end }
+    local canvas = { Type = "Canvas", VisualChildrenCount = 1, VisualChild = function() return bar end }
+    local function body() return game.struct("eoc::BoundComponent", { Bound = game.struct("Bound", { Scale = 1,
+        AIBounds = game.map("AIBounds", { Hit = game.struct("BoundData", { Size = 0.5 }) }) }) }) end
+    local target, other = creature("target", { 20, 0, 0 }), nil
+    -- by: who threatens where the character stands; hit: the game's answer for the spot.
+    local function ask(by, hit, spot, roll, planned)
+        local tav = creature("tav", { 0, 0, 0 }, { Bound = body(),
+            CombatIsThreatened = by and game.struct("eoc::combat::IsThreatenedComponent", { ThreatenedBy = game.list("Array", by) }) or game.none })
+        hit.Total = math.floor(hit.Probability * 100 + 0.5)
+        _G.WorldUI = nil
+        _G.Ext = { UI = { GetRoot = function() return canvas end }, Entity = { Get = function() return game.hand(tav) end },
+            StaticData = { GetAll = function() return {} end },
+            Stats = { Get = function() return { SpellRoll = { Default = roll or "Attack(AttackType.RangedWeaponAttack);CastOffhand[Attack(AttackType.RangedOffHandWeaponAttack)]" } } end },
+            Navigation = { GetHitChance = function() return hit end, ValidateFrom = function() return { Valid = true, Code = 1 } end } }
+        _G.Nav = { nameOf = function(e) return e.Uuid.EntityUuid end, positionOf = function(e) return places[e.Uuid.EntityUuid] end }
+        local h = module("a11y-combat-host").new()
+        h.enemies = function()
+            local out = { { name = "Target", entity = game.hand(target) } }
+            if other then out[2] = { name = "Imp", entity = game.hand(other) } end
+            return out
+        end
+        local p = game.call(h.previewFrom, game.hand(target), "Projectile_MainHandAttack", spot, nil, planned ~= false)
+        _G.Ext, _G.Nav, _G.WorldUI = saved.Ext, saved.Nav, saved.WorldUI
+        return p
+    end
+    local function plain() return { Probability = 0.7, Advantage = false, Disadvantage = false, DisadvantageCount = 0 } end
+    local function worse() return { Probability = 0.49, Advantage = false, Disadvantage = true, DisadvantageCount = 1 } end
+    local spot = { 10, 0, 0 }
+    other = creature("imp", { 12, 0, 0 })
+    local p = ask(nil, plain(), spot)
+    check(p.hit == 49 and p.disadvantage and p.threat.by == "Imp", "a spot 2 m from another enemy: at a disadvantage: " .. tostring(p.hit))
+    p = ask(nil, plain(), spot, nil, false)
+    check(p.hit == 70 and not p.disadvantage and p.threat == nil, "the game's own firing spot stays as the game says it")
+    p = ask(nil, plain(), spot, "Attack(AttackType.MeleeWeaponAttack)")
+    check(p.hit == 70 and not p.disadvantage, "a melee attack has none for it")
+    p = ask(nil, plain(), spot, "not SavingThrow(Ability.Dexterity, SourceSpellDC())")
+    check(p.hit == 70 and not p.disadvantage, "nor has a saving throw")
+    p = ask(nil, { Probability = 0.91, Advantage = true, Disadvantage = false, DisadvantageCount = 0 }, spot)
+    check(p.hit == 70 and p.advantage and p.disadvantage, "with an advantage the two cancel out: " .. tostring(p.hit))
+    p = ask(nil, worse(), spot)
+    check(p.hit == 49 and p.disadvantage, "a second disadvantage changes nothing")
+    for what, enemy in pairs({ ["2.02 m off"] = creature("imp", { 12.02, 0, 0 }), ["2.4 m below"] = creature("imp", { 11, -2.4, 0 }),
+        ["stunned"] = creature("imp", { 11, 0, 0 }, { StatusIncapacitated = game.struct("eoc::status::IncapacitatedComponent", {}) }),
+        ["invisible"] = creature("imp", { 11, 0, 0 }, { Invisibility = game.struct("eoc::InvisibilityComponent", {}) }) }) do
+        local at = what == "2.02 m off" and { 12.02, 0, 0 } or what == "2.4 m below" and { 11, -2.4, 0 } or { 11, 0, 0 }
+        other = enemy; places.imp = at
+        p = ask(nil, plain(), spot)
+        check(p.hit == 70 and not p.disadvantage, "an enemy " .. what .. " threatens nobody there: " .. tostring(p.hit))
+    end
+    -- Out of a melee: threatened where the character stands, not at the spot.
+    other = creature("imp", { 1, 0, 0 })
+    p = ask({ other }, worse(), spot)
+    check(p.hit == 70 and not p.disadvantage and p.threat.now and not p.threat.there, "a spot out of the melee has none: " .. tostring(p.hit))
+    local two = worse(); two.DisadvantageCount = 2
+    p = ask({ other }, two, spot)
+    check(p.hit == 49 and p.disadvantage, "another disadvantage stays")
+    p = ask({ other }, { Probability = 0.7, Advantage = true, Disadvantage = true, DisadvantageCount = 1 }, spot)
+    check(p.hit == 91 and p.advantage and not p.disadvantage, "and an advantage it hid counts: " .. tostring(p.hit))
+    p = ask({ target }, worse(), spot)
+    check(p.hit == 49 and p.disadvantage, "the target itself is the game's to count, by the distance from the spot")
+    -- No threat range to be read: the game's answer is left alone.
+    range = nil
+    target, other = creature("target", { 20, 0, 0 }), creature("imp", { 1, 0, 0 })
+    p = ask({ other }, worse(), spot)
+    check(p.hit == 49 and p.disadvantage and p.threat == nil, "nothing known, nothing changed")
+end
+
+-- An action allowed from the planned spot with no chance to name is said as allowed.
+do
+    local b = fixture(); b.position = { 0, 0, 0 }
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    b.armed = { key = "Target_Bless/1", name = "Bless", spell = "Target_Bless" }; b.tick()
+    b.combat.planSpot({ 5, 0, 5 }); b.fromThere = { canExecute = true, info = {} }
+    b.combat.review({ id = "gale", entity = "GALE", name = "Gale", kind = "allies" }); b.tick(0.1); b.tick(0.1)
+    check(b.last() == "From there, can be used here", "allowed without a chance: " .. b.last())
+end
+
+-- Enter on a creature under the cursor with an area spell: one that strikes its target (Ice
+-- Knife) is used on the creature, one that only bursts (Fireball) at the cursor's point.
+do
+    local b = fixture({ areaKind = function() return "area" end, strikesTarget = function(s) return s == "Projectile_IceKnife" end,
+        watchArea = function() return true end, aimArea = function() return true end })
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    b.armed = { key = "Projectile_IceKnife/1", name = "Ice Knife", spell = "Projectile_IceKnife" }; b.tick()
+    local gob = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" }
+    b.combat.action("interactCursor", { cursor = { 1, 0, 1 }, under = gob }); b.tick(0.1); b.tick(0.1)
+    check(#b.used == 1 and b.used[1] == "GOB", "Ice Knife strikes the creature under the cursor")
+    b.combat.action("interactCursor", { cursor = { 4, 0, 1 } }); b.tick(0.1); b.tick(0.1)
+    check(#b.used == 2 and b.used[2][1] == 4, "and bare ground at the cursor")
+    b.armed = { key = "Projectile_Fireball/3", name = "Fireball", spell = "Projectile_Fireball" }; b.tick(0.3)
+    b.combat.action("interactCursor", { cursor = { 1, 0, 1 }, under = gob }); b.tick(0.1); b.tick(0.1)
+    check(#b.used == 3 and type(b.used[3]) == "table" and b.used[3][1] == 1, "Fireball bursts at the point itself")
+end
+
+-- A creature only seen earlier is no target, and the press says why.
+do
+    local b = fixture()
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+    b.combat.action("interactReview", { item = { id = "fezk", name = "Fezk", kind = "enemies", remembered = true } })
+    check(b.last() == "not visible" and #b.used == 0, "a remembered enemy: " .. b.last())
+    b.combat.action("interactReview", {}); check(b.last() == "No target", "nothing picked at all: " .. b.last())
+end
+
+-- An answer heard for a planned spot: Enter says what the click will really do, and asks first
+-- even with the question switched off.
+do
+    for _, asks in ipairs({ true, false }) do
+        local b = fixture(); b.combat.asks = function() return asks end
+        b.position = { 0, 0, 0 }
+        b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+        b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+        local gob = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" }
+        b.preview = { canExecute = true, hit = 65, info = {} }
+        b.firing = { distance = 3, walk = 3, rise = 0 }
+        b.fromThere = { canExecute = true, info = {}, hit = 70 }
+        b.combat.planSpot({ 5, 0, 5 }); b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+        check(b.last() == "From there, 70% to hit", "stepping answers from the planned spot: " .. b.last())
+        b.combat.action("interactReview", { item = gob })
+        check(#b.used == 0 and b.last() == "Fire Bolt on Goblin, firing spot route 3 m, 65% to hit, press again to confirm",
+            "Enter asks with the real shot: " .. b.last())
+        b.combat.action("interactReview", { item = gob }); check(#b.used == 1, "the second press uses it")
+        -- The neighbour: an answer from where the character stands needs no question with it off.
+        b.combat.clearSpot(); b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+        b.combat.action("interactReview", { item = gob })
+        check(#b.used == (asks and 1 or 2), "with no planned spot the setting decides")
+    end
+end
+
+-- An action meant for a creature, used at bare ground, says so; one meant for a place does not.
+do
+    local b = fixture({ creatureSpell = function(s) return s == "Projectile_FireBolt" end })
+    b.combat.asks = function() return true end
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    local function enter() b.combat.action("interactCursor", { cursor = { 4, 0, 1 } }); b.tick(0.1); b.tick(0.1) end
+    b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+    enter(); check(b.last() == "Fire Bolt on the ground at the cursor, press again to confirm", "the question names the ground: " .. b.last())
+    enter(); check(#b.used == 1 and b.last() == "Fire Bolt on the ground at the cursor", "and it can still be cast there: " .. b.last())
+    b.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; b.tick(0.3)
+    enter(); check(b.last() == "Jump at the cursor, press again to confirm", "a jump is meant for a place: " .. b.last())
+end
+
+-- An enemy selected, then an action readied, then Enter: it is still the selection.
+do
+    local b = fixture()
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true; b.tick()
+    local nrog = { id = "nrog", entity = "NROG", name = "Nrog", kind = "enemies" }
+    b.combat.review(nrog)
+    b.armed = { key = "Target_MainHandAttack/0", name = "Main Hand Attack", spell = "Target_MainHandAttack" }; b.tick()
+    local said = #b.spoken
+    b.tick(0.5); check(#b.spoken == said, "readying says nothing more about it")
+    b.combat.action("interactReview", { item = nrog }); b.tick(0.1); b.tick(0.1)
+    check(#b.used == 1 and b.used[1] == "NROG" and b.last() == "Main Hand Attack on Nrog", "Enter uses the action on it: " .. b.last())
+    b.preview = { canExecute = false, info = { "Not enough movement" } }
+    b.combat.action("interactReview", { item = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" } }); b.tick(0.1); b.tick(0.1)
+    check(#b.used == 1 and b.last() == "Not enough movement", "a refusal is still said, and nothing clicked: " .. b.last())
+    b.combat.action("interactReview", { item = { id = "door", entity = "DOOR", name = "Exit", kind = "exits" } })
+    check(b.last() == "No target", "an exit is no target: " .. b.last())
+end
+
+-- Enter's question names the caster's own side the area catches, and only them.
+do
+    local b
+    b = fixture({ areaKind = function(s) return s ~= "Projectile_FireBolt" and "area" or nil end,
+        strikesTarget = function(s) return s == "Projectile_IceKnife" end,
+        caught = function(except) b.except = except; return b.caught end,
+        watchArea = function() return true end, aimArea = function() return true end })
+    b.combat.asks = function() return true end
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    local gob = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" }
+    local function enter(ctx) b.combat.action(ctx.item and "interactReview" or "interactCursor", ctx); b.tick(0.1); b.tick(0.1) end
+    b.caught = { { name = "Archer", side = "enemies" }, { name = "lenar", side = "allies" } }
+    b.armed = { key = "Projectile_IceKnife/1", name = "Ice Knife", spell = "Projectile_IceKnife" }; b.tick(); b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+    enter({ item = gob })
+    check(b.last() == "Ice Knife on Goblin, 85% to hit, hits allies: lenar, press again to confirm" and b.except == "GOB", "at a creature: " .. b.last())
+    b.armed = { key = "Projectile_Fireball/3", name = "Fireball", spell = "Projectile_Fireball" }; b.tick(0.3)
+    enter({ cursor = { 4, 0, 1 } })
+    check(b.last() == "Fireball at the cursor, hits allies: lenar, press again to confirm", "at a point: " .. b.last())
+    b.caught = { { name = "Archer", side = "enemies" } }
+    enter({ cursor = { 8, 0, 1 } })
+    check(b.last() == "Fireball at the cursor, press again to confirm", "enemies alone are not listed again: " .. b.last())
+end
+
+-- A shot that is only blocked: Enter says what is in the way, asks nothing and clicks nothing. One
+-- too far as well is still the game's to walk to, and out of a fight the click goes as ever.
+do
+    local b = fixture(); b.combat.asks = function() return true end; b.position = { 0, 0, 0 }
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+    local gob = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" }
+    b.preview = { canExecute = false, hit = 60, info = { "Path is interrupted!" } }
+    b.shot = { interrupted = true, blockers = { "Heavy Oak Door" }, finish = { 3, 1, 0 } }
+    b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+    for _ = 1, 2 do
+        b.combat.action("interactReview", { item = gob })
+        check(#b.used == 0 and b.last() == "blocked by Heavy Oak Door", "blocked by a thing: " .. b.last())
+    end
+    b.shot = { interrupted = true, blockers = {}, launch = { 0, 1.3, 0 }, finish = { 7, 1.3, 0 } }
+    b.combat.action("interactReview", { item = gob }); check(b.last() == "blocked, 7 m", "by a wall: " .. b.last())
+    b.preview = { canExecute = false, info = { "Target is too far!", "Path is interrupted!" } }
+    b.combat.action("interactReview", { item = gob })
+    check(b.last():find("press again to confirm$"), "too far as well: the click may walk, so it is asked: " .. b.last())
+    b.preview = { canExecute = false, info = { "Path is interrupted!" } }
+    b.state.inCombat = false; b.tick(0.3); b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+    b.combat.action("interactReview", { item = gob }); check(#b.used == 1, "out of a fight it is clicked as before")
+end
+
+-- Nothing left to take of a spell's several targets: the refusal names the key that casts with those
+-- taken. Not before one is taken, for another refusal, or for one target.
+do
+    local tg, key
+    local b = fixture({ targeting = function() return tg end })
+    b.combat.keyName = function(id) return id == "castNow" and key or nil end
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    local gob = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" }
+    b.armed = { key = "Target_Sleep/1", name = "Sleep", spell = "Target_Sleep" }
+    local function enter(targeting, reason, chord)
+        tg, key = targeting, chord
+        b.preview = { canExecute = false, info = { reason } }
+        b.tick(0.3); b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+        b.combat.action("interactReview", { item = gob })
+        return b.last()
+    end
+    local three = { max = 6, pool = 24, left = 6, chosen = 3, names = { "A", "B", "C" }, canForce = true }
+    check(enter(three, "No target.", "Shift+Enter") == "No target. Finish Selection, Shift+Enter" and #b.used == 0,
+        "all taken: how to go on: " .. b.last())
+    check(enter({ max = 6, pool = 24, left = 24, chosen = 0, names = {}, canForce = false }, "No target.", "Shift+Enter") == "No target.",
+        "none taken yet: only the reason: " .. b.last())
+    check(enter(three, "Too many Hit Points", "Shift+Enter") == "Too many Hit Points", "another refusal stands alone: " .. b.last())
+    check(enter({ max = 1, chosen = 1, names = { "A" }, canForce = true }, "No target.", "Shift+Enter") == "No target.", "one target: " .. b.last())
+    check(enter(three, "No target.", nil) == "No target.", "no key to name, only the reason: " .. b.last())
+    -- The pad's A is the game's own confirm: refused, it names the held A.
+    key = "hold A"; b.combat.padConfirm()
+    check(b.last() == "No target. Finish Selection, hold A", "on the pad the held A: " .. b.last())
 end
 
 -- A new planned spot is heard as sounds: what can be attacked from there first, then the
@@ -1112,6 +1598,100 @@ do
     check(#sounds == 1 and sounds[1] == "melee" and logged.hazard == "Fire", "a spot in fire is never safe: " .. table.concat(sounds, ","))
 end
 
+-- With an enemy picked for the readied action, the spot's sound is for that enemy alone.
+do
+    local sounds, hittable, live = {}, { GUTT = true }, nil
+    local gutt, shekt = { name = "Gutt", entity = "GUTT" }, { name = "Shekt", entity = "SHEKT" }
+    live = { gutt, shekt }
+    local r = fixture({
+        reachFrom = function(_, armed, enemies)
+            local out = { spell = armed and armed.spell, school = armed and "Conjuration" }
+            for _, who in ipairs(enemies) do if hittable[who.entity] then out.spellReach = true end end
+            return out
+        end,
+        enemies = function() return live end,
+        enemyReading = function() return { at = { 0, 0, 0 }, move = 9, walk = 2 } end,
+        lineClear = function() return true end,
+        reachSound = function(kind) sounds[#sounds + 1] = kind; return true end,
+    })
+    r.state.inCombat, r.state.acting, r.state.myTurn = true, { "Tav" }, true
+    r.state.actor.id = "tav"
+    r.armed = { key = "Projectile_IceKnife/1", name = "Ice Knife", spell = "Projectile_IceKnife" }
+    r.tick()
+    local x = 0
+    local function heard()
+        sounds, x = {}, x + 1
+        r.combat.planSpot({ x, 0, 3 }); r.tick(0.05); r.tick(0.5)
+        return table.concat(sounds, ",")
+    end
+    local function item(who, kind) return { id = who.entity, entity = who.entity, name = who.name, kind = kind or "enemies", targetable = true } end
+    check(heard() == "Conjuration", "nobody picked: any enemy that can be hit sounds")
+    r.combat.review(item(shekt)); r.tick(0.1); r.tick(0.1)
+    check(heard() == "", "the picked one behind a wall: no sound for another in the open")
+    r.combat.review(item({ name = "Barrel", entity = "BARREL" }, "objects"))
+    r.combat.review(item({ name = "Gale", entity = "GALE" }, "allies"))
+    check(heard() == "", "a barrel and an ally looked at on the way leave the pick")
+    hittable.SHEKT = true
+    check(heard() == "Conjuration", "a spot the picked one can be hit from sounds")
+    hittable.SHEKT = nil
+    r.combat.review(item(gutt))
+    check(heard() == "Conjuration", "another enemy picked is the one asked about")
+    r.combat.review(item(shekt)); live = { gutt }
+    check(heard() == "Conjuration", "the picked one dead: any enemy again")
+    live = { gutt, shekt }
+    check(heard() == "", "the pick stands while it is there")
+    r.state.actor.id = "gale"; r.tick(0.3)
+    check(heard() == "Conjuration", "another character has picked nobody")
+    r.state.actor.id = "tav"; r.tick(0.3); r.combat.review(item(shekt))
+    r.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; r.tick(0.3)
+    check(heard() == "", "another action readied keeps the pick")
+    r.armed = nil; r.tick(0.3); r.combat.review(item(gutt)); r.combat.review(item(shekt))
+    r.armed = { key = "Projectile_IceKnife/1", name = "Ice Knife", spell = "Projectile_IceKnife" }; r.tick(0.3)
+    check(heard() == "", "so does an enemy picked before anything was readied")
+    r.state.acting = { "Imp" }; r.state.myTurn = false; r.tick(0.3)
+    r.state.acting = { "Tav" }; r.state.myTurn = true; r.tick(0.3)
+    check(heard() == "Conjuration", "a pick does not outlast the turn")
+end
+
+-- An action with no target to choose (Blade Ward): the game asks only for a confirmation and
+-- casts it from the character wherever the click falls. No other creature is aimed at, and Enter
+-- and I use it on the character.
+do
+    local w = fixture({ selfCast = function(spell) return spell == "Shout_BladeWard" end })
+    w.state.inCombat, w.state.acting, w.state.myTurn = true, { "Tav" }, true
+    w.state.actor.id, w.state.actor.entity = "tav", "TAV"
+    local astarion = { id = "astarion", entity = "ASTARION", name = "Astarion", kind = "allies" }
+    local tav = { id = "tav", entity = "TAV", name = "Tav", kind = "allies" }
+    local ward = { key = "Shout_BladeWard/0", name = "Blade Ward", spell = "Shout_BladeWard" }
+    w.armed = ward; w.tick()
+    check(w.last() == "Confirm Blade Ward", "readied, it asks to be confirmed, as the game does: " .. w.last())
+    local said = #w.spoken
+    w.combat.review(astarion); w.tick(0.1); w.tick(0.1); w.tick(1.2)
+    check(#w.spoken == said and w.aimed[#w.aimed] ~= "ASTARION", "a companion is not aimed at, and no chance is said: " .. w.last())
+    w.combat.action("interactCursor", { cursor = { 9, 0, 9 }, under = astarion }); w.tick(0.1); w.tick(0.1)
+    check(#w.used == 1 and w.used[1] == "TAV" and w.last() == "Blade Ward on Tav",
+        "Enter on the companion casts it on the character, and says so: " .. w.last())
+    w.combat.action("interactReview", { item = astarion }); w.tick(0.1); w.tick(0.1)
+    check(#w.used == 2 and w.used[2] == "TAV", "so does I")
+    w.combat.review(tav); w.tick(0.1); w.tick(0.1)
+    check(w.last() == "can be used here", "the character itself is answered without a hit chance: " .. w.last())
+    w.preview = { canExecute = false, info = { "Silenced" } }
+    w.combat.action("interactCursor", { cursor = { 9, 0, 9 } }); w.tick(0.1); w.tick(0.1)
+    check(#w.used == 2 and w.last() == "Silenced", "a refusal is said and nothing is clicked: " .. w.last())
+    w.preview = { canExecute = true, hit = 85, info = {} }
+    w.state.acting, w.state.myTurn = { "Imp" }, false; w.tick(0.3)
+    w.combat.action("interactCursor", { cursor = { 9, 0, 9 } }); w.tick(0.1); w.tick(0.1)
+    check(#w.used == 2 and w.last() == "Not your turn", "not in another's turn: " .. w.last())
+    w.state.acting, w.state.myTurn = { "Tav" }, true; w.tick(0.3)
+    -- The neighbour: an action with a target is aimed as ever, and readying the ward lets go of it.
+    w.armed = { key = "Target_Guidance/0", name = "Guidance", spell = "Target_Guidance" }; w.tick(0.3)
+    check(w.last() == "Aiming Guidance", "an action with a target is aimed: " .. w.last())
+    w.combat.review(astarion); w.tick(0.1); w.tick(0.1)
+    check(w.aimed[#w.aimed] == "ASTARION" and w.last() == "85% to hit", "and takes the companion: " .. w.last())
+    w.armed = ward; w.tick(0.3); w.tick(1.2)
+    check(w.aimed[#w.aimed] == false and w.last() == "Confirm Blade Ward", "readying the ward lets the companion go: " .. w.last())
+end
+
 -- Who an area catches, from the game's own outline set: where the cursor rests with an area
 -- spell readied (WrathAccess's readout on the stop), and after an aimed creature's preview
 -- (Ice Knife's blast). Said when the game has answered for the aim (watchArea), not after a
@@ -1149,9 +1729,17 @@ do
     a.combat.restAt({ 9, 0, 9 }); a.answer({}); a.tick(0.02)
     check(a.last() == "catches nobody", "an empty area says so: " .. a.last())
     local many = {}
-    for i = 1, 6 do many[i] = { name = "Goblin " .. i, side = "enemies" } end
+    for i = 1, 6 do many[i] = { name = "Candle " .. i, side = "neutrals" } end
     a.combat.restAt({ 9, 0, 10 }); a.answer(many); a.tick(0.02)
-    check(a.last() == "catches 6 others", "many are counted: " .. a.last())
+    check(a.last() == "catches 6 others", "many objects are counted: " .. a.last())
+    -- The creatures among them are named, however many things there are (2026-12-27: "catches 7
+    -- others" was two goblins among candles and fish).
+    table.insert(many, 2, { name = "Zurk", side = "enemies" }); many[#many + 1] = { name = "Tale", side = "enemies" }
+    many[#many + 1] = { name = "Sheep", side = "neutrals", creature = true }
+    a.combat.restAt({ 9, 0, 11 }); a.answer(many); a.tick(0.02)
+    check(a.last() == "catches Zurk, Tale, Sheep, catches 6 others", "creatures by name, objects counted: " .. a.last())
+    a.combat.restAt({ 9, 0, 13 }); a.answer({ { name = "Candle", side = "neutrals" }, { name = "Zurk", side = "enemies" } }); a.tick(0.02)
+    check(a.last() == "catches Zurk, Candle", "few objects are named, after the creatures: " .. a.last())
     -- No answer from the game (no preview there): nothing is said, the old set is not read.
     said = #a.spoken
     a.combat.restAt({ 9, 0, 12 }); a.tick(0.5); a.tick(0.6)
@@ -1224,6 +1812,273 @@ do
     check(#a.used == usedBeforeChosen + 1 and a.pointAsked.zone == true and a.pointAsked.point[3] == 4,
         "a chosen zone is clicked once the game previews it at the creature's place")
     a.taskMatch = nil
+end
+
+-- Enter on a creature with a cone readied (Cleave) asks with whoever it catches, nobody too: the
+-- question said "No preview for this target", and the action was spent on air (2026-12-27).
+do
+    local b
+    b = fixture({ areaKind = function() return "zone" end, caught = function() return b.caught end,
+        aimArea = function() return true end, watchArea = function(want, done) if want then b.watched = done end; return true end })
+    b.combat.asks = function() return true end
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    local zurk = { id = "zurk", entity = "ZURK", name = "Zurk", kind = "enemies", position = { 9, 0, 9 } }
+    b.preview = { canExecute = true, info = {} }
+    b.armed = { key = "Zone_Cleave/0", name = "Cleave", spell = "Zone_Cleave" }; b.tick(); b.combat.review(zurk)
+    b.caught = {}; b.watched({}, 0, {}); b.tick(0.02)
+    b.combat.action("interactReview", { item = zurk })
+    check(b.last() == "Cleave on Zurk, catches nobody, press again to confirm" and #b.used == 0, "nobody: " .. b.last())
+    b.tick(0.1); b.combat.action("aimDetails"); b.combat.review(zurk)
+    b.caught = { { name = "lenar", side = "allies" }, { name = "Zurk", side = "enemies" } }
+    b.watched(b.caught, 2, {}); b.tick(0.02)
+    b.combat.action("interactReview", { item = zurk })
+    check(b.last() == "Cleave on Zurk, hits allies: lenar, catches Zurk, press again to confirm", "each once: " .. b.last())
+    b.combat.action("interactReview", { item = zurk })
+    check(#b.used == 1, "the second press uses it")
+    b.preview = { canExecute = false, info = { "Not enough actions" } }
+    b.combat.action("interactReview", { item = zurk })
+    check(#b.used == 1 and b.last() == "Not enough actions", "a refusal stays the game's: " .. b.last())
+    -- Enter while the character still turns: no old answer in the question, the new one follows.
+    b.preview, b.caught = { canExecute = true, info = {} }, {}
+    b.combat.review(zurk); b.combat.action("interactReview", { item = zurk })
+    check(b.last() == "Cleave on Zurk, press again to confirm", "nothing is claimed yet: " .. b.last())
+    b.watched({ { name = "Zurk", side = "enemies" } }, 1, {}); b.tick(0.02)
+    check(b.last() == "catches Zurk", "who it catches is said once known: " .. b.last())
+end
+
+-- A target of several that is too far is refused at once: the click walks nowhere (Bless on Wyll,
+-- 2026-12-27). The neighbour, an action with one target, still walks there.
+do
+    local tg = { max = 3, chosen = 0, names = {} }
+    local b = fixture({ targeting = function() return tg end }); b.combat.asks = function() return true end
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    local wyll = { id = "wyll", entity = "WYLL", name = "Wyll", kind = "allies" }
+    b.preview = { canExecute = false, info = { "Target is too far!" } }
+    b.armed = { key = "Target_Bless/1", name = "Bless", spell = "Target_Bless" }; b.tick(); b.combat.review(wyll); b.tick(0.1); b.tick(0.1)
+    for _ = 1, 2 do
+        b.combat.action("interactReview", { item = wyll })
+        check(#b.used == 0 and b.last() == "Target is too far!", "refused, not asked: " .. b.last())
+    end
+    tg = { max = 1, chosen = 0, names = {} }
+    b.combat.action("interactReview", { item = wyll })
+    check(b.last():find("press again to confirm", 1, true), "one target is asked about, as ever: " .. b.last())
+end
+
+-- The level a spell is really cast at: chosen in the bar, or the game's own step up once the
+-- lowest has no slots left (Magic Missile at level 2 was said with three darts, 2026-12-27).
+do
+    local tg = { max = 3, chosen = 0, names = {} }
+    local b = fixture({ targeting = function() return tg end }); b.tick(1)
+    local said = #b.spoken
+    local function missile(cast) return { key = "Projectile_MagicMissile/1", name = "Magic Missile", spell = "Projectile_MagicMissile",
+        level = 1, levels = true, castLevel = cast } end
+    b.armed = missile(nil); b.tick(0.25)
+    check(#b.spoken == said, "it waits for the game's cast")
+    tg.max = 4; b.armed = missile(2); b.tick(0.25)
+    check(#b.spoken == said + 1 and b.last() == "Aiming Magic Missile, level 2 spell, targets: 4", "the level and its count: " .. b.last())
+    b.tick(0.25); b.armed = missile(nil); b.tick(0.25); b.armed = missile(2); b.tick(0.25)
+    check(#b.spoken == said + 1, "once")
+    tg.max = 3; b.armed = missile(1); b.tick(0.25)
+    check(b.last() == "Aiming Magic Missile, targets: 3", "a level changed while readied is said: " .. b.last())
+    b.armed = nil; b.tick(0.25); b.armed = missile(1); b.tick(0.25)
+    check(b.last() == "Aiming Magic Missile, targets: 3", "the slot's own level is not named: " .. b.last())
+    -- No cast to read: said after a moment all the same. And a spell of one level does not wait.
+    b.armed = nil; b.tick(0.25); said = #b.spoken
+    b.armed = missile(nil); b.tick(0.25); check(#b.spoken == said, "waiting"); b.tick(0.25); b.tick(0.25)
+    check(#b.spoken == said + 1 and b.last() == "Aiming Magic Missile, targets: 3", "it is said without the level: " .. b.last())
+    tg.max = 1; b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt", level = 0 }; b.tick(0.25)
+    check(b.last() == "Aiming Fire Bolt", "at once: " .. b.last())
+end
+
+-- A spell with several levels or targets, chosen in the bar, is said once, when the game's own slot
+-- knows them ("Aiming Guiding Bolt" came first and again with its level, 2026-12-27).
+do
+    local b = fixture({ targeting = function() return nil end }); b.tick(1)
+    local bolt = { key = "Projectile_GuidingBolt/1", name = "Guiding Bolt", spell = "Projectile_GuidingBolt", level = 1, levels = true, castLevel = 2 }
+    local said = #b.spoken
+    b.combat.chose(bolt.spell, bolt.name, 1, true); b.tick(0.25)
+    check(#b.spoken == said, "the choice waits for the game: " .. b.last())
+    b.armed = bolt; b.tick(0.25); b.tick(0.25); b.tick(0.25)
+    check(#b.spoken == said + 1 and b.last() == "Aiming Guiding Bolt, level 2 spell", "once, with the level: " .. b.last())
+    -- A game that shows nothing readied: the choice is said all the same.
+    b.armed = nil; b.combat.action("cancel"); b.tick(1.5); said = #b.spoken
+    b.combat.chose(bolt.spell, bolt.name, 1, true); b.tick(0.25); b.tick(0.25); b.tick(0.25)
+    check(#b.spoken == said + 1 and b.last() == "Aiming Guiding Bolt", "said without the game: " .. b.last())
+end
+
+-- A goal is the walking character's: another one's turn does not tell it, nor gives it up.
+do
+    local b = fixture(); b.position = { 0, 0, 0 }
+    local function turn(id, name) b.state.acting, b.state.myTurn = { name }, true; b.state.actor.id, b.state.actor.name = id, name; b.tick(0.25) end
+    b.state.inCombat = true; turn("wyll", "Wyll")
+    local ctx = { routeTo = function() return { reached = true, cost = 20, nodes = {} } end }
+    b.combat.keepGoal(ctx, { 20, 0, 0 }, "Harpy")
+    turn("astarion", "Astarion")
+    check(b.last():find("Your turn, Astarion", 1, true) and not b.last():find("Harpy", 1, true), "not in Astarion's turn: " .. b.last())
+    b.combat.keepGoal(ctx, { 5, 0, 5 }, "Lever")
+    turn("wyll", "Wyll"); check(b.last():find("to Harpy: 20", 1, true), "Wyll's own is kept: " .. b.last())
+    turn("astarion", "Astarion"); check(b.last():find("to Lever: 20", 1, true), "and Astarion's beside it: " .. b.last())
+end
+
+-- A choice from the bar ends with its use, its turn and its character; one on oneself is the
+-- game's alone. Hex came back after its cast, and Astarion's Hide was aimed in Wyll's turn, "No
+-- preview for this target" on every enemy (2026-12-27).
+do
+    local function fight(extra)
+        local b = fixture(extra)
+        b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Wyll" }, true
+        b.state.actor.id = "wyll"; b.tick(1); return b
+    end
+    local gob = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies" }
+    local b = fight()
+    b.combat.chose("Target_Hex_Strength_2", "Hex (Strength)", 2)
+    b.armed = { key = "Target_Hex_2/2", name = "Hex", spell = "Target_Hex_2" }; b.tick(); b.combat.review(gob); b.tick(0.1); b.tick(0.1)
+    b.combat.action("interactReview", { item = gob })
+    check(#b.used == 1, "the variant is used through its container's slot")
+    b.armed = nil; b.tick(); local said = #b.spoken
+    b.combat.review(gob); b.tick(0.6); b.tick(0.6)
+    check(#b.spoken == said, "and is not aimed again after it: " .. b.last())
+    -- Not used: gone with the turn.
+    b.combat.chose("Target_MainHandAttack", "Main Hand Attack"); b.tick()
+    check(b.last() == "Aiming Main Hand Attack", "a choice stands in its turn: " .. b.last())
+    b.state.acting, b.state.actor.id, b.state.actor.name = { "Gale" }, "gale", "Gale"; b.tick(); b.tick()
+    said = #b.spoken; b.combat.review(gob); b.tick(0.6); b.tick(0.6)
+    check(#b.spoken == said, "the next character does not aim it: " .. b.last())
+    -- On oneself: no word until the game readies it.
+    b = fight({ selfCast = function(spell) return spell:find("^Shout_") ~= nil end })
+    said = #b.spoken
+    b.combat.chose("Shout_Hide_BonusAction", "Hide"); b.tick(0.1); b.tick(0.5); b.combat.review(gob); b.tick(0.6); b.tick(0.6)
+    check(#b.spoken == said, "Hide, done at once, is not to be confirmed: " .. b.last())
+    b.combat.chose("Shout_BladeWard", "Blade Ward"); b.tick(0.1)
+    b.armed = { key = "Shout_BladeWard/0", name = "Blade Ward", spell = "Shout_BladeWard" }; b.tick(0.1)
+    check(#b.spoken == said + 1 and b.last() == "Confirm Blade Ward", "Blade Ward, which waits, is: " .. b.last())
+end
+
+-- A jump's preview that never moves is the answer after a moment: beside a door or a creature the
+-- game keeps the place it has, and the rest ended in "No preview for this target" (2026-12-27).
+do
+    local j
+    j = fixture({ groundOnly = function() return true end, aimArea = function() return true end,
+        pointPreviewMatches = function() return true, nil, { 4, 0, 4 } end })
+    j.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; j.tick()
+    j.preview = { canExecute = true, info = {} }
+    local said = #j.spoken
+    j.combat.restAt({ 4.4, 0, 4.3 })
+    for _ = 1, 4 do j.tick(0.05) end
+    check(#j.spoken == said, "not at once, the preview may still be the last point's")
+    for _ = 1, 9 do j.tick(0.05) end
+    check(j.last() == "can be used here", "then it is said: " .. j.last())
+    -- Slow frames: the time alone is not enough.
+    said = #j.spoken; j.combat.restAt({ 4.3, 0, 4.4 }); j.tick(0.2); j.tick(0.2)
+    check(#j.spoken == said, "two slow frames do not make it settled")
+end
+
+-- A cone's set is taken once the character has turned to the aim: read before, "catches nobody" was
+-- said of a goblin a step away (2026-12-27, the facings of that log).
+do
+    local function vm(props) return { GetProperty = function(_, key) return props[key] end } end
+    local saved = { Ext = _G.Ext, Nav = _G.Nav }
+    local now, post, vrak = 0, nil, { Uuid = { EntityUuid = "vrak" }, Health = { Hp = 23, MaxHp = 27 }, IsCharacter = {} }
+    local set, aimed = {}, { 393.25, 33, -31.75 }
+    local function facing(y, w) return { 0, y, 0, w } end
+    local me = { Uuid = { EntityUuid = "wyll" }, Transform = { Transform = { RotationQuat = facing(0.5296, 0.8482) } },
+        SpellCastIsCasting = { Cast = { ClientSpellCastTargeting = { Target = { Position = aimed } },
+            ClientSpellPreviewHighlights = { Highlights = set } } } }
+    local player = vm({ SelectedCharacter = vm({ EntityUUID = "wyll", Name = "Wyll" }), UIData = vm({}) })
+    local hud = { Type = "ls::UIWidget", GetProperty = function(_, key) return ({ Name = "HotBar", DataContext = vm({ CurrentPlayer = player }) })[key] end }
+    _G.Ext = { UI = { GetRoot = function() return { Type = "Canvas", VisualChildrenCount = 1, VisualChild = function() return hud end } end },
+        Entity = { Get = function(id) return id == "wyll" and me or nil end, Unsubscribe = function() post = nil end,
+            OnSystemPostUpdate = function(name, fn) assert(name == "ClientSpellPreview"); post = fn; return 1 end },
+        Utils = { MonotonicTime = function() return now end, PrintError = function(line) error(line) end } }
+    _G.Nav = { nameOf = function(e) return e.Uuid.EntityUuid end, positionOf = function(e) return e == me and { 392.25, 33, -31.25 } or { 393.25, 33, -31.75 } end }
+    local h = module("a11y-combat-host").new()
+    local answer
+    local function frame(dt) now = now + (dt or 16); if post then post() end end
+    local function watch(want) answer = nil; h.watchArea(want, function(list, raw, info) answer = { n = #list, info = info } end) end
+    watch({ point = aimed, zone = true, turn = true }); frame()
+    check(answer == nil, "not while it faces elsewhere")
+    me.Transform.Transform.RotationQuat = facing(0.8, 0.6); frame(); check(answer == nil, "nor half-way")
+    -- Turned: facing = the bearing of the aim, 116.6 degrees, on the model's -z.
+    local yaw = math.rad(116.565 - 180) / 2
+    me.Transform.Transform.RotationQuat = facing(math.sin(yaw), math.cos(yaw)); frame()
+    check(answer == nil, "the set of the first turned frame may still be the last one's")
+    set[1] = vrak; frame(); check(answer == nil, "a set that changed is looked at again"); frame()
+    check(answer and answer.n == 1, "then the goblin is caught")
+    -- One still turning, however long, names nobody of the last direction (answered as it stood
+    -- after 0.8 s until 2026-12-28); a11y-combat gives the watch up.
+    me.Transform.Transform.RotationQuat = facing(0.5296, 0.8482)
+    watch({ point = aimed, zone = true, turn = true }); for _ = 1, 90 do frame() end; check(answer == nil, "never before it has turned")
+    -- The game's own aim, up to a metre beside ours, is what it turns to: 27 degrees apart here.
+    me.Transform.Transform.RotationQuat = facing(math.sin(yaw), math.cos(yaw))
+    watch({ point = { 393.25, 33, -31.25 }, zone = true, turn = true }); frame(); frame()
+    check(answer and answer.n == 1, "turned to the game's aim, not to our point beside it")
+    -- The neighbour: a blast at a point does not depend on the facing.
+    watch({ point = aimed }); frame(); check(answer and answer.n == 1, "an area at a point answers at once")
+    _G.Ext, _G.Nav = saved.Ext, saved.Nav
+end
+
+-- The opportunity attack warning of the walk to a firing spot comes late from the game, and may
+-- still be the last target's at first: it is said once it has stood for the three updates the game
+-- needs to work it out, however slow they are, and only for a walk (2026-12-27:
+-- three walks that provoked had none at the step, two shots with no walk had one).
+do
+    local W = "provokes attacks of opportunity"
+    local b = fixture({ firingSpot = function() return nil end }); b.position = { 0, 0, 0 }; b.combat.asks = function() return true end
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true
+    local zurk = { id = "zurk", entity = "ZURK", name = "Zurk", kind = "enemies" }
+    b.armed = { key = "Projectile_EldritchBlast/0", name = "Eldritch Blast", spell = "Projectile_EldritchBlast" }; b.tick()
+    b.preview = { canExecute = true, hit = 42, info = {} }
+    b.firing = { point = { 2, 0, 0 }, distance = 2, walk = 2.2, rise = 0 }
+    local function step() b.combat.review(zurk); b.tick(0.25); b.tick(0.25) end
+    step(); check(b.last() == "firing spot route 2.2 m, 42% to hit", "the answer: " .. b.last())
+    b.preview.aoo = true; b.tick(0.25); b.tick(0.01); b.tick(0.01); check(b.last() ~= W, "not before three updates")
+    b.tick(0.01); check(b.last() == W and b.queued[#b.queued] == W, "then it follows: " .. b.last())
+    local said = #b.spoken; for _ = 1, 6 do b.tick(0.25) end; check(#b.spoken == said, "once")
+    b.combat.action("interactReview", { item = zurk })
+    check(b.last():find(W, 1, true), "the question names it as ever: " .. b.last())
+    -- Left over from the target before: gone before it has held.
+    step(); check(not b.last():find(W, 1, true), "not in the step's own answer: " .. b.last())
+    said = #b.spoken; b.preview.aoo = nil; for _ = 1, 4 do b.tick(0.25) end
+    check(#b.spoken == said, "one that goes away is not said: " .. b.last())
+    -- With no walk nothing provokes, nor with an action the game refuses.
+    b.firing, b.preview.aoo = nil, true; step(); said = #b.spoken; for _ = 1, 4 do b.tick(0.25) end
+    check(#b.spoken == said and b.last() == "42% to hit", "no walk, no warning: " .. b.last())
+    b.firing = { point = { 9, 0, 0 }, distance = 9, walk = 9.5, rise = 0 }
+    b.preview = { canExecute = false, aoo = true, info = { "Not enough movement" } }; step(); said = #b.spoken
+    for _ = 1, 4 do b.tick(0.25) end
+    check(#b.spoken == said and not b.last():find(W, 1, true), "nor when refused: " .. b.last())
+end
+
+-- The character the game selects as a fight ends is named after the fight's last lines, not over
+-- them ("lenar" cut off the kill, 2026-12-27); one picked later interrupts as ever.
+do
+    local b = fixture()
+    b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Wyll" }, true
+    b.state.actor.id, b.state.actor.name = "wyll", "Wyll"; b.tick(1); b.tick(3)
+    b.lines[1], b.kinds[1] = "Bear killed Zurk.", ""
+    b.state.inCombat = false; b.tick(0.25)
+    b.state.actor.id, b.state.actor.name = "lenar", "lenar"; b.tick(0.4); b.tick(0.4)
+    check(b.last() == "lenar" and b.queued[#b.queued] == "lenar", "the name waits its turn: " .. b.last())
+    local queued = #b.queued
+    b.tick(3); b.state.actor.id, b.state.actor.name = "gale", "Gale"; b.tick(0.4); b.tick(0.4)
+    check(b.last() == "Gale" and #b.queued == queued, "a later choice is said at once: " .. b.last())
+end
+
+-- A landing the game moves aside, off a creature, is answered; one still far off is not taken for it.
+do
+    local j
+    j = fixture({ groundOnly = function() return true end, aimArea = function() return true end,
+        pointPreviewMatches = function(p) local t = j.target; return math.sqrt((t[1] - p[1]) ^ 2 + (t[3] - p[3]) ^ 2) <= 1, "elsewhere", { t[1], t[2], t[3] } end })
+    j.armed = { key = "Projectile_Jump/0", name = "Jump", spell = "Projectile_Jump" }; j.tick()
+    j.preview, j.target = { canExecute = true, info = {} }, { 382.8, 33, -24.2 }
+    local said = #j.spoken
+    j.combat.restAt({ 383.9, 33, -24.2 }); for _ = 1, 4 do j.tick(0.05) end
+    check(#j.spoken == said, "not at once")
+    for _ = 1, 9 do j.tick(0.05) end; check(j.last() == "can be used here", "1.1 m aside, resting there: " .. j.last())
+    j.combat.restAt({ 387, 33, -24.2 }); for _ = 1, 24 do j.tick(0.05) end
+    check(j.last() == "No preview for this target", "4 m off is another spot's: " .. j.last())
+    j.target = { 387, 36, -24.2 }; j.combat.restAt({ 388.5, 33, -24.2 }); said = #j.spoken; for _ = 1, 15 do j.tick(0.05) end
+    check(#j.spoken == said, "nor is one on another level")
 end
 
 -- The threat key: who can attack the planned spot next turn, else the character's own, by name.
@@ -1399,7 +2254,7 @@ do
     local saved = { Ext = _G.Ext, Nav = _G.Nav }
     local routes = 0
     _G.Ext = { UI = { GetRoot = function() return root end }, Entity = { Get = function(u) return entities[u] end },
-        Stats = { Get = function() return nil end } }
+        Stats = { Get = function() return nil end }, Utils = { MonotonicTime = function() return 1000 end } }
     _G.Nav = { nameOf = function(e) return e.Uuid.EntityUuid end,
         positionOf = function(e) return e == me and { 0, 0, 0 } or { 10, 0, 0 } end }
     _G.WorldUI = { host = { path = function() routes = routes + 1; return { reached = true, cost = 7 } end } }
@@ -1421,6 +2276,17 @@ do
     check(r.firing and r.firing.walk == 7 and r.firing.rise == 2, "a firing spot 6 m off, walked 7 m")
     r = h.aimReadings(imp, "Projectile_FireBolt")
     check(routes == 1, "the walk there is asked once")
+    check(r.firing.hazard == nil, "a clean walk names no hazard")
+    -- Grease poured on the way while nobody moved: found once the kept route is a second old.
+    local clock, realTime = h.time(), h.time
+    h.time = function() return clock end
+    _G.WorldUI.host.path = function() routes = routes + 1; return { reached = true, cost = 7, nodes = { { 6, 2, 0 } } } end
+    _G.WorldUI.host.hazardOnRoute = function() return { name = "Grease", ends = true, at = 7 } end
+    clock = clock + 1.5
+    r = h.aimReadings(imp, "Projectile_FireBolt")
+    check(routes == 2 and r.firing.hazard and r.firing.hazard.name == "Grease" and r.firing.walk == 7,
+        "the hazard on the walk to the firing spot")
+    h.time = realTime
     -- An action aimed at a point walks to the cast's start first (h.takeoff): the game's route
     -- there and the hazard on it; nothing when it goes from where the character stands.
     _G.WorldUI.host.path = function() return { reached = true, cost = 6.5, nodes = { { 6, 2, 0 } } } end
@@ -1433,6 +2299,29 @@ do
     _G.WorldUI.host.path = function() return { reached = false } end
     off = h.takeoff()
     check(off and off.walk == nil and off.hazard == nil and off.distance == 6, "without a route, only the straight line")
+    -- Outside a fight the length is the game's own, when its walk ends at the spot: Speak with Dead
+    -- of 2026-12-11 (log-127-aim-frames, 118325.850), PathDistance 1.64, PathId -1337 once searched,
+    -- where our route said 7.4. Task and character as CharacterTask.h and the recording have them.
+    do
+        local game = assert(loadfile(arg[1] .. "/tests/game-fixture.lua"))().new()
+        local stop = game.struct("ecl::CharacterTaskData", { PreviewPosition = game.raw({ 6, 2, 0 }) })
+        local spellTask = game.struct("ecl::CharacterTask_Spell", { PathId = -1337, PathDistance = 1.64, EndData = stop })
+        me.ClientCharacter = game.hand(game.struct("ecl::Character", { InputController =
+            game.struct("ecl::InputController", { PreviewTask = spellTask }) }))
+        _G.WorldUI.host.path = function() return { reached = true, cost = 7.4, nodes = { { 6, 2, 0 } } } end
+        local function lengths() return h.aimReadings(imp, "Projectile_FireBolt").firing.walk, h.takeoff().walk end
+        local shot, jump = lengths()
+        check(shot == 1.64 and jump == 1.64, "outside a fight the walk is as long as the game says: " .. tostring(shot) .. ", " .. tostring(jump))
+        check(h.takeoff().hazard and h.takeoff().hazard.name == "Fire", "the hazard on it is still found on our route")
+        clock = clock + 2; h.time = function() return clock end
+        spellTask.props.PathId = 738; shot, jump = lengths()
+        check(shot == 7.4 and jump == 7.4, "a search under way still holds the last length")
+        spellTask.props.PathId = -1337; stop.props.PreviewPosition = game.raw({ 6, 2, 6.7 }); shot, jump = lengths()
+        check(shot == 7.4 and jump == 7.4, "nor a walk that ends 6.7 m beside the spot")
+        stop.props.PreviewPosition = game.raw({ 6, 2, 0 }); me.CombatParticipant = { CombatHandle = "fight" }; shot, jump = lengths()
+        check(shot == 7.4 and jump == 7.4, "in a fight ours stands, to compare with the movement left")
+        me.CombatParticipant, me.ClientCharacter, h.time = nil, nil, realTime
+    end
     targeting.CastStartPosition = { 0.5, 0, 0 }
     check(h.takeoff() == nil, "a take-off where the character stands is none")
     targeting.CastStartPosition = { 6, 2, 0 }
@@ -1445,6 +2334,35 @@ do
     preview.TaskType, preview.Spell = "Spell", { Prototype = "Projectile_FireBolt" }
     check(h.previewMatches(imp, "Projectile_FireBolt") == true, "the readied spell's own task is")
     check(h.previewMatches(mari, "Projectile_FireBolt") == false, "but not for another creature")
+    -- Magic Missile looks for a way round what blocks it, and shows the blocked flight until it
+    -- is found: that "blocked" waits until the game's search is over; another spell's does not.
+    do
+        local clock, realTime = 50, h.time
+        h.time = function() return clock end
+        preview.TaskType, preview.Target, preview.Result = "Spell", { Target = imp }, { Target = { Target = imp } }
+        preview.TaskInfo = { Succeeded = true, Error = 0, Texts = {} }
+        preview.MoveInSpellRangeCache = { Solution = {} }
+        targeting.CastStartPosition = { 0, 1, 0 }
+        local function frame(at) clock = at; h.frame(true); h.frame(false); return h.answerSettled() end
+        preview.Spell = { Prototype = "Projectile_MagicMissile" }
+        entry.PathInterrupted, entry.field_9 = true, false
+        frame(50); frame(50.02)
+        check(frame(50.1) == false and frame(50.7) == false, "Magic Missile's blocked flight waits while the game searches")
+        entry.PathInterrupted, entry.field_9 = false, true
+        frame(50.72)
+        check(frame(50.74) == true, "and the answer is taken as soon as the way is found")
+        entry.PathInterrupted, entry.field_9 = true, false
+        check(frame(60) == false and frame(60.02) == false, "a second block waits on its own")
+        entry.field_9 = true
+        check(frame(60.04) == true, "the search over with no way found, it is blocked at once")
+        preview.Spell = { Prototype = "Projectile_FireBolt" }
+        frame(70)
+        check(frame(70.02) == true, "a spell with one straight flight, which searches none, as well")
+        entry.PathInterrupted, entry.field_9 = false, nil
+        targeting.CastStartPosition = { 6, 2, 0 }
+        h.time = realTime
+        preview.Result, preview.TaskInfo, preview.MoveInSpellRangeCache = nil, nil, nil
+    end
     -- A cast with no phase to read is not one under way; a preparing phase is a readied action.
     check(h.casting() == false, "a cast without a phase is not under way")
     cast.ClientSpellCastState = { CastPhase = "PrepareUpdate" }
@@ -1606,6 +2524,26 @@ do
     armed = h.armed()
     check(armed and armed.key == scrollKey and armed.spell == "Teleportation_Revivify_Scroll",
         "a scroll aims with the cast's spell and keeps its slot key")
+    -- A spell cast at a higher level: the slot keeps the lowest, the cast names the spell of the
+    -- level, whose own count of targets counts.
+    local stats = { Projectile_MagicMissile_2 = { RootSpellID = "Projectile_MagicMissile", PowerLevel = 2, AmountOfTargets = "4" },
+        Projectile_Scorch_2 = { RootSpellID = "Projectile_Scorch", PowerLevel = 2, AmountOfTargets = "LevelMapValue(Scorch)" } }
+    _G.Ext.Stats = { Get = function(id) return stats[id] end }
+    local function missile(id, cast)
+        uiData.ActiveSlot = vm({ SlotIndex = 3, Content = vm({ Name = "Magic Missile", PrototypeID = id, SpellSlotLevel = 1,
+            MaxTargets = 3, SpellUpcast = { vm({}), vm({}) } }) })
+        me.SpellCastIsCasting = cast and { Cast = { ClientSpellCastState = { Spell = { Prototype = cast } } } } or nil
+        local a, t = h.armed(), h.targeting()
+        return a.key, a.spell, a.levels, a.level, a.castLevel, t.max
+    end
+    local function row(...) local t = table.pack(...); for i = 1, t.n do t[i] = tostring(t[i]) end; return table.concat(t, " ") end
+    local MM = "Projectile_MagicMissile"
+    check(row(missile(MM, MM .. "_2")) == MM .. "/1 " .. MM .. " true 1 2 4", "level 2: " .. row(missile(MM, MM .. "_2")))
+    check(row(missile(MM, MM)) == MM .. "/1 " .. MM .. " true 1 1 3", "level 1: " .. row(missile(MM, MM)))
+    check(row(missile(MM, nil)) == MM .. "/1 " .. MM .. " true 1 nil 3", "no cast yet: " .. row(missile(MM, nil)))
+    check(row(missile(MM, "Target_MainHandAttack")) == MM .. "/1 " .. MM .. " true 1 nil 3", "another action's cast is not its level")
+    check(row(missile("Projectile_Scorch", "Projectile_Scorch_2")):find("2 3$"), "a count given as a formula stays the slot's")
+    _G.Ext.Stats = nil
     me.SpellCastIsCasting = nil
     uiData.ActiveSlot = spellSlot
     h.aim(me)
@@ -1630,6 +2568,14 @@ do
     keyboardMode = false
     h.aim(me); postUpdate()
     check(hovers[3] and hovers[3].e == nil and hovers[3].p[1] == 4, "on the pad an entity aim leaves the stepped point in place")
+    -- On the pad the game's cursor is at a planned spot already; a way asked about in passing ends
+    -- elsewhere (beside the one the stick is on), so there the hover names its end.
+    h.aimPoint(nil)
+    local before = #hovers
+    h.previewWalk({ 6, 0, 3 }); postUpdate(); check(#hovers == before, "on the pad a planned spot is the game's own")
+    h.previewWalk({ 7, 0, 3 }, true); postUpdate()
+    check(hovers[#hovers].p[1] == 7 and hovers[#hovers].e == nil, "a way in passing is hovered at its end")
+    h.previewWalk(nil); before = #hovers; postUpdate(); check(#hovers == before, "and let go")
     keyboardMode = true
     -- A click is the game's own Action1 event, pressed and a frame later released, on what the
     -- hover names; no raw click is injected (it dies while the keyboard and mouse belong to no
@@ -1657,12 +2603,74 @@ do
     check(rests == 6 and #fired == 0 and outcome and outcome.ok == false
         and outcome.why == "The game's pointer lies on its interface, with no free spot to rest it",
         "every spot tried, nothing clicked, and the caller told why: " .. rests .. " " .. tostring(outcome and outcome.why))
+    -- A hover on the ground takes the pointer off the interface too (2026-12-28: on the minimap after
+    -- another window, no spot had a preview); one on a creature leaves it where it lies.
+    do
+        local at, over = nil, function(x) return x == nil or x == 500 end
+        Ext.Graph.MouseOver = function() return { OverUI = over(at), Element = over(at) and {} or nil, Width = 1000, Height = 800 } end
+        Ext.Input.RestCursor = function(x) at = x; rests = rests + 1; return true, true, "rested" end
+        rests = 0
+        h.aim(me); for _ = 1, 6 do frame() end
+        check(rests == 0, "a creature is hovered with the pointer where it lies")
+        h.previewWalk({ 3, 0, 3 }); for _ = 1, 10 do frame() end
+        check(rests == 2 and at == 350, "for a spot it goes to the first free place of the world: " .. rests .. " " .. tostring(at))
+        h.previewWalk({ 4, 0, 3 }); for _ = 1, 6 do frame() end
+        check(rests == 2, "and stays there for the next spot")
+        at, over = nil, function() return true end; rests = 0
+        h.previewWalk({ 5, 0, 3 }); for _ = 1, 40 do frame() end
+        check(rests == 6 and #nextTicks == 0, "with no free place it is tried once each, and ends: " .. rests)
+        h.previewWalk(nil); h.aim(nil)
+    end
     Ext.Graph.MouseOver, Ext.Input.RestCursor = nil, nil
     outcome = nil
     check(h.useOn(me, function(ok) outcome = ok end), "the keyboard clicks again")
     frame(); frame(); frame()
     check(outcome == true and table.concat(fired, " ") == "Action1+ Action1-", "and the caller is told the click went")
     fired = {}
+    -- Whether the game took the click, by the states logged on 2026-12-28 (asks, 529737.144 to
+    -- 531109.638): a target more in the cast's list at update 2, or the running task at 3; one it
+    -- refuses changes nothing. An older extender's or a character that cannot be read: as before.
+    do
+        local kept = { me.ClientCharacter, me.SpellCastIsCasting, h.time }
+        local clock = 1000
+        h.time = function() clock = clock + 0.001; return clock end
+        local controller, targets = { IsNewTaskStarted = false }, {}
+        me.ClientCharacter = { InputController = controller }
+        me.SpellCastIsCasting = { Cast = { ClientSpellCastTargeting = { Targets = targets } } }
+        local told
+        local function use() told = {}; check(h.useOn(me, function(ok, why, sure) told[#told + 1] = { ok = ok, why = why, sure = sure } end), "a click") end
+        local function frames(n) for _ = 1, n do frame() end end
+        use(); frames(4); check(#told == 0, "a click that has gone says nothing yet")
+        targets[1] = {}; frames(1); check(#told == 1 and told[1].ok == true and told[1].sure == true, "a target taken is the game's yes")
+        frames(80); check(#told == 1, "told once")
+        use(); frames(4); controller.RunningTask = { Flags = "ecl::CharacterTaskFlags(IgnoreAP,IsExecuting)" }; controller.IsNewTaskStarted = true
+        frames(1); check(#told == 1 and told[1].ok, "and so is the task it became")
+        -- The attack before still running: only a new task or target is this click's.
+        controller.IsNewTaskStarted = false
+        use(); frames(12); check(#told == 0, "the last attack still running is no sign")
+        controller.RunningTask = nil; frames(10)
+        check(#told == 1 and told[1].ok == false and told[1].sure == true and told[1].why == nil, "one that changes nothing was not taken")
+        frames(5); targets[2] = {}; frames(1)
+        check(#told == 2 and told[2].ok == true, "a sign that comes late is still told")
+        use(); frames(3); local older = told; use(); frames(3); targets[3] = {}; frames(30)
+        check(#older == 0 and #told == 1, "a newer click takes the watch over")
+        use(); frames(3); clock = clock + 5; frames(40); check(#told == 1 and #nextTicks == 0, "and the watch ends")
+        -- Refused, and then something else is ordered: its task is not the click's (review, 2026-12-28).
+        use(); frames(19); check(#told == 1 and told[1].ok == false, "refused")
+        h.moveTo({ 9, 0, 9 }); controller.RunningTask = { Flags = "ecl::CharacterTaskFlags(IsExecuting)" }; controller.IsNewTaskStarted = true
+        frames(12); check(#told == 1, "a walk ordered after it is not the attack: " .. #told)
+        controller.RunningTask, controller.IsNewTaskStarted = nil, false; h.aim(nil); frames(5)
+        -- A walk still waiting for its answer gives way to a newer aim, at once and without a word.
+        do
+            local matches, walk = h.walkPreviewMatches, nil
+            h.walkPreviewMatches = function() return false, "MoveTo", nil, {} end
+            h.moveTo({ 7, 0, 7 }, function(ok, why) walk = { ok, why } end); frames(3); check(walk == nil, "the walk waits")
+            h.aim(me); frames(2); check(walk and walk[1] == false and walk[2] == "", "a newer aim takes its place")
+            h.walkPreviewMatches = matches; h.aim(nil); frames(5)
+        end
+        me.ClientCharacter, me.SpellCastIsCasting, h.time = kept[1], kept[2], kept[3]
+        fired = {}
+    end
     -- The menu: the game's ContextMenu event, the same way out of a fight.
     fired = {}
     local fighting = me.CombatParticipant; me.CombatParticipant = nil
@@ -1709,6 +2717,38 @@ do
         "the readied action is cancelled and the point clicked: " .. cancelled .. " " .. table.concat(fired, " "))
     postUpdate()
     check(hovers[#hovers].e == nil and hovers[#hovers].p[1] == 7, "the hover names the point walked to")
+    -- With someone to tell, the game's answer for the walk comes first, and only once it has finished
+    -- its search for this very point (PathId, StartTargetInfo); the HUD's copy only once it agrees with
+    -- the task's own verdict. Refused, nothing is clicked and the reason is told.
+    do
+        local kept, clock = { h.answerSettled, h.preview, h.time, selected = me.ClientCharacter }, 1000
+        local task = { TaskType = "MoveTo", Target = { Position = { 3, 0.2, 4 } }, StartTargetInfo = { Position = { 9, 0, 9 } },
+            PathId = -1337, CanReachTarget = false, TaskInfo = { Succeeded = false } }
+        local hud, told = { canExecute = false, info = { "Not enough movement" } }, nil
+        me.ClientCharacter = { InputController = { PreviewTask = task } }
+        h.time = function() return clock end
+        h.answerSettled = function() return true end
+        h.preview = function() return hud end
+        local function frames(n) for _ = 1, n do frame() end end
+        local function go() fired, told = {}, nil; return h.moveTo({ 3, 0, 4 }, function(ok, why, noWay) told = { ok = ok, why = why, noWay = noWay } end) end
+        check(go(), "a walk with someone to tell is under way")
+        frames(5); check(#fired == 0 and told == nil, "the last goal's answer is not taken for this one's")
+        task.StartTargetInfo, task.PathId = { Position = { 3, 0.2, 4 } }, 77
+        frames(5); check(#fired == 0 and told == nil, "nor any while the game still searches")
+        task.PathId = -1337
+        frames(2); check(#fired == 0 and told and told.ok == false and told.noWay == true and told.why == "Target point is not reachable",
+            "the search done, no way there: " .. tostring(told and told.why))
+        task.CanReachTarget, task.TaskInfo.Succeeded = true, true
+        go(); frames(5); check(#fired == 0 and told == nil, "the HUD's old no against the task's yes is not taken")
+        hud = { canExecute = true, info = { "Not enough movement" } }
+        frames(6); check(told and told.ok == true and table.concat(fired, " ") == "Action1+ Action1-", "one it allows is clicked")
+        task.TaskInfo.Succeeded, hud = false, { canExecute = false, info = { "Not enough movement" } }
+        go(); frames(3); check(#fired == 0 and told and told.ok == false and told.why == "Not enough movement" and not told.noWay, "another reason is the HUD's")
+        task.PathId = 78
+        go(); frames(3); clock = clock + 1.1; frames(3)
+        check(#fired == 0 and told and told.ok == false, "a search that never ends is not clicked either")
+        h.answerSettled, h.preview, h.time, me.ClientCharacter = kept[1], kept[2], kept[3], kept.selected
+    end
     -- On the pad a move is the pad's own A on the point.
     keyboardMode = false
     local taps = {}
@@ -1719,6 +2759,120 @@ do
     frame(); frame(); frame()
     check(#taps == 1 and taps[1] == 0 and #fired == 0, "on the pad the move is A, no event fired")
     _G.WorldKeys = savedKeys
+    _G.Ext, _G.Nav = saved.Ext, saved.Nav
+end
+-- Examine through the game's own menu, on the character the player steers: the row is known by its
+-- kind (TargetActionType 22), not by its words, nor by its number in this menu, which another row
+-- could have. Rows and numbers from the log of 2026-12-10 ("Gruppierung aufheben=0,
+-- Taschendiebstahl=1, Untersuchen=2"); the kinds from the program's table of names and the fields from
+-- the row's view model there (Header a String, ActionId an Int32, TargetActionType a UInt32).
+do
+    local game = assert(loadfile(root .. "/tests/game-fixture.lua"))().new()
+    local function element(name, props, children)
+        local e = game.view(name, props, children)
+        e.props.VisualChildrenCount = #(children or {})
+        e.VisualChild = function(_, i) return game.hand(children[i]) end
+        return e
+    end
+    local rows
+    local function menuRow(words, id, kind, enabled)
+        return element("ls.ContextMenuItem", { IsEnabled = enabled ~= false,
+            Header = game.view("the row's view model", { Header = words, ActionId = id, TargetActionType = kind }) })
+    end
+    local menu = element("ls.ContextMenu", { IsOpen = true }, {})
+    menu.VisualChild = function(_, i) return game.hand(rows[i]) end
+    local world = element("ls::UIWidget", { Name = "WorldContextMenu", ContextName = game.none }, {
+        element("Grid", { Name = "WorldContextEntity", ContextMenu = menu }) })
+    local canvas = element("Canvas", {}, { world })
+    local gale = game.entity({ Uuid = game.struct("Uuid", { EntityUuid = "gale" }) })
+    local saved = { Ext = _G.Ext, Nav = _G.Nav }
+    local ran, said, nextTicks = {}, {}, {}
+    _G.Ext = { UI = { GetRoot = function() return game.hand(canvas) end }, Entity = { OnSystemPostUpdate = function() return 1 end },
+        Navigation = { CanOwnInput = function() return true end }, Graph = { CanOwnPad = function() return false end,
+            RunCommand = function(row) ran[#ran + 1] = game.behind(row); return true end,
+            Read = function(object, name) local value = game.behind(object).props[name]; return value ~= nil, value end,
+            SetControlValue = function(object, name, value) game.behind(object).props[name] = value; return true end },
+        Input = { FireInputEvent = function() return true, "id=1" end }, Loca = { GetTranslatedString = function() return "" end },
+        Utils = { Print = function() end, PrintError = function(line) error(line) end, MonotonicTime = function() return 1000 end },
+        OnNextTick = function(fn) nextTicks[#nextTicks + 1] = fn end }
+    _G.Nav = { say = function(line) said[#said + 1] = line end, nameOf = function() return "Gale" end, positionOf = function() return { 0, 0, 0 } end }
+    local savedInventory = _G.InventoryGraph
+    _G.InventoryGraph = module("a11y-graph-inventory")
+    local h = module("a11y-combat-host").new()
+    local function examine(list)
+        rows, ran, said = list, {}, {}
+        menu.props.IsOpen = true
+        menu.props.VisualChildrenCount = #rows
+        game.update(function() check(h.examine(game.hand(gale)), "examining is under way") end)
+        for _ = 1, 10 do
+            local run = nextTicks; nextTicks = {}
+            game.update(function() for _, fn in ipairs(run) do fn() end end)
+        end
+    end
+    local ungroup, steal = menuRow("Gruppierung aufheben", 0, 14), menuRow("Taschendiebstahl", 1, 15)
+    local inspect = menuRow("Untersuchen", 2, 22)
+    examine({ ungroup, steal, inspect })
+    check(menu.props.IsOpen == false, "and the menu it came from is closed")
+    check(#ran == 1 and ran[1] == inspect and #said == 0, "the row whose kind is Examine is run: " .. #ran .. " " .. tostring(said[1]))
+    examine({ menuRow("Untersuchen", 22, 15), inspect })
+    check(#ran == 1 and ran[1] == inspect, "neither the words nor the row's number make it one")
+    examine({ ungroup, menuRow("Untersuchen", 2, 22, false) })
+    check(#ran == 0 and said[1] == "Inspection unavailable", "one switched off is not run, and that is said: " .. tostring(said[1]))
+    _G.Ext, _G.Nav, _G.InventoryGraph = saved.Ext, saved.Nav, savedInventory
+end
+-- A fighter out of sight is examined by the portrait: the turn order's command makes it the target, then
+-- the examine key's own command runs, if the game has it enabled. Fields from TurnOrderLib.xaml
+-- (ShowGameobjectInTarget, HideGameobjectInTarget with the portrait's own data) and CursorText.xaml.
+do
+    local game = assert(loadfile(root .. "/tests/game-fixture.lua"))().new()
+    local function element(name, props, children)
+        local e = game.view(name, props, children)
+        e.props.VisualChildrenCount = #(children or {})
+        e.VisualChild = function(_, i) return game.hand(children[i]) end
+        return e
+    end
+    local done, ran, said, nextTicks, clock = {}, 0, {}, {}, 1000
+    local zurk = game.view("ls.VMCharacter", { EntityUUID = "zurk", PlayerRelation = "Enemy" })
+    local player = game.view("ls.VMPlayer", { CurrentRegularOrCombatTurnTarget = game.none, SelectedCharacter = game.none })
+    local answers = true
+    local function command(kind)
+        return game.raw({ CanExecute = function() return true end, Execute = function(_, who)
+            done[#done + 1] = kind .. " " .. tostring(who:GetProperty("EntityUUID"))
+            if answers then player.props.CurrentRegularOrCombatTurnTarget = kind == "show" and zurk or game.none end
+        end })
+    end
+    local order = game.view("ls.DCCombatants", { ShowGameobjectInTarget = command("show"), HideGameobjectInTarget = command("hide"),
+        Combatants = game.list("Noesis::BaseCollection", { game.view("ls.VMCombatant", { CurrentCombatant = zurk, Order = 1 }) }) })
+    local input = element("ls.LSInputBinding", { Name = "ExamineInput", IsEnabled = true })
+    local canvas = element("Canvas", {}, {
+        element("ls::UIWidget", { Name = "Combatants", ContextName = "Combatants", DataContext = order }),
+        element("ls::UIWidget", { Name = "HotBar", ContextName = "HotBar", DataContext = game.view("ls.DCHotBar", { CurrentPlayer = player }) }),
+        element("ls::UIWidget", { Name = "CursorText", ContextName = "CursorText" }, { input }) })
+    local saved = { Ext = _G.Ext, Nav = _G.Nav }
+    _G.Ext = { UI = { GetRoot = function() return game.hand(canvas) end }, Entity = { OnSystemPostUpdate = function() return 1 end, Get = function() end },
+        Navigation = { CanOwnInput = function() return true end }, Graph = { CanOwnPad = function() return false end,
+            RunCommand = function(o) ran = ran + 1; return game.behind(o) == input end },
+        Loca = { GetTranslatedString = function() return "" end }, Utils = { Print = function() end, PrintError = function(line) error(line) end,
+            MonotonicTime = function() return clock end }, OnNextTick = function(fn) nextTicks[#nextTicks + 1] = fn end }
+    _G.Nav = { say = function(line) said[#said + 1] = line end, nameOf = function() return "Zurk" end, positionOf = function() end }
+    local h = module("a11y-combat-host").new()
+    local function press(id)
+        done, ran, said = {}, 0, {}
+        local ok; game.update(function() ok = h.examinePortrait(id) end)
+        for _ = 1, 80 do
+            clock = clock + 16
+            local due = nextTicks; nextTicks = {}
+            game.update(function() for _, fn in ipairs(due) do fn() end end)
+        end
+        return ok
+    end
+    check(press("zurk") and ran == 1 and table.concat(done, ",") == "show zurk,hide zurk" and #said == 0,
+        "shown as the target, examined once, let go: " .. ran .. " " .. table.concat(done, ",") .. " " .. tostring(said[1]))
+    input.props.IsEnabled = false
+    check(press("zurk") and ran == 0 and done[2] == "hide zurk" and said[1] == "Inspection unavailable", "what the game does not let is not run, and is said")
+    input.props.IsEnabled, answers = true, false
+    check(press("zurk") and ran == 0 and #said == 1, "nor is anyone else examined when it never becomes the target")
+    check(not press("birka") and #done == 0, "one without a portrait is not examined this way")
     _G.Ext, _G.Nav = saved.Ext, saved.Nav
 end
 -- The combat log is followed by its entries, not their places: the game inserts a late damage
@@ -2024,6 +3178,60 @@ do
     check(g.last() == "Gale can level up" and #g.spoken == before + 1, "the next level is said again: " .. g.last())
 end
 
+-- What is said of a click waits for the game's word on it (the host's awaitTaken: ok, no reason, sure).
+-- The case refused is the Fire Bolt of 2026-12-28, 531108.838: "Fire Bolt on Eagle Eye Neem" was said at
+-- the key press, its refusal a second later.
+do
+    local tg
+    local m = fixture({ targeting = function() return tg end })
+    m.clicks = {}
+    m.tick()
+    m.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }
+    m.tick()
+    local neem = { id = "neem", entity = "NEEM", name = "Neem", kind = "enemies", position = { 1, 0, 1 } }
+    m.combat.review(neem); m.tick(); m.tick()
+    m.preview = { canExecute = true, info = {}, hit = 70 }
+    local function press() m.clicks = {}; m.combat.action("interactReview", { item = neem }); return m.clicks[1] end
+    local said = #m.spoken
+    local click = press()
+    check(click and #m.spoken == said, "nothing is said before the game has answered: " .. m.last())
+    click(true, nil, true)
+    check(#m.spoken == said + 1 and m.last() == "Fire Bolt on Neem", "taken, the use is said: " .. m.last())
+    click = press(); said = #m.spoken
+    m.preview = { canExecute = false, info = { "Target is too far!" } }
+    click(false, nil, true)
+    check(#m.spoken == said + 1 and m.last() == "Target is too far!", "not taken, the game's reason alone: " .. m.last())
+    for _ = 1, 10 do m.tick() end
+    check(#m.spoken == said + 1, "and nothing after it: " .. m.last())
+    m.preview = { canExecute = true, info = {}, hit = 70 }
+    click = press(); click(false, nil, true)
+    check(m.last() == "The game refused the action", "with no reason of the game's, that it refused: " .. m.last())
+    click(true, nil, true)
+    check(m.last() == "Fire Bolt on Neem", "a yes that comes late is said after all: " .. m.last())
+    click = press(); click(false, "The game's pointer lies on its interface")
+    check(m.last() == "The game's pointer lies on its interface", "a click never made says why, as before: " .. m.last())
+    -- One target of several, seen in the game's list: said from there, and never called refused later.
+    m.armed = { key = "Projectile_MagicMissile/1", name = "Magic Missile", spell = "Projectile_MagicMissile" }
+    tg = { max = 3, chosen = 0, names = {} }
+    m.tick(); m.combat.review(neem); m.tick(); m.tick()
+    click = press(); said = #m.spoken
+    tg = { max = 3, chosen = 1, names = { "Neem" } }
+    m.tick(); click(true, nil, true)
+    for _ = 1, 12 do m.tick() end
+    check(#m.spoken == said + 1 and m.last() == "Neem, target 1 of 3", "a pick is said once: " .. m.last())
+    -- The default attack the same way.
+    local a = fixture(); a.clicks = {}; a.position = { 0, 0, 0 }
+    a.state.inCombat, a.state.acting, a.state.myTurn = true, { "Tav" }, true; a.tick()
+    a.preview = { canExecute = true, hit = 70, info = {} }
+    local function attack() a.clicks = {}; a.combat.action("interactReview", { item = neem }); for _ = 1, 4 do a.tick(0.25) end; return a.clicks[1] end
+    click, said = attack(), #a.spoken
+    check(click and a.last() ~= "Attacking Neem", "a plain attack waits for the game's word too: " .. a.last())
+    click(true, nil, true)
+    check(#a.spoken == said + 1 and a.last() == "Attacking Neem", "and is said then: " .. a.last())
+    click = attack(); a.preview = { canExecute = false, info = { "Target is out of sight!" } }; click(false, nil, true)
+    check(a.last() == "Target is out of sight!", "or its refusal: " .. a.last())
+end
+
 -- Several targets (Magic Missile's three darts) and a pool of hit points (Sleep's 24), from the
 -- game's own list of the targets taken (host.targeting; seen live 2026-12-15). Each one taken is
 -- said with its place in the count, the click that takes the last is the cast, and Shift+Enter
@@ -2312,14 +3520,14 @@ do
     check(r.last() == "Choose destination." and r.combat.aimsAtGround() and r.combat.status().aim == nil,
         "the second step is said with the game's prompt, and aims at the ground: " .. r.last())
     local used = #r.used
-    r.combat.restAt({ 2, 0, 2 }); r.tick(0.05); r.tick(0.05)
+    r.combat.restAt({ 2, 0, 2 }); for _ = 1, 5 do r.tick(0.05) end
     check(r.last() == "Target is blocked!", "a place the game refuses says its reason alone: " .. r.last())
     check(r.combat.action("interactCursor", { cursor = { 2, 0, 2 } }) and #r.used == used and r.last() == "Target is blocked!",
         "and Enter there clicks nothing: " .. r.last())
     check(r.combat.action("interactReview", { item = body }) and #r.used == used and r.last() == "Choose destination.",
         "I in the second step says what the game asks for: " .. r.last())
     r.preview = { canExecute = true, info = { "Choose destination." } }
-    r.combat.restAt({ 3, 0, 2 }); r.tick(0.05); r.tick(0.05)
+    r.combat.restAt({ 3, 0, 2 }); for _ = 1, 5 do r.tick(0.05) end
     check(r.last() == "can be used here", "a free place: " .. r.last())
     check(r.combat.action("interactCursor", { cursor = { 3, 0, 2 } }) and #r.used == used + 1
         and r.last() == "Scroll of Revivify at the cursor", "Enter uses it there: " .. r.last())
@@ -2404,7 +3612,7 @@ do
         route = function() return { reached = true, cost = 20, nodes = { { 20, 0, 0 } } } end,
         ground = function(p) return p, p[1] end })
     check(j.last():find("^Too far"), "the plan first: " .. j.last())
-    j.tick(); j.tick()
+    for _ = 1, 4 do j.tick() end
     check(j.last() == "provokes attacks of opportunity", "then the game's warning: " .. j.last())
     check(j.walks[#j.walks] == false, "and the preview is let go")
 end
@@ -2447,7 +3655,7 @@ do
     w.key("RETURN")
     check(#w.acted == 0 and w.j.last():find("^Cave exit, Path length, 5.0") and not w.j.last():find("press again", 1, true),
         "Enter on a way out asks in a fight: " .. w.j.last())
-    w.tick(); w.tick()
+    for _ = 1, 4 do w.tick() end
     check(w.j.last() == "provokes attacks of opportunity, press again to confirm", "the warning, then what to press: " .. w.j.last())
     w.key("RETURN"); check(#w.acted == 1, "the second press goes: " .. w.j.last())
     w = both({ confirmBattle = false }, { exit })
@@ -2606,6 +3814,111 @@ do
     check(g.last() == "Tav, selected, acting now; Gale turn ended, can be taken back; Imp enemy", "the order names the marks: " .. g.last())
     g.state.actor = { id = "gale", name = "Gale", ended = true, undo = true }; g.tick(1); g.tick(1)
     check(g.last() == "Gale, turn ended, can be taken back", "one picked under its hourglass is said so: " .. g.last())
+end
+
+-- What the review of 2026-12-28 found.
+do
+    local goblin = { id = "gob", entity = "GOB", name = "Goblin", kind = "enemies", position = { 1, 0, 1 } }
+    local function fight(extra)
+        local b = fixture(extra); b.combat.asks = function() return b.asks ~= false end
+        b.position = { 0, 0, 0 }; b.state.actor.id = "tav"
+        b.state.inCombat, b.state.acting, b.state.myTurn = true, { "Tav" }, true; b.tick(); b.tick()
+        return b
+    end
+    -- Cleave rolls an attack as Ice Knife does (Zone_Cleave, SpellRoll "Attack(...)"), but is a zone:
+    -- with the cursor on a creature it is used at the place, not reviewed again at every Enter.
+    local b = fight({ areaKind = function() return "zone" end, strikesTarget = function() return true end,
+        caught = function() return { { name = "Goblin", side = "enemies" } } end,
+        pointPreviewMatches = function(p) return true, nil, p end })
+    b.preview = { canExecute = true, info = {} }
+    b.armed = { key = "Zone_Cleave/0", name = "Cleave", spell = "Zone_Cleave" }; b.tick()
+    for _ = 1, 2 do b.combat.action("interactCursor", { cursor = { 1, 0, 1 }, under = goblin }); for _ = 1, 9 do b.tick(0.1) end end
+    check(#b.used == 1 and b.used[1][1] == 1, "Cleave is used at the cursor, on a creature too: " .. b.last())
+    -- A click the game did not take leaves the choice from the bar, which the game still holds.
+    b = fight({ holds = function() return true end }); b.clicks = {}
+    b.combat.chose("Projectile_MainHandAttack", "Ranged Attack"); b.tick(); b.tick()
+    b.combat.review(goblin); for _ = 1, 4 do b.tick(0.1) end
+    b.combat.action("interactReview", { item = goblin }); b.combat.action("interactReview", { item = goblin })
+    b.clicks[1](false, nil, true); b.tick(); b.tick()
+    check(b.combat.status().armed == "Ranged Attack", "a refused click keeps the bow: " .. tostring(b.combat.status().armed))
+    b.combat.action("interactReview", { item = goblin }); b.combat.action("interactReview", { item = goblin })
+    b.clicks[2](true, nil, true)
+    check(b.combat.status().chosen == nil, "a taken one ends the choice")
+    -- A shared turn: another's end of turn changes who acts, not whose turn it is; the enemies' turn does.
+    b = fight({ holds = function() return true end })
+    b.state.acting = { "Tav", "Karlach" }; b.tick(); b.tick()
+    b.combat.chose("Projectile_MainHandAttack", "Ranged Attack"); b.tick(); b.tick()
+    b.state.acting = { "Tav" }; b.tick(); b.tick()
+    check(b.combat.status().armed == "Ranged Attack", "Karlach's end of turn leaves Tav's choice")
+    b.state.acting, b.state.myTurn = { "Goblin" }, false; b.tick(); b.tick()
+    check(b.combat.status().armed == nil, "the turn's end lets it go")
+    -- "From there" was heard for a spot since reached: with the setting off, one press uses it.
+    b = fight(); b.asks = false
+    b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+    b.fromThere = { canExecute = true, info = {}, hit = 70 }
+    b.combat.planSpot({ 5, 0, 5 }); b.combat.review(goblin); b.tick(0.1); b.tick(0.1)
+    b.position = { 5, 0, 5 }; for _ = 1, 5 do b.tick() end
+    b.combat.action("interactReview", { item = goblin })
+    check(#b.used == 1, "no question for a spot that is no plan any more: " .. b.last())
+    -- Enter while the game still works out the aimed one's preview waits for it: a refusal shown
+    -- until then is the last target's, or a way round not searched yet (Magic Missile).
+    b = fight()
+    b.armed = { key = "Projectile_MagicMissile/1", name = "Magic Missile", spell = "Projectile_MagicMissile" }; b.tick()
+    b.taskMatch, b.preview = false, { canExecute = false, info = { "Path is interrupted!" } }
+    b.combat.review(goblin); b.tick(0.05); local said = #b.spoken
+    b.combat.action("interactReview", { item = goblin }); b.tick(0.05)
+    check(#b.spoken == said, "no answer before the game's: " .. b.last())
+    b.taskMatch, b.preview = nil, { canExecute = true, hit = 100, info = {} }; b.tick(0.1); b.tick(0.1)
+    check(b.last():find("^Magic Missile on Goblin") and b.last():find("press again", 1, true) and #b.used == 0, "then the question: " .. b.last())
+    b.combat.action("interactReview", { item = goblin }); check(#b.used == 1, "and the next press uses it")
+    -- With the setting off, a press before the opportunity attack warning asks with it; after it, not.
+    for _, late in ipairs({ false, true }) do
+        b = fight(); b.asks = false
+        b.armed = { key = "Projectile_FireBolt/0", name = "Fire Bolt", spell = "Projectile_FireBolt" }; b.tick()
+        b.preview = { canExecute = true, hit = 70, info = {}, aoo = true }
+        b.firing = { point = { 5, 0, 0 }, walk = 5, distance = 5, rise = 0 }
+        b.combat.review(goblin); b.tick(0.05); b.tick(0.05)
+        if late then for _ = 1, 20 do b.tick(0.1) end end
+        b.combat.action("interactReview", { item = goblin })
+        if late then check(#b.used == 1, "warned of, one press: " .. b.last())
+        else
+            check(#b.used == 0 and b.last():find("provokes", 1, true), "a walk that provokes is not begun unwarned: " .. b.last())
+            b.combat.action("interactReview", { item = goblin }); check(#b.used == 1, "the second press begins it")
+        end
+    end
+    -- A cone at the cursor is asked about once the character has turned: until then the game shows
+    -- the last direction's outline, with Gale in it.
+    do
+        local caught, answer = { { name = "Gale", side = "allies" } }, nil
+        b = fight({ areaKind = function() return "zone" end, caught = function() return caught end, aimArea = function() return true end,
+            pointPreviewMatches = function(p) return true, nil, p end,
+            watchArea = function(want, done) if want then answer = done end; return true end })
+        b.preview = { canExecute = true, info = {} }
+        b.armed = { key = "Zone_BurningHands/1", name = "Burning Hands", spell = "Zone_BurningHands" }; b.tick()
+        b.combat.restAt({ 0, 0, 4 }); said = #b.spoken
+        b.combat.action("interactCursor", { cursor = { 0, 0, 4 } }); for _ = 1, 3 do b.tick(0.1) end
+        check(#b.spoken == said, "nothing asked while it turns: " .. b.last())
+        caught = {}; answer(caught, 0, {}); b.tick(0.1)
+        check(b.last():find("press again", 1, true) and not b.last():find("Gale", 1, true) and #b.used == 0, "asked for the new direction: " .. b.last())
+        b.combat.action("interactCursor", { cursor = { 0, 0, 4 } }); for _ = 1, 9 do b.tick(0.1) end
+        check(#b.used == 1, "the second press casts, with no wait: " .. b.last())
+    end
+    -- The harm of the blow that ends the fight is the log's, once; harm a while later is said as ever.
+    b = fight(); b.lines[1], b.kinds[1] = "Tav takes 8 damage", ""
+    b.party = { { id = "tav", name = "Tav", health = { hp = 20, max = 30 } } }; b.tick(); b.tick()
+    b.state.inCombat = false; b.party[1].health.hp = 12; for _ = 1, 8 do b.tick() end
+    for _, line in ipairs(b.spoken) do check(not line:find("minus 8", 1, true), "not said again after the fight: " .. line) end
+    b.party[1].health.hp = 9; for _ = 1, 4 do b.tick() end
+    check(b.last():find("minus 3", 1, true), "harm out of a fight still is: " .. b.last())
+    -- A far spot asked about is no goal; one walked toward is.
+    for _, walks in ipairs({ false, true }) do
+        b = fight()
+        local ctx = { cursor = { 40, 0, 0 }, name = "Harpy", walkTo = function(_, done) done(true); return true end }
+        ctx.route = function() return { reached = true, cost = 40, nodes = { { 40, 0, 0 } }, destination = { 40, 0, 0 } } end; ctx.routeTo = ctx.route
+        b.combat.action("move", ctx); if walks then b.combat.action("move", ctx) end
+        b.state.acting, b.state.myTurn = { "Goblin" }, false; b.tick(); b.state.acting, b.state.myTurn = { "Tav" }, true; b.tick()
+        check((b.last():find("to Harpy", 1, true) ~= nil) == walks, (walks and "walked toward, kept: " or "only asked, not kept: ") .. b.last())
+    end
 end
 
 print("Combat: " .. checks .. " announcement, aiming, movement, answer and binding checks passed")

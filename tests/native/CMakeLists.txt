@@ -83,6 +83,8 @@ add_test(NAME graph-tutorial COMMAND lua-check "${ROOT}/tests/graph-tutorial.lua
 add_test(NAME graph-imgui COMMAND lua-check "${ROOT}/tests/graph-imgui.lua" "${ROOT}")
 set_tests_properties(graph-imgui PROPERTIES TIMEOUT 15)
 set_tests_properties(graph-tutorial PROPERTIES TIMEOUT 15)
+add_test(NAME notices COMMAND lua-check "${ROOT}/tests/notices.lua" "${ROOT}")
+set_tests_properties(notices PROPERTIES TIMEOUT 15)
 add_test(NAME graph-saves COMMAND lua-check "${ROOT}/tests/graph-saves.lua" "${ROOT}")
 set_tests_properties(graph-saves PROPERTIES TIMEOUT 15)
 add_test(NAME graph-follow COMMAND lua-check "${ROOT}/tests/graph-follow.lua" "${ROOT}")
