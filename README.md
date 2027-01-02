@@ -82,6 +82,9 @@ What the installer puts in place:
 - The game's edge panning switched off (Options, Game): with keyboard and mouse the game slides
   the camera toward a screen edge the mouse pointer rests on, and a pointer left in a corner
   carried the camera away from your character. Removing the mod switches it back on if it was on.
+- The game's Left Stick Sensitivity set to 50, its slowest, if you have not changed it yourself: on
+  a controller the cursor in fights and while aiming then moves slowly enough to stop on someone.
+  It is done once; set it as you like in the game's Options. Removing the mod sets it back to 100.
 - The mod itself, switched on in the game's mod list.
 - The game's actions on the letter keys the mod takes moved to Ctrl plus the same key: the
   world's keys, for example the map becomes Ctrl+M; and J, H and P get Ctrl+J, Ctrl+H and

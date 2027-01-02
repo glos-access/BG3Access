@@ -506,8 +506,10 @@ On menus and game screens:
 
 In the world, out of a fight the left stick walks your character. In a fight, on your turn,
 the left stick moves the game's ground selector (the mod says the path and movement left) and
-A walks there. After a step in the scanner (the d-pad), A walks to the scanner's object and
-uses it, as Enter does; once the stick moves, A is the game's own again.
+A walks there. Come to rest on someone, A acts on them as Enter does: an enemy is attacked. How fast
+the selector runs is the game's own option, Left Stick Sensitivity, 50 to 200. After a step in the
+scanner (the d-pad), A walks to the scanner's object and uses it, as Enter does; once the stick
+moves, A is the game's own again.
 
 Hold B for navigation (tap B alone for the game's B):
 
@@ -541,7 +543,11 @@ The d-pad, with the default "Pad layout", "scanner on d-pad":
 - B + d-pad left and right: previous or next subcategory.
 - B + d-pad up and down: the game's Jump and Sneak.
 - While aiming, d-pad left and right are the game's own target cycle; each target is read
-  with its hit chance and damage.
+  with its hit chance and damage. Up and down go on to the scanner's lists, and
+  past the last one back to the game's targets. Where the game offers no target (out of a fight it
+  never does), the whole d-pad stays the scanner as above. A uses the action on what
+  was read last. The left stick moves the game's selector. Whoever
+  was named last stays the target for A until something else is named.
 
 With the "chords only" layout the d-pad stays the game's, and the scanner moves to B + d-pad. "Pad
 chords" in the settings turns all of the mod's pad buttons off.

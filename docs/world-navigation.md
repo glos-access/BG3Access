@@ -480,11 +480,14 @@ Two layouts, the "Pad layout" setting:
   Jump and Sneak move to B + d-pad up / down. Bare buttons are taken only on the plain world HUD,
   except up and down, which stay the scanner's while an action is readied (not on the radial):
   left and right are then the game's target cycle, and the game's own up and down stay under B.
+  Left, right and R3 are the scanner's too where the game has no target, and once up or down has
+  chosen one of the scanner's lists (`docs/combat.md`).
 - chords: every scanner step under B with the d-pad, and the bare d-pad stays the game's.
 
-In both, bare A is taken only after a scanner step and never on the radial (`scanner` entries
+In both, bare A is taken after a scanner step and never on the radial (`scanner` entries
 in `M.pad`, published by `a11y-world`): it walks to the scanner's object and uses it, as Enter
-does. A move of the stick, or the game's own target and A, give it back to the game.
+does. A move of the stick, or the game's own target and A, give it back to the game. In a fight with
+nothing readied it is taken again once the stick or a step comes to rest on someone (`restsOn`).
 
 "Pad chords" in the settings turns all of it off; the pad is then the game's alone.
 

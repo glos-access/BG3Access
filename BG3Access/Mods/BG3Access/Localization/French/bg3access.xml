@@ -701,6 +701,7 @@
   <content contentuid="BG3AccessWorldBindingwhere" version="1">Où suis-je</content>
   <content contentuid="BG3AccessWorldCategoryall" version="1">Tout</content>
   <content contentuid="BG3AccessWorldCategorycharacters" version="1">Personnages</content>
+  <content contentuid="BG3AccessWorldCategorytargets" version="1">Cibles</content>
   <content contentuid="BG3AccessWorldCategoryhazards" version="1">Dangers</content>
   <content contentuid="BG3AccessWorldCategoryitems" version="1">Objets</content>
   <content contentuid="BG3AccessWorldCategorymarkers" version="1">Points d'intérêt</content>
@@ -1401,7 +1402,7 @@
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Position prévue : le sort de nécromancie choisi atteint un ennemi</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Position prévue : le sort de transmutation choisi atteint un ennemi</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">Arrivé ; [1] n’est pas en vue</content>
-  <content contentuid="BG3AccessKeysPadAUse" version="1">A, aller et utiliser : après un pas du scanner, son objet, sinon la cible du jeu</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, aller et utiliser : après un pas du scanner, son objet, en combat la créature sur laquelle le stick s'arrête, sinon la cible du jeu</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">La marche n’a pas commencé</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">La caméra suit le curseur</content>
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Faire face au nord</content>

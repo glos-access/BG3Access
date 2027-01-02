@@ -620,8 +620,9 @@ do
     check(#c.spoken==said+1 and c.spoken[#c.spoken]==keyboardLine,"a cycle of one says its one target on the press: "..tostring(c.spoken[#c.spoken]))
     c.tick(); c.tick()
     check(#c.spoken==said+1,"and only once")
-    pad({selectable=0}); press("DPadLeft"); c.tick()
-    check(c.spoken[#c.spoken]=="No target","an empty cycle says so: "..tostring(c.spoken[#c.spoken]))
+    c.nav.config.padLayout="chords"; pad({selectable=0}); press("DPadLeft"); c.tick()
+    check(c.spoken[#c.spoken]=="No target","an empty cycle says so where the d-pad is the game's: "..tostring(c.spoken[#c.spoken]))
+    c.nav.config.padLayout="dpad"
     -- A cycle of several: nothing on the press, the new target when the game moves to it.
     pad({target="upper",selectable=6}); c.tick(); said=#c.spoken
     press("DPadRight"); c.tick(); c.tick()
@@ -2248,6 +2249,67 @@ do
     d.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=false,plain=false,armed="Mage Armour",radials=true}); d.tick()
     check(not published(d,"DPAD_UP") and not published(d,"DPAD_DOWN"),"on the radial the bare d-pad is the game's")
     check(published(d,"TRIGGERS") and published(d,"TRIGGERS","B"),"both triggers name the keys even on the radial")
+    -- The game lists no target out of a fight (2026-12-04 to 12-08: 93 presses, 93 empty): the d-pad
+    -- stays the scanner then, in the list it was in, and its object is the aim, as on the keyboard.
+    do
+        local reviews,released,aim,takes={},0,nil,true
+        local f
+        f=fixture({action=function() return false end,review=function(item,scanned) reviews[#reviews+1]={item=item,scanned=scanned}; aim=scanned and item or nil end,
+            releaseAim=function() if aim then released=released+1 end; aim=nil end,scannerAims=function() return aim~=nil end,takesUnder=function() return takes end,
+            status=function() return {armed="Mage Armour"} end,armed={name="Mage Armour"}})
+        local function aiming(fields)
+            local a={context="A/player",position={0,0,0},entity="player",name="Player",combat=false,plain=false,keyboard=false,armed="Mage Armour",selectable=0}
+            for k,v in pairs(fields or {}) do a[k]=v end
+            f.actor(a); f.tick()
+        end
+        f.nav.category=4; aiming()
+        check(published(f,"DPAD_LEFT") and published(f,"DPAD_RIGHT") and published(f,"DPAD_UP") and published(f,"DPAD_DOWN") and published(f,"RIGHTSTICK"),
+            "no target of the game's: the d-pad and R3 stay the scanner's")
+        f.button("DPAD_RIGHT"); f.tick()
+        local last=reviews[#reviews]
+        check(last and last.scanned==true and (last.item.kind=="enemies" or last.item.kind=="allies" or last.item.kind=="neutrals"),
+            "right steps the list the scanner was in and aims at it: "..tostring(last and last.item.kind))
+        check(f.nav.category==4,"and the category stays")
+        check(not published(f,"A"),"the game's own A acts on what the scanner aims at")
+        aiming({target="upper"}); check(aim~=nil and released==0,"a target the game picks beside it does not take the aim")
+        aim=nil; f.tick(); check(published(f,"A"),"on an object not aimed at, A is the layer's, which aims or says why not")
+        aim=last.item; aiming({stick=true})
+        check(released==0 and aim~=nil and f.nav.touched=="spot" and not published(f,"A"),"the stick alone takes no target away, and A is the game's")
+        aim=nil
+        -- The stick moves the game's own selector, at the speed of the game's own option, and the cursor follows.
+        local points={}; f.host.aimPoint=function(p) points[#points+1]=p or false end
+        local function steer(z,fields) local a={stick=true,selector={0,1.6,z}}; for k,v in pairs(fields or {}) do a[k]=v end; aiming(a); f.tick(0.1) end
+        local function rest(z) aiming({selector={0,1.6,z}}); f.tick(0.3); f.tick(0.3); f.tick() end
+        local upper,door; for _,i in ipairs(f.items) do if i.id=="upper" then upper=i elseif i.id=="door" then door=i end end
+        local upperWas,doorWas=upper.position,door.position
+        upper.position={0,0,6}; door.position={0,0,12}; aiming({armed=false}); aiming({selector={0,1.6,0}}); f.nav.refresh()
+        for z=1,6 do steer(z) end
+        check(near(f.nav.status().cursor[3],6),"the cursor is where the game's selector is: "..tostring(f.nav.status().cursor[3]))
+        rest(6)
+        check(aim and aim.id=="upper" and table.concat(f.spoken,"|"):find("Upper",1,true),"let go on someone, they are named and aimed at")
+        local named=aim; for z=7,9 do steer(z) end; rest(9)
+        check(aim==named and #points==0,"moved on with nothing new said, they stay the target")
+        check(f.nav.held.forward==nil,"and the stick let go is no held key")
+        takes=false; for z=10,12 do steer(z) end; rest(12); takes=true
+        check(f.spoken[#f.spoken]:find("^Door") and aim==nil,"something else said takes their place, also one the action cannot take: "..tostring(f.spoken[#f.spoken]))
+        upper.position,door.position=upperWas,doorWas
+        aiming({armed=false}); f.tick(1); check(near(f.nav.status().cursor[3],0),"the action over, the cursor is the character's again")
+        f.host.aimPoint=nil
+        -- The game's targets are the first list; up and down go on to the scanner's, and round to them again.
+        aiming({armed=false}); aiming({selectable=3,target="upper",combat=true})
+        check(not published(f,"DPAD_LEFT"),"with targets of the game's, left and right are its cycle")
+        f.button("DPAD_DOWN"); f.tick()
+        check(f.nav.padReview==true and published(f,"DPAD_LEFT") and f.nav.touched=="scanner","down goes on to the scanner's lists")
+        for _=1,14 do if f.nav.padReview then f.button("DPAD_DOWN"); f.tick() end end
+        check(f.nav.padReview==nil and not published(f,"DPAD_LEFT") and f.nav.touched=="spot" and table.concat(f.spoken,"|"):find("Targets, ",1,true),
+            "past the last list come the game's targets again: "..tostring(f.spoken[#f.spoken]))
+        f.button("DPAD_UP"); f.tick(); check(f.nav.padReview==true,"and up goes to the last of the scanner's")
+        aiming({armed="Fire Bolt",selectable=3,target="upper",combat=true})
+        check(f.nav.padReview==nil and f.nav.touched=="spot","another action starts at the game's targets")
+        -- Used on the scanner's object, A does not go on to the object itself.
+        aiming(); f.button("DPAD_RIGHT"); f.tick(); aiming({confirm=true}); check(f.nav.touched=="scanner","the A keeps the aim")
+        aiming({armed=false}); check(f.nav.touched=="spot","the action over, A is the game's")
+    end
     -- B + A walks only, always; bare A is ours only after a scanner step,
     -- the game's after a move of the stick; the right trigger chords are free.
     d.actor(plainHud); d.tick()
@@ -2399,6 +2461,38 @@ do
     local routes=0
     for _,line in ipairs(jumping.spoken) do if line:find("Path length",1,true) then routes=routes+1 end end
     check(routes==0 and #rested>=1,"aiming at the ground, a resting place gets no walking route but the game's answer")
+    -- Come to rest on someone with nothing readied, A is Enter's; the name is not cut off by the path.
+    do
+        local asked,reviews,cut={}, {}, nil
+        local r=fixture({action=function(id,ctx) asked[#asked+1]={id=id,item=ctx.item}; return true end,status=function() return {} end,
+            review=function(item,scanned) reviews[#reviews+1]={item.id,scanned} end,planSpot=function() end,clearSpot=function() end})
+        r.route({reached=true,cost=4,straight=true})
+        r.items[#r.items+1]={id="spider",entity="spider",name="Spider",kind="enemies",position={0,0,5},visible=true}
+        local speak=r.host.speak
+        r.host.speak=function(text,interrupt) if text:find("Path length",1,true) then cut=interrupt end; return speak(text,interrupt) end
+        local function at(z,stick,armed,selector)
+            r.actor({context="A/player",position={0,0,0},entity="player",name="Player",combat=true,keyboard=false,plain=true,
+                selector=selector~=false and {0,0,z} or nil,stick=stick,armed=armed,movement=9,yaw=0})
+        end
+        local function rest(z) at(z,true); r.tick(0.2); at(z); r.tick(0.2); r.tick(0.3); r.tick() end
+        at(1); r.tick(); rest(5)
+        check(table.concat(r.spoken,"|"):find("Spider",1,true) and cut==false,"the path follows the name of whoever the stick rests on: "..tostring(cut))
+        check(published(r,"A"),"resting on an enemy, bare A is the layer's")
+        -- Moved and come to rest on the same one: named again, and no "No path" on a creature.
+        r.host.path=function() return {reached=false} end
+        local heard=#r.spoken; at(5.2,true); r.tick(0.2); at(5.2); r.tick(0.2); r.tick(0.3); r.tick()
+        local again=table.concat(r.spoken,"|",heard+1)
+        check(again:find("Spider",1,true) and not again:find("No path",1,true),"named again at the next rest, without a path that cannot be: "..again)
+        heard=#r.spoken; rest(8); check(table.concat(r.spoken,"|",heard+1):find("No path",1,true),"on bare ground out of reach it is still said")
+        r.host.path=function() return {reached=true,cost=4,straight=true} end; rest(5)
+        r.button("A")
+        check(#asked==1 and asked[1].id=="interactReview" and asked[1].item.id=="spider" and reviews[#reviews][2]==true,
+            "and attacks that enemy, as the scanner's A does")
+        at(5,true); r.tick(0.2); check(not published(r,"A"),"while the stick moves, A is the game's")
+        rest(8); check(not published(r,"A") and cut==true,"on bare ground A is the game's, which walks there")
+        rest(5); at(5,nil,true); r.tick(); check(not published(r,"A"),"with an action readied the game's A uses it")
+        at(5,nil,nil,false); r.tick(); check(not published(r,"A"),"and in an enemy's turn A is not ours")
+    end
     fighter(nil); sel.tick()
     check(sel.nav.status().cursor[3]==0,"an enemy's turn, no selector: the cursor is the character again")
     -- Hidden, out of a fight: where the cursor rests, the light there when it changed, then who

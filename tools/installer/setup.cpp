@@ -75,7 +75,7 @@
 #pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "uuid.lib")
 
-static const wchar_t kSetupVersion[] = L"1.9";
+static const wchar_t kSetupVersion[] = L"1.10";
 #ifdef BG3ACCESS_REPO
 static const wchar_t kDefaultRepo[] = BG3ACCESS_REPO;
 #else
@@ -1317,8 +1317,11 @@ static Paths MakePaths(const std::wstring& game) {
 //                              (kept across updates; removal leaves it: other mods need it too)
 //   edgepan=<0|missing>        DisableEdgePanning set to 1 in config.lsf, and what it was
 //                              (kept across updates; removal switches it back on if it was 0)
+//   stickspeed=set             Left Stick Sensitivity set to 50 in config.lsf, once: what the
+//                              player makes of it later stays (kept across updates; removal
+//                              gives back the game's 100 if it is still 50)
 struct Record {
-    bool ok = false, keysCreated = false, modPolicy = false;
+    bool ok = false, keysCreated = false, modPolicy = false, stickSpeed = false;
     std::wstring version;
     std::string edgePan;  // DisableEdgePanning before this installer switched it off ("0", "missing")
     struct BinFile { std::wstring path; std::string sha; bool keep = false; };
@@ -1352,6 +1355,7 @@ static Record ReadRecord(const Paths& p) {
         else if (line == "keysfile=created") r.keysCreated = true;
         else if (line == "modpolicy=accepted") r.modPolicy = true;
         else if (StartsWith(line, "edgepan=")) r.edgePan = line.substr(8);
+        else if (line == "stickspeed=set") r.stickSpeed = true;
         else if (StartsWith(line, "steamlaunch=")) r.steamLaunch.push_back(Widen(line.substr(12)));
         else if (StartsWith(line, "shortcut=")) r.shortcuts.push_back(Widen(line.substr(9)));
         else if (StartsWith(line, "wer=")) r.wer.push_back(Widen(line.substr(4)));
@@ -2636,6 +2640,53 @@ static void EdgePanningBack(const Paths& p, const Record& rec, std::wstring& rep
     Log(L"edge panning: back on");
 }
 
+// ---------------------------------------------------------------- left stick
+//
+// On a controller the left stick moves the game's selector in a fight and while aiming. At the
+// game's own Left Stick Sensitivity of 100 it runs 9.6 m/s: whoever it passes is under it for
+// under a tenth of a second, and a player who aims by ear cannot stop on them. At 50, the slowest,
+// it runs 4.5 m/s, the speed of the mod's cursor on the keyboard (measured 2027-01-01). Out of a
+// fight the stick walks as before. The game leaves the setting out of config.lsf while it is at
+// 100, so a value there is the player's own and stays.
+static const char kStickKey[] = "ControllerSensitivityLeft";
+static const uint32_t kStickSlow = 50, kStickGame = 100;
+
+static void StickSpeed(const Paths& p, const Record& old, std::string& record, std::wstring& report) {
+    if (old.stickSpeed) { record += "stickspeed=set\r\n"; return; }
+    std::wstring path = p.profile + L"\\config.lsf", err;
+    std::string file;
+    if (!ReadAll(path, file)) { Log(L"left stick: no " + path); return; }
+    std::string probe = file;
+    int now = ConfigInt(probe, kStickKey, nullptr, err);
+    if (now == -1) { Log(L"left stick: config.lsf not understood: " + err); return; }
+    if (now != kConfigMissing) { Log(L"left stick: the player's own " + std::to_wstring(now) + L" stays"); return; }
+    if (ConfigInt(file, kStickKey, &kStickSlow, err) == -1 || !Backup(path, path + kBackupSuffix) || !WriteText(path, file, err)) {
+        Log(L"left stick: FAILED " + err);
+        report += T(L"\n- не удалось замедлить курсор левого стика: поставьте в «Параметрах» чувствительность левого стика на 50",
+                    L"\n- could not slow the left stick's cursor: set Left Stick Sensitivity to 50 in the game's Options");
+        return;
+    }
+    Log(L"left stick: sensitivity 50");
+    record += "stickspeed=set\r\n";
+    report += T(L"\n- чувствительность левого стика в игре 50 вместо 100: в бою и при прицеливании курсор движется медленнее, и на цели легче остановиться",
+                L"\n- the game's Left Stick Sensitivity is 50 instead of 100: in fights and while aiming its cursor moves slower, so you can stop on a target");
+}
+
+static void StickSpeedBack(const Paths& p, const Record& rec, std::wstring& report) {
+    if (!rec.stickSpeed) return;
+    std::wstring path = p.profile + L"\\config.lsf", err;
+    std::string file;
+    if (!ReadAll(path, file)) return;
+    std::string probe = file;
+    if (ConfigInt(probe, kStickKey, nullptr, err) != (int)kStickSlow) { Log(L"left stick: changed since, stays"); return; }
+    if (ConfigInt(file, kStickKey, &kStickGame, err) == -1 || !WriteText(path, file, err)) {
+        Log(L"left stick: could not set it back: " + err);
+        report += T(L"\n- не удалось вернуть чувствительность левого стика", L"\n- could not set Left Stick Sensitivity back");
+        return;
+    }
+    Log(L"left stick: back at 100");
+}
+
 // ---------------------------------------------------------------- crash dumps
 
 // Windows keeps a dump of a crashing program when HKLM\SOFTWARE\Microsoft\Windows\Windows
@@ -2921,6 +2972,8 @@ static std::wstring Install(const Paths& p, const Package& pkg, bool& ok) {
     ClearCrashGuard(p, report);
     // The camera stays on the character whatever edge the mouse pointer was left on.
     EdgePanning(p, old, record, report);
+    // The pad's cursor slow enough to stop on someone.
+    StickSpeed(p, old, record, report);
 
     // Keys: the game's own actions on the mod's letters move to Ctrl.
     std::vector<std::string> moved = old.keys;
@@ -3060,8 +3113,9 @@ static std::wstring Uninstall(const Paths& p) {
     RemoveEmptyDirs(p.loose + L"\\audio");
     CleanOldInstall(p, report);
     EdgePanningBack(p, rec, report);
+    StickSpeedBack(p, rec, report);
     // Larian's mod policy stays accepted: the player accepted it, and every other mod needs it.
-    if (rec.modPolicy || !rec.edgePan.empty()) DeleteFileW((p.profile + L"\\config.lsf" + kBackupSuffix).c_str());
+    if (rec.modPolicy || !rec.edgePan.empty() || rec.stickSpeed) DeleteFileW((p.profile + L"\\config.lsf" + kBackupSuffix).c_str());
     if (rec.modPolicy) {
         report += T(L"\n- правила модов Larian остаются принятыми: без них игра не загружает и другие моды",
                     L"\n- Larian's mod policy stays accepted: the game needs it for any other mod too");

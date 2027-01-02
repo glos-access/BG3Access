@@ -664,6 +664,7 @@
   <content contentuid="BG3AccessWorldBindingwhere" version="1">현재 위치</content>
   <content contentuid="BG3AccessWorldCategoryall" version="1">전체</content>
   <content contentuid="BG3AccessWorldCategorycharacters" version="1">캐릭터</content>
+  <content contentuid="BG3AccessWorldCategorytargets" version="1">대상</content>
   <content contentuid="BG3AccessWorldCategoryhazards" version="1">위험 요소</content>
   <content contentuid="BG3AccessWorldCategoryitems" version="1">아이템</content>
   <content contentuid="BG3AccessWorldCategorymarkers" version="1">관심 지점</content>
@@ -1322,7 +1323,7 @@
   <content contentuid="BG3AccessCombatFiringSpotFor" version="1">[1] 공격 위치</content>
   <content contentuid="BG3AccessCombatFiringPartialPlan" version="1">공격 위치까지 경로 [1], 이번 턴 [2], 남은 거리 [3]</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">도착했습니다. [1]: 보이지 않음</content>
-  <content contentuid="BG3AccessKeysPadAUse" version="1">A, 이동해 사용: 스캐너로 이동한 뒤에는 스캐너 대상, 그 외에는 게임이 가리키는 대상</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, 이동해 사용: 스캐너로 이동한 뒤에는 스캐너 대상, 전투 중에는 스틱이 멈춘 곳의 대상, 그 외에는 게임이 가리키는 대상</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">이동이 시작되지 않았습니다</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">카메라가 커서를 따라감</content>
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">북쪽 바라보기</content>

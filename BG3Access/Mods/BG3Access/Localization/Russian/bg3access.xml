@@ -701,6 +701,7 @@
   <content contentuid="BG3AccessWorldBindingwhere" version="1">Где я</content>
   <content contentuid="BG3AccessWorldCategoryall" version="1">Всё</content>
   <content contentuid="BG3AccessWorldCategorycharacters" version="1">Персонажи</content>
+  <content contentuid="BG3AccessWorldCategorytargets" version="1">Цели</content>
   <content contentuid="BG3AccessWorldCategoryhazards" version="1">Опасности</content>
   <content contentuid="BG3AccessWorldCategoryitems" version="1">Предметы</content>
   <content contentuid="BG3AccessWorldCategorymarkers" version="1">Достопримечательности</content>
@@ -1409,7 +1410,7 @@
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Выбранное место: подготовленное заклинание школы некромантии достаёт врага</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Выбранное место: подготовленное заклинание школы преобразования достаёт врага</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">На месте; [1] не видно</content>
-  <content contentuid="BG3AccessKeysPadAUse" version="1">A, подойти и использовать: после шага сканера его объект, иначе цель игры</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, подойти и использовать: после шага сканера его объект, в бою тот, на ком остановился стик, иначе цель игры</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">Движение не началось</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">Камера следует за курсором</content>
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Повернуться на север</content>

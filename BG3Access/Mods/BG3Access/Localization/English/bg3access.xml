@@ -701,6 +701,7 @@
   <content contentuid="BG3AccessWorldBindingwhere" version="1">Where am I</content>
   <content contentuid="BG3AccessWorldCategoryall" version="1">Everything</content>
   <content contentuid="BG3AccessWorldCategorycharacters" version="1">Characters</content>
+  <content contentuid="BG3AccessWorldCategorytargets" version="1">Targets</content>
   <content contentuid="BG3AccessWorldCategoryhazards" version="1">Hazards</content>
   <content contentuid="BG3AccessWorldCategoryitems" version="1">Items</content>
   <content contentuid="BG3AccessWorldCategorymarkers" version="1">Points of interest</content>
@@ -1409,7 +1410,7 @@
   <content contentuid="BG3AccessGlossaryNecromancy" version="1">Planned spot: the readied necromancy spell reaches an enemy</content>
   <content contentuid="BG3AccessGlossaryTransmutation" version="1">Planned spot: the readied transmutation spell reaches an enemy</content>
   <content contentuid="BG3AccessArrivedNotInSight" version="1">Arrived; [1] is not in sight</content>
-  <content contentuid="BG3AccessKeysPadAUse" version="1">A, walk to and use: after a scanner step its object, else the game's own target</content>
+  <content contentuid="BG3AccessKeysPadAUse" version="1">A, walk to and use: after a scanner step its object, in a fight whoever the stick rests on, else the game's own target</content>
   <content contentuid="BG3AccessWalkNotStarted" version="1">The walk did not start</content>
   <content contentuid="BG3AccessWorldSettingcameraFollows" version="1">Camera follows the cursor</content>
   <content contentuid="BG3AccessWorldBindingfaceNorth" version="1">Face north</content>

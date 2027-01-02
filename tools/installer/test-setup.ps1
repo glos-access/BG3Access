@@ -77,20 +77,21 @@ $settings = @'
 # 0, as a profile that never accepted holds it, and one without the entry at all.
 $divine = if ($env:BG3ACCESS_DIVINE) { $env:BG3ACCESS_DIVINE } else { Join-Path $env:USERPROFILE '.local\bin\lslib\Tools\Divine.exe' }
 if (-not (Test-Path -LiteralPath $divine)) { throw "Divine.exe not found (BG3ACCESS_DIVINE): $divine" }
-function ConfigLsx([bool]$withPolicy) {
+function ConfigLsx([bool]$withPolicy, [int]$stick) {
     $entry = { param($key, $type, $vtype, $value) "<node id=`"ConfigEntry`" key=`"MapKey`"><attribute id=`"MapKey`" type=`"FixedString`" value=`"$key`" /><attribute id=`"Type`" type=`"int32`" value=`"$type`" /><attribute id=`"Value`" type=`"$vtype`" value=`"$value`" /></node>" }
     $entries = @()
     # The edge-panning entry as a profile that never touched it holds it; the other fixture has none.
     if ($withPolicy) { $entries += & $entry 'WasLarianModPolicyAccepted' 0 'int32' 0; $entries += & $entry 'DisableEdgePanning' 0 'int32' 0 }
     $entries += & $entry 'MusicVolume' 2 'float' 50
     $entries += & $entry 'ShowFirstTimeSetup' 0 'int32' 0
+    if ($stick) { $entries += & $entry 'ControllerSensitivityLeft' 0 'int32' $stick }
     '<?xml version="1.0" encoding="utf-8"?><save><version major="4" minor="8" revision="0" build="700" lslib_meta="v1,bswap_guids,lsf_keys_adjacency" />' +
     '<region id="Config"><node id="Config"><attribute id="Version64" type="int64" value="36169534507319298" /><children>' +
     ($entries -join '') + '</children></node></region></save>'
 }
-function Write-Config([bool]$withPolicy) {
+function Write-Config([bool]$withPolicy, [int]$stick) {
     $lsx = Join-Path $base 'config-fixture.lsx'
-    [IO.File]::WriteAllText($lsx, (ConfigLsx $withPolicy))
+    [IO.File]::WriteAllText($lsx, (ConfigLsx $withPolicy $stick))
     & $divine -g bg3 -a convert-resource -s $lsx -d "$profile\config.lsf" | Out-Null
 }
 function Read-Config {
@@ -149,6 +150,7 @@ Check ($record -match 'steamlaunch=123\|' -and $record -match 'keysfile=created'
 $doc = Read-Config
 Check ((Config-Value $doc 'WasLarianModPolicyAccepted') -eq '1' -and (Config-Value $doc 'MusicVolume') -eq '50' -and (Config-Value $doc 'ShowFirstTimeSetup') -eq '0') "Larian's mod policy accepted in place, other settings kept"
 Check ((Config-Value $doc 'DisableEdgePanning') -eq '1' -and $record -match 'edgepan=0') 'edge panning switched off, the record says what it was'
+Check ((Config-Value $doc 'ControllerSensitivityLeft') -eq '50' -and $record -match 'stickspeed=set') 'the left stick slowed, the record says so'
 Check ((Test-Path "$profile\config.lsf.before-bg3access") -and $record -match 'modpolicy=accepted') 'config.lsf backed up, the record says so'
 
 Write-Host 'log bundle:'
@@ -358,12 +360,22 @@ $keys = Read-Text "$profile\inputconfig_p1.json"
 Check ($keys -match '"ToggleMap": \[ "key:m" \]' -and $keys -match '"UICopy": \[ "ctrl\+key:c" \]') 'keys back'
 Check ((Config-Value (Read-Config) 'WasLarianModPolicyAccepted') -eq '1' -and -not (Test-Path "$profile\config.lsf.before-bg3access")) "Larian's mod policy stays accepted, its backup is gone"
 Check ((Config-Value (Read-Config) 'DisableEdgePanning') -eq '0') 'edge panning back on after removal'
+Check ((Config-Value (Read-Config) 'ControllerSensitivityLeft') -eq '100') 'the left stick back at 100 after removal'
 
 Write-Host 'a config without the policy entry:'
 Write-Config $false
 $log = Invoke-Setup (@('/auto', "/source:$Zip") + $common)
 $doc = Read-Config
-Check ((Config-Value $doc 'WasLarianModPolicyAccepted') -eq '1' -and (Config-Value $doc 'MusicVolume') -eq '50' -and @($doc.SelectNodes("//node[@id='ConfigEntry']")).Count -eq 4 -and (Config-Value $doc 'DisableEdgePanning') -eq '1') 'the policy and edge-panning entries are added, the file still reads'
+Check ((Config-Value $doc 'WasLarianModPolicyAccepted') -eq '1' -and (Config-Value $doc 'MusicVolume') -eq '50' -and @($doc.SelectNodes("//node[@id='ConfigEntry']")).Count -eq 5 -and (Config-Value $doc 'DisableEdgePanning') -eq '1') 'the policy, edge-panning and left stick entries are added, the file still reads'
+# The player puts the stick back to 100: the game then leaves the entry out.
+Write-Config $false
+$log = Invoke-Setup (@('/auto', "/source:$Zip") + $common)
+Check ($null -eq (Config-Value (Read-Config) 'ControllerSensitivityLeft') -and (Read-Text "$app\Script Extender\A11y\install.txt") -match 'stickspeed=set') 'an update does not slow the stick a second time'
+$log = Invoke-Setup (@('/auto', '/uninstall') + $common)
+Check ($null -eq (Config-Value (Read-Config) 'ControllerSensitivityLeft')) 'and removal leaves it as the player set it'
+Write-Config $false 80
+$log = Invoke-Setup (@('/auto', "/source:$Zip") + $common)
+Check ((Config-Value (Read-Config) 'ControllerSensitivityLeft') -eq '80' -and (Read-Text "$app\Script Extender\A11y\install.txt") -notmatch 'stickspeed') "a sensitivity the player chose stays"
 $log = Invoke-Setup (@('/auto', '/uninstall') + $common)
 Remove-Item "$profile\config.lsf"
 $log = Invoke-Setup (@('/auto', "/source:$Zip") + $common)

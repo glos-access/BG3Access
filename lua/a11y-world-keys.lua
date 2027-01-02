@@ -127,7 +127,8 @@ M.padButtons={A=0,B=1,X=2,Y=3,BACK=4,GUIDE=5,START=6,LEFTSTICK=7,RIGHTSTICK=8,
 function M.padChord(button,modifier)
     return assert(M.padButtons[button],button)+(modifier and assert(M.padButtons[modifier],modifier)+1 or 0)*32
 end
--- plain: a bare button, taken only on the plain world HUD (no readied action, no radial).
+-- plain: a bare button, taken on the plain world HUD (no readied action, no radial), and with an
+-- action readied where its targets come from the scanner (a11y-world publish).
 -- tap: the game's own button, handed back to it instead of an action.
 local function pad(id,modifier,button,armed) return {id=id,chord=M.padChord(button,modifier),armed=armed} end
 -- aiming: also taken while an action is readied (not on the radial), so the game's own button
@@ -139,7 +140,8 @@ local function tap(modifier,button,gameButton,label) return {tap=gameButton,labe
 local function flick(button,dx,dz) return {step={dx,dz},chord=M.padChord(button,"B")} end
 -- scanner: a bare button taken only while the scanner was touched last (a11y-world touch), and
 -- never on the radial: A walks to the scanner's object and uses it, as Enter does (the player's
--- rule, 2026-12-19). After a move of the stick, or the game's own target, A is the game's.
+-- rule, 2026-12-19). After a move of the stick, or the game's own target, A is the game's, but for
+-- whoever the stick comes to rest on in a fight with nothing readied (restsOn).
 local function scannerA(id) return {id=id,chord=M.padChord("A"),scanner=true} end
 -- Both layouts.
 M.pad={

@@ -252,10 +252,28 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- spot ("spot": W, A, S, D and their steps, the surface keys; on the pad the left stick,
     -- the game's own target, its A). Only the player's own moves count: the camera the game
     -- moves changes nothing.
-    local function touch(kind)
+    local function touch(kind,stick)
         if n.touched==kind then return end
         n.touched=kind
+        -- The pad's stick alone takes no aim away: what was said last stays the target until
+        -- something else is said (the player's rule, 2027-01-01).
+        if kind=="spot" and not stick and combat and combat.releaseAim then combat.releaseAim() end
         diagnose("touched",{touched=kind})
+    end
+    -- On the pad with an action readied and the radial shut. The game's own targets are then the
+    -- first list, on d-pad left and right; up and down go on to the scanner's lists (n.padReview),
+    -- and past their end back. Where it has none (out of a fight, always) the d-pad stays the
+    -- scanner it is without an action readied.
+    local function padAiming()
+        local a=n.actor
+        return a~=nil and a.keyboard==false and a.armed and not a.radials and not n.map or false
+    end
+    local function scannerAims() return combat~=nil and combat.scannerAims~=nil and combat.scannerAims() end
+    local function gameTargets() return (n.actor.selectable or 0)>0 end
+    -- From the game's targets on to the scanner's lists. The list the scanner was in comes back with
+    -- the targets (categoryNext).
+    local function reviewLists()
+        if not n.padReview then n.padReview=true; n.padHome={n.category,n.subcategory} end
     end
     local function rebuild()
         local started=clock()
@@ -332,7 +350,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         n.items,n.looted=out,hidden
         local function nearest(a,b) return a.distance==b.distance and tostring(a.id)<tostring(b.id) or a.distance<b.distance end
         table.sort(n.items,nearest); table.sort(n.looted,nearest)
-        if n.selected and not unique[n.selected] then n.selected=nil end
+        if found and n.selected and not unique[n.selected] then n.selected=nil end
         rebuild()
         -- A trap the party has just found (the game shows one once a check spots it), said once
         -- with its place; a walk the mod started stops (n.danger), as a sighted player stops at
@@ -513,11 +531,17 @@ function M.new(host,keys,audio,combat,field,minigames)
         speak(lead(prefix,text))
         if n.map then return end
         if not noCue then n.audio.review(item,n) end
-        if combat then combat.review(item) end
+        if combat then
+            local scanned
+            if n.actor and n.actor.keyboard==false then scanned=n.touched=="scanner" or (n.padOwn~=nil or n.padAimSteering) and padAiming() and combat.takesUnder~=nil and combat.takesUnder(item) end
+            combat.review(item,scanned)
+        end
     end
     local function browse(dir,group,prefix,scanned)
         if not scanned then refresh(host.time(),true) end
         if not n.scanAvailable then speak(lead(prefix,T("WorldVisibilityUnavailable", "World visibility unavailable"))); return end
+        if padAiming() and gameTargets() then reviewLists() end
+        n.padUsed=nil
         local list=n.view
         -- A group key reviews what is near; the unexplored places stay in their subcategory.
         if group then list={}; for _,item in ipairs(n.items) do if itemMatches(item,group) and not item.placeRow then list[#list+1]=item end end end
@@ -579,7 +603,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- scanner does not hold (another of the party sees it) is said the same way from the
     -- creature itself. False when even that fails, so the caller can say it another way.
     -- noCue: no earcon for the way there (the left stick walking, n.padWalking).
-    function n.describeEntity(entity,noCue)
+    function n.describeEntity(entity,noCue,prefix)
         if entity==nil or not n.actor then return false end
         refresh(host.time(),true)
         local key=tostring(entity); local found
@@ -588,26 +612,27 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- A searched, empty one is out of the list but not out of reach: the pad's target
             -- passing over it says it is empty.
             for _,item in ipairs(n.looted or {}) do
-                if item.entity~=nil and tostring(item.entity)==key then touch("spot"); describe(item,nil,nil,nil,nil,noCue); return true end
+                if item.entity~=nil and tostring(item.entity)==key then touch("spot"); describe(item,nil,nil,prefix,nil,noCue); return true end
             end
             local item=host.targetItem and host.targetItem(entity)
             if not item then return false end
             diagnose("target-outside-scanner",{id=item.id,name=item.name,kind=item.kind})
-            touch("spot"); describe(item,nil,nil,nil,nil,noCue); return true
+            touch("spot"); describe(item,nil,nil,prefix,nil,noCue); return true
         end
-        n.selected=found.id; touch("spot"); describe(found,nil,nil,nil,nil,noCue)
+        n.selected=found.id; touch("spot"); describe(found,nil,nil,prefix,nil,noCue)
         return true
     end
     -- Steps a category or subcategory, passing over the ones with nothing in range. When all
     -- are empty it stays where it was and says so.
-    local function switch(field,count,dir)
+    -- passed: a category gone over as if it were empty.
+    local function switch(field,count,dir,passed)
         refresh(host.time(),true)
         local start=n[field]
         for _=1,count do
             n[field]=(n[field]-1+dir)%count+1
             if field=="category" then n.subcategory=1 end
             rebuild()
-            if #n.view>0 or not n.scanAvailable then return true end
+            if (#n.view>0 or not n.scanAvailable) and not (passed and field=="category" and categories[n.category].id==passed) then return true end
         end
         n[field]=start
         if field=="category" then n.subcategory=1 end
@@ -617,6 +642,19 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- A searched, empty one counts here too: the setting keeps it out of the lists, not out of
     -- the world, so the cursor on it still says it is empty.
     local MAP_UNDER=3
+    -- On the pad, while the cursor follows the game's selector: the item the game has there, by its
+    -- entity, looked up once per list.
+    local function pickedItem()
+        local key=n.padPick
+        if not key then return nil end
+        if n.pickedFor~=key or n.pickedIn~=n.items then
+            n.pickedFor,n.pickedIn,n.picked=key,n.items,nil
+            for _,list in ipairs({n.items,n.looted or {}}) do
+                for _,item in ipairs(list) do if item.entity~=nil and tostring(item.entity)==key then n.picked=item end end
+            end
+        end
+        return n.picked
+    end
     local function cursorItem()
         local best,gap
         -- On the map: flat, and a marker's few metres across, as its icon is (map mode).
@@ -627,6 +665,8 @@ function M.new(host,keys,audio,combat,field,minigames)
             end
             return best
         end
+        local picked=pickedItem()
+        if picked then return picked end
         for _,list in ipairs({n.items,n.looted or {}}) do
             for _,item in ipairs(list) do
                 local d=distance(n.cursor,item.position)
@@ -650,13 +690,15 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- A flick-stepped cell aims the game's hover each frame while it holds (a11y-combat-host
     -- aimPoint); whatever ends it gives the hover back to the game.
     local function dropPadAim()
-        if n.padOwn and n.padOwn.aim and host.aimPoint then host.aimPoint(nil) end
+        if n.padOwn and n.padOwn.aim and host.aimPoint and not scannerAims() then host.aimPoint(nil) end
         n.padOwn=nil
     end
     -- Leaving the pad, everything it was following goes with it, so nothing carries over to its
     -- next use: a stick still counted as steering, a readied action or a press not yet weighed.
     local function forgetPad()
         dropPadAim()
+        if combat and combat.releaseAim then combat.releaseAim() end
+        n.padPick=nil; n.padReview=nil; n.padHome=nil; n.padRound=nil; n.padArmed=nil; n.padUsed=nil; n.padPressAt=nil
         n.padTargetKey=nil; n.padFrom=nil; n.padWalkedAt=nil; n.padWalking=nil
         n.padSteering=nil; n.padMovedAt=nil; n.padReadied=nil; n.padPressSeen=nil
         n.padAimSteering=nil; n.padAimLogged=nil
@@ -1674,6 +1716,15 @@ function M.new(host,keys,audio,combat,field,minigames)
         else said(host.act(n.actor,fresh.position,fresh.entity,false)) end
         release()
     end
+    -- On the pad, on our turn in a fight with nothing readied: the one the stick or a flick came
+    -- to rest on, not the character, a surface or a place.
+    local function restsOn()
+        local a=n.actor
+        if not a or a.keyboard~=false or not (a.combat and a.selector) or a.armed or a.stick or n.wasMoving
+            or n.touched~="spot" or not n.settledId or n.settledId==a.id then return nil end
+        local item=cursorItem()
+        return item and item.id==n.settledId and item.entity and not item.surfaceType and not item.marker and item or nil
+    end
     -- The two actions on one target (the touched pointer, touch above):
     -- Enter or I (pad: A after a scanner step) walks there and uses it, Delete (pad: B + A) only
     -- walks. What the scanner touched is its selection; the spot is the object under the
@@ -2444,7 +2495,7 @@ function M.new(host,keys,audio,combat,field,minigames)
         -- In a fight the game's stick moves its cursor and A walks there (combat on the pad).
         local lines={fight and T("KeysPadStickFight", "Left stick, the game's cursor, A goes or acts there")
             or T("KeysPadStick", "Left stick, walk"),
-            T("KeysPadAUse", "A, walk to and use: after a scanner step its object, else the game's own target"),
+            T("KeysPadAUse", "A, walk to and use: after a scanner step its object, in a fight whoever the stick rests on, else the game's own target"),
             T("KeysPadX", "X, the game's menu for it")}
         local ids=helpIds(fight)
         for _,id in ipairs(ids) do
@@ -2496,7 +2547,17 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- Enter after a scanner step is what I on the scanner's object was (attack, or use
             -- the readied action on it); after a move of the spot, what Enter at the cursor was.
             local fightId=id
+            local rested=id=="interactCursor" and restsOn() or nil
+            if rested then
+                -- A stepped cell's aim at the floor would take the hover back from them.
+                if n.padOwn and n.padOwn.aim then n.padOwn.aim=nil; if host.aimPoint then host.aimPoint(nil) end end
+                if rested.kind=="enemies" then fightId="interactReview" else rested=nil end
+            end
             if id=="interactCursor" and n.touched=="scanner" then fightId="interactReview" end
+            if fightId=="interactReview" and actor.keyboard==false then
+                -- With nothing readied the pad's hover goes onto the enemy for the game's preview.
+                if actor.armed then n.padUsed=true else combat.review(rested or selected(),true) end
+            end
             -- Delete after a scanner step walks toward that object, to the end of the game's
             -- route to it, checked first (two presses); a spot the cursor rested on was checked
             -- when it settled (previewed: one press).
@@ -2524,7 +2585,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                 if spotRoute and spotRoute.reached and spotRoute.destination then spot=copy(spotRoute.destination) end
                 previewed=false
             end
-            local handled=combat.action(fightId,{item=selected(),cursor=spot,from=copy(actor.position),previewed=previewed,
+            local handled=combat.action(fightId,{item=rested or selected(),pad=actor.keyboard==false,cursor=spot,from=copy(actor.position),previewed=previewed,
                 -- What the cursor stands on: Enter with an action readied uses it on that.
                 under=cursorItem(),
                 -- What the cursor stands on, for the partial-move announcement.
@@ -2558,11 +2619,25 @@ function M.new(host,keys,audio,combat,field,minigames)
         if id=="next" or id=="previous" then browse(id=="next" and 1 or -1)
         elseif id=="categoryNext" or id=="categoryPrevious" then
             n.selected=nil
-            switch("category",#categories,id=="categoryNext" and 1 or -1)
+            local dir,reviewing=id=="categoryNext" and 1 or -1,n.padReview
+            if padAiming() then
+                reviewLists()
+                -- Once round, the lists start at their end again.
+                if not reviewing and n.padRound and gameTargets() then n.category=dir>0 and #categories or 1 end
+            end
+            local from=n.category
             -- On the pad Quest targets are on the map's cycle only (the player, 2026-12-20: on
             -- the d-pad all day it is mostly one press too many); the keyboard keeps them.
-            if n.actor and n.actor.keyboard==false and not n.map and categories[n.category].id=="quests" then
-                switch("category",#categories,id=="categoryNext" and 1 or -1)
+            switch("category",#categories,dir,n.actor and n.actor.keyboard==false and not n.map and "quests" or nil)
+            if padAiming() then
+                -- Past the last list, or back past the first, come the game's own targets again.
+                if reviewing and gameTargets() and (n.category-from)*dir<=0 then
+                    n.category,n.subcategory=n.padHome[1],n.padHome[2]; rebuild()
+                    n.padReview=nil; n.padRound=true; touch("spot")
+                    local word,target=T("WorldCategorytargets","Targets"),n.actor.target or n.actor.hovered
+                    if target==nil or not n.describeEntity(target,nil,word) then speak(word) end
+                    return
+                end
             end
             browse(1,nil,T("WorldCategory" .. categories[n.category].id, categories[n.category].label),true)
         elseif (id=="subcategoryNext" or id=="subcategoryPrevious") and categories[n.category].id=="quests" then
@@ -2650,7 +2725,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                 -- character's side, since A on the item itself is its action (none on an ally).
                 local actor=n.actor
                 if actor and actor.keyboard==false then
-                    if actor.combat and actor.selector and host.aimPoint then
+                    if (actor.combat or padAiming()) and actor.selector and host.aimPoint and not scannerAims() then
                         local from=actor.position
                         local dx,dz=from[1]-n.cursor[1],from[3]-n.cursor[3]
                         local d=math.sqrt(dx*dx+dz*dz)
@@ -2661,7 +2736,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                         end
                     end
                     n.padOwn={at=copy(n.padAt or actor.position),target=actor.target,from=copy(actor.position)}
-                    if actor.combat and actor.selector and host.aimPoint then
+                    if (actor.combat or padAiming()) and actor.selector and host.aimPoint and not scannerAims() then
                         n.padOwn.aim=copy(n.cursor); host.aimPoint(n.padOwn.aim)
                     end
                     diagnose("pad-cursor-to-target",{item=item.name,cursor=copy(n.cursor),aim=n.padOwn.aim~=nil})
@@ -2837,9 +2912,10 @@ function M.new(host,keys,audio,combat,field,minigames)
             if step(dx,dz,now) then n.padStepped=true end
             return
         end
+        if combat and combat.releaseAim then combat.releaseAim() end
         n.padOwn=n.padOwn or {at=copy(n.padAt or n.cursor),target=n.actor.target,from=copy(n.actor.position)}
         if step(dx,dz,now) then n.padStepped=true end
-        if n.actor.combat and n.actor.selector and host.aimPoint then n.padOwn.aim=copy(n.cursor); host.aimPoint(n.padOwn.aim) end
+        if (n.actor.combat or padAiming()) and n.actor.selector and host.aimPoint then n.padOwn.aim=copy(n.cursor); host.aimPoint(n.padOwn.aim) end
         diagnose("pad-step",{step={dx,dz},cursor=copy(n.cursor),aim=n.padOwn.aim~=nil})
     end
     local function movement(dt,now)
@@ -2933,14 +3009,21 @@ function M.new(host,keys,audio,combat,field,minigames)
                 -- A is ours only after a scanner step and off the radial (keys scannerA), and while
                 -- that step's object is still selected: gone from the scan (out of range, another
                 -- level), A is the game's again rather than ours saying nothing is selected.
-                local scannerOk=not entry.scanner or n.touched=="scanner" and n.selected~=nil and not n.actor.radials
+                -- Aiming, the game's A acts on the object the scanner aims at, held A too; ours is
+                -- only the A on one not aimed at, which aims at it first or says why not.
+                -- With nothing readied in a fight, A where the stick or a flick came to rest on
+                -- someone is Enter's: the game's went to the floor beside them (2027-01-01).
+                local scannerOk=not entry.scanner or not n.actor.radials and (n.touched=="scanner" and n.selected~=nil
+                    and not (aiming and scannerAims()) or not aiming and restsOn()~=nil)
+                -- The whole scanner layout stays ours once its lists are chosen, or the game has no target.
+                local lists=aiming and entry.plain and (n.padReview or n.actor.selectable==0)
                 if n.map then
                     -- On the map the bare buttons are ours (the game's page eats its d-pad), the
                     -- game's own buttons under B (Jump, Sneak) are not, and A is the game's: it
                     -- travels from a shrine under the centre cursor, and the pad has no world
                     -- cursor of ours to put.
                     if padWanted(entry) and not entry.tap and not entry.scanner then pads[#pads+1]=chord end
-                elseif padWanted(entry) and scannerOk and (not entry.plain or n.actor.plain or (entry.aiming and aiming)) then pads[#pads+1]=chord end
+                elseif padWanted(entry) and scannerOk and (not entry.plain or n.actor.plain or (entry.aiming and aiming) or lists) then pads[#pads+1]=chord end
             end
         end
         n.padContext="pad/"..n.context
@@ -3080,7 +3163,9 @@ function M.new(host,keys,audio,combat,field,minigames)
             if n.actor then
                 release(); n.audio.stop()
                 n.blockedCursor={cursor=copy(n.cursor),gridOrigin=n.gridOrigin and copy(n.gridOrigin),roomId=n.roomId,
-                    scene=n.actor.context,fromMap=wasMap}
+                    scene=n.actor.context,fromMap=wasMap,
+                    -- The pad's radial comes between a scanner step and the action readied for it.
+                    scanned=n.actor.keyboard==false and n.touched=="scanner" and n.selected or nil}
             end
             forgetPad(); n.actor=nil; n.menu=nil; n.lastTime=nil; return
         end
@@ -3097,6 +3182,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                 n.cursor=kept.cursor; n.gridOrigin=kept.gridOrigin or copy(kept.cursor); n.roomId=kept.roomId
                 diagnose("map-world-cursor-kept",{cursor=copy(n.cursor),fromMap=kept.fromMap})
             end
+            if kept and kept.scene==actor.context and actor.armed then n.selected=kept.scanned end
             applyPendingCursor(actor,now)
         else n.actor=actor end
         -- Saved keys that clashed went back to their defaults (keys.restore): said once, when the
@@ -3145,21 +3231,38 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- Not the view in a fight: the game swings it onto whoever acts there. But on our
             -- turn the game's selector is up, moved by the left stick, and A walks to it: the
             -- cursor follows it, as W, A, S, D move the keyboard's (2026-12-03).
-            local aim=actor.combat and actor.selector or not actor.combat and actor.aim or nil
-            local at=aim and (surface(aim,3) or aim) or actor.position
+            -- So it is out of a fight while an action is readied: the stick then steers the aim.
+            local steers=actor.combat or padAiming()
+            local aim=steers and actor.selector or not actor.combat and actor.aim or nil
+            if actor.armed~=n.padArmed then
+                n.padArmed=actor.armed; n.padReview=nil; n.padRound=nil
+                -- Another action starts anew: the game's target if it has one, else A aims at the scanner's.
+                if combat and combat.releaseAim then combat.releaseAim() end
+                -- Used: A is the game's again, and does not go on to use the thing itself.
+                if n.padUsed then n.padUsed=nil; touch("spot") end
+            end
+            -- The game's targets come first, and the second step of a spell takes a place.
+            if padAiming() and n.touched=="scanner" and (combat and combat.destination
+                or gameTargets() and not n.padReview and not scannerAims()) then touch("spot") end
+            -- The game's own pick there (actor.pick), not the floor under the camera's look-at point.
+            -- While the game has none the cursor stays where it is.
+            local pick=aim and actor.pick or nil
+            if pick and pick.point and combat and combat.aimsPast and combat.aimsPast() then pick={at=pick.point} end
+            local at=aim and (pick and pick.at or actor.pick==false and copy(n.cursor) or surface(aim,3) or aim) or actor.position
+            local look=aim or actor.position
             -- A flick-stepped cursor is given back when the game's spot, its d-pad target or the
             -- character moves, or our turn's selector goes.
             local own=n.padOwn
-            if own and (distance(own.at,at)>=0.05 or own.target~=actor.target or distance(own.from,actor.position)>=0.5
-                or own.aim and not (actor.combat and actor.selector)) then
+            if own and (distance(own.at,look)>=0.05 or own.target~=actor.target or distance(own.from,actor.position)>=0.5
+                or own.aim and not (steers and actor.selector)) then
                 dropPadAim()
-            elseif own and own.aim and host.aimPoint then host.aimPoint(own.aim) end
-            n.padAt=copy(at)
+            elseif own and own.aim and host.aimPoint and not scannerAims() then host.aimPoint(own.aim) end
+            n.padAt=copy(look)
             -- Aiming, the game jumps its selector onto the target it picks; the keyboard's cursor
             -- stays where it was while period and comma choose, so the pad's does too. A move the
             -- left stick made is followed while aiming as well, so a spot can be planned with an
             -- action readied (2026-12-06; held still for every move since 1336678).
-            local aiming=actor.combat and combat and combat.armed~=nil
+            local aiming=steers and combat and combat.armed~=nil
             if aiming and actor.stick and not n.padAimLogged then
                 n.padAimLogged=true
                 diagnose("pad-aim-stick",{selector=actor.selector and copy(actor.selector) or nil,cursor=copy(n.cursor),armed=combat.armed and combat.armed.name})
@@ -3174,7 +3277,12 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- stick made: from the push until it has rested after the stick is let go. The game
             -- moves that spot by itself too (onto whoever acts, back to the character, onto the
             -- target after an action), and those moves would be said over the turn and the log.
-            if actor.stick then n.padSteering=true; touch("spot") end
+            if actor.stick then
+                n.padSteering=true; touch("spot",padAiming())
+                -- Nor does an A pressed where it rested before leave its enemy aimed at.
+                if not padAiming() and combat and combat.releaseAim then combat.releaseAim() end
+            end
+            n.padPick=not n.padOwn and not aiming and pick and pick.entity and tostring(pick.entity) or nil
             if not n.padOwn and not aiming and not same(n.cursor,at) then
                 padMoved=aim~=nil and n.padSteering==true and distance(n.cursor,at)>=0.05
                 -- Each glide the game made on its own is logged once, where it began.
@@ -3200,7 +3308,7 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- character, or the character still on its way, counts as walking, until it has stood
             -- PAD_SETTLE. A panned camera or a fight's cursor searching a world that stands still
             -- keeps its earcons.
-            local walking=not actor.combat and (actor.stick and actor.aim==nil
+            local walking=not actor.combat and (actor.stick and aim==nil
                 or n.padFrom~=nil and distance(n.padFrom,actor.position)>=0.02)
             n.padFrom=copy(actor.position)
             if walking then n.padWalkedAt=now end
@@ -3211,9 +3319,25 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- at the start of a turn and after every action, which would cut the combat log off.
             local key=actor.target~=nil and tostring(actor.target) or nil
             local moved=key~=n.padTargetKey
+            -- A new press of the game's own d-pad left or right, while an action is readied. Where left
+            -- and right are the scanner's (publish), it has spoken.
+            local pressed=false
+            local serial,button
+            if host.padNavPress then serial,button=host.padNavPress() end
+            if serial and serial~=n.padPressSeen then
+                local lists=(n.padReview or actor.selectable==0) and n.config.padChords~=false and n.config.padLayout~="chords"
+                pressed=n.padPressSeen~=nil and actor.armed and not lists and (button=="DPadLeft" or button=="DPadRight") or false
+                n.padPressSeen=serial
+                if pressed then n.padPressAt=now end
+            end
             if moved then
                 n.padTargetKey=key
-                if actor.target~=nil and not n.describeEntity(actor.target,n.padWalking) then
+                -- The scanner's lists hold the aim: what the game picks beside them is not the player's,
+                -- unless the player has just pressed for it.
+                local held=(n.padReview or scannerAims() and n.touched=="scanner" or n.padAimSteering==true)
+                    and not (n.padPressAt and now-n.padPressAt<PAD_SETTLE)
+                if not held then n.padReview=nil end
+                if actor.target~=nil and not held and not n.describeEntity(actor.target,n.padWalking) then
                     speak(host.entityName and host.entityName(actor.target) or T("h036798aag09c4g43abg9d5dg1e2c5153d973", "target"))
                 end
             end
@@ -3229,20 +3353,17 @@ function M.new(host,keys,audio,combat,field,minigames)
             -- is refused in silence, so the game's reason is said, as I says it on the keyboard.
             -- Only once the action has stood readied with the radial shut a tick: the A that
             -- picks it on the radial aims at the character itself.
-            if actor.confirm and n.padReadied==actor.armed and combat and combat.padConfirm then combat.padConfirm() end
+            -- The A on a scanner's object not aimed at yet is the layer's (publish), which answers itself.
+            if actor.confirm and n.padReadied==actor.armed and combat and combat.padConfirm
+                and (n.touched~="scanner" or scannerAims()) then combat.padConfirm() end
             -- The game's own A acts on its own target: the spot's.
-            if actor.confirm then touch("spot") end
+            if actor.confirm and padAiming() and n.touched=="scanner" then n.padUsed=true
+            elseif actor.confirm then touch("spot") end
             n.padReadied=not actor.radials and actor.armed or nil
-            local serial,button
-            if host.padNavPress then serial,button=host.padNavPress() end
-            if serial and serial~=n.padPressSeen then
-                local fresh=n.padPressSeen~=nil
-                n.padPressSeen=serial
+            if pressed and not moved then
                 local current=actor.target or actor.hovered
-                if fresh and actor.armed and not moved and (button=="DPadLeft" or button=="DPadRight") then
-                    if actor.selectable==0 then speak(T("CombatNoTarget", "No target"))
-                    elseif actor.selectable==1 and current~=nil then n.describeEntity(current) end
-                end
+                if actor.selectable==0 then speak(T("CombatNoTarget", "No target"))
+                elseif actor.selectable==1 and current~=nil then n.describeEntity(current) end
             end
         else forgetPad() end
         lap("pad")
@@ -3335,7 +3456,8 @@ function M.new(host,keys,audio,combat,field,minigames)
             local moved=movement(tapped and math.max(dt,1/60) or dt,now) or padMoved or padGliding or n.padStepped==true
             n.padStepped=nil
             lap("movement")
-            local attempting=n.held.forward or n.held.backward or n.held.left or n.held.right
+            -- Aiming on the pad, the stick counts too: the game moves its selector.
+            local attempting=n.padAimSteering and padAiming() and n.actor.stick or n.held.forward or n.held.backward or n.held.left or n.held.right
                 or n.held.stepForward or n.held.stepBackward or n.held.stepLeft or n.held.stepRight
             local outcome=attempting and (moved and "moving" or "blocked") or "idle"
             if outcome~=n.lastMovementOutcome or attempting and now-(n.lastMovementDiagnostic or -math.huge)>=2 then
@@ -3390,7 +3512,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                 if fog~=nil then n.inFog=fog==false end
                 -- The party stands round the cursor wherever it starts: passing over it is as
                 -- quiet as its sonar (a11y-world-audio), unless the scanner is on Characters.
-                local under=cursorItem(); if under and under.party and not n.partyAudible then under=nil end
+                local under=cursorItem(); if under and under.party and not n.partyAudible and not padAiming() then under=nil end
                 local id=under and under.id
                 if id~=n.underId then
                     n.audio.cue(id and "object_enter" or "object_exit",n.cursor,under and under.position or n.cursor,n.facing,n.config.volume)
@@ -3419,8 +3541,17 @@ function M.new(host,keys,audio,combat,field,minigames)
                 -- followed (heard 2026-12-19: "lenar, north, 0.1 metres" at each nudge). A
                 -- companion the cursor rests on is still named. In a fight resting on the
                 -- character is said: it gives up the planned spot.
-                local quiet=item and n.actor and not n.actor.combat and item.id==n.actor.id
-                if item and item.id~=n.settledId and not quiet then describe(item) end
+                -- Aiming on the pad too: the character can be the target.
+                local quiet=item and n.actor and not n.actor.combat and not padAiming() and item.id==n.actor.id
+                -- Aiming on the pad, what the cursor rests on is the target, as for Enter on the
+                -- keyboard: a flick onto lenar had aimed at the floor there, and A said "No target"
+                -- (2027-01-01).
+                local rests=item~=nil and not quiet and padAiming() and combat and combat.takesUnder and combat.takesUnder(item)
+                -- In a fight also the one said before: half the rests on a spider told only that no
+                -- path leads there, and sounded like a miss (2027-01-01).
+                local named=item and (item.id~=n.settledId or n.actor.combat) and not quiet
+                if named then describe(item)
+                elseif rests and not scannerAims() then combat.review(item,true) end
                 n.settledId=item and item.id
                 -- Resting on the character itself is no place to walk to: the game finds no
                 -- route to the ground it stands on, which was said as "No path to cursor"
@@ -3442,15 +3573,19 @@ function M.new(host,keys,audio,combat,field,minigames)
                         local reach=route and route.reached and (not n.actor.movement or route.cost<=n.actor.movement+0.05)
                         if reach then combat.planSpot(copy(n.cursor)) else combat.clearSpot(); watchRoute(route) end
                     end
-                    -- After a step it follows the cell readout instead of cutting it off. A hazard
+                    -- After a step it follows the cell readout instead of cutting it off, and the
+                    -- name just said (2027-01-01: cut off after 3 to 7 ms, never heard). A hazard
                     -- the walk there ends in or crosses follows, where it can still change the
                     -- choice (WH40KRTAccess's path preview).
                     -- Said here, so with the confirmation off Delete on this spot walks at once
                     -- (a11y-combat planMove), while all this still holds.
                     n.previewedAt={point=copy(n.cursor),from=copy(n.actor.position),actor=n.actor.id,movement=n.actor.movement,
                         turn=combat and combat.turnKey}
-                    speak(route and route.reached and costText(route) or T("NoPathToCursor", "No path to cursor"),
-                        not n.lastMoveStepped)
+                    -- No walk ends on a creature, which stands there: nothing to say.
+                    if route and route.reached or not (item and characterKinds[item.kind]) then
+                        speak(route and route.reached and costText(route) or T("NoPathToCursor", "No path to cursor"),
+                            not n.lastMoveStepped and not named)
+                    end
                 end
                 -- With an area spell readied, who the area would catch where the cursor rests
                 -- (a11y-combat's restAt), queued after the path once the game has aimed there;

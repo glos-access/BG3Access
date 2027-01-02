@@ -213,7 +213,11 @@ function M.new(host)
         return item ~= nil and item.entity ~= nil
             and (CREATURES[item.kind] or item.kind == "corpses" or item.breakable or item.targetable) and true or false
     end
-    function c.review(item)
+    -- scanned, on the pad: true for the scanner's own step, which aims as on the keyboard, false
+    -- for the game's target; nil leaves it as it was.
+    function c.review(item, scanned)
+        if scanned == false then c.releaseAim()
+        elseif scanned and host.padAims then c.padAim = true; host.padAims(true) end
         if not c.armed or not item then return end
         -- A creature is no target for it: nothing is aimed, and no preview is waited for.
         if c.aimsAtGround() then clearAim(); return end
@@ -299,6 +303,7 @@ function M.new(host)
         -- A ground-only action: the game's own answer for that point (too far, not enough
         -- space), said once its preview is the action there (tick, c.pointAim).
         if c.aimsAtGround() then
+            c.releaseAim()
             c.aim, c.pending = nil, nil
             if held then aimGame(point)
             else c.pointAim = newPointAim(point, false) end
@@ -306,6 +311,8 @@ function M.new(host)
         end
         if not (host.areaKind and host.areaKind(c.armed.spell)) or not host.caught then return end
         if id ~= nil and c.aim and c.aim.id == id then return end
+        -- On the pad the game's own selector is at the point, and goes on with the stick.
+        c.releaseAim()
         aimGame(point)
         -- The game's aim is the point now, not a creature chosen before.
         c.aim, c.pending = nil, nil
@@ -635,8 +642,14 @@ function M.new(host)
         local item = ctx and ctx.item
         -- The second step takes a place, not a creature: the game's own prompt says so.
         if c.destination then say(T(PROMPT_DESTINATION[1], PROMPT_DESTINATION[2])); return end
-        if not item or not item.entity or not c.aim or c.aim.id ~= item.id then
-            say(T("CombatNoTarget", "No target")); return
+        if not item or not item.entity then say(T("CombatNoTarget", "No target")); return end
+        if not c.aim or c.aim.id ~= item.id then
+            -- On the pad A is what aims at an object stepped to before the action was readied: used
+            -- once its preview has come, as Enter does with what is under the cursor.
+            if ctx.pad then c.review(item, true) end
+            if ctx.pad and c.pending then c.pending.use = item; c.pending.useCtx = ctx
+            elseif not (ctx.pad and c.aim) then say(T("CombatNoTarget", "No target")) end
+            return
         end
         useTarget(item, ctx)
     end
@@ -1341,6 +1354,14 @@ function M.new(host)
         end)
     end
 
+    -- Whether the creature or object the cursor is on is the target itself, not its place (the
+    -- reasons stand at Enter, interactCursor, below).
+    function c.takesUnder(under)
+        return c.armed ~= nil and aimable(under) and not c.aimsAtGround() and not (host.areaKind and host.areaKind(c.armed.spell))
+    end
+    -- A zone (Cleave) goes toward the floor, also where the game's selector is on someone: over Gale the
+    -- game aimed at the floor 2.5 m from Gale (2027-01-01).
+    function c.aimsPast() return c.armed ~= nil and host.areaKind ~= nil and host.areaKind(c.armed.spell) == "zone" end
     -- Returns true when the key was handled here (the world then does nothing more).
     function c.action(id, ctx)
         -- Enter and Delete each take back what the other's first press said, so the second press
@@ -1386,7 +1407,7 @@ function M.new(host)
                 -- Those read the game's preview on the target, so one not aimed at yet is
                 -- aimed at first and used once that preview has come (tick, c.pending.use).
                 local under = ctx.under
-                if aimable(under) and not c.aimsAtGround() and not (host.areaKind and host.areaKind(c.armed.spell)) then
+                if c.takesUnder(under) then
                     if c.aim and c.aim.id == under.id and not c.aim.point then useTarget(under, ctx); return true end
                     c.review(under)
                     if c.pending then c.pending.use = under; c.pending.useCtx = ctx end
@@ -2012,7 +2033,18 @@ function M.new(host)
         if type(spell) ~= "string" or spell == "" then return end
         c.chosen = { spell = spell, name = name or spell, at = host.time(), key = spell .. "/" .. tostring(level or "") }
     end
-    -- The pad's A on the game's own target (a11y-world): the game's reason when it will not.
+    -- The pad's aim goes back to the game (a11y-world: another action or none, the game's own
+    -- target, something said that the action does not take). An attack still waiting for its preview
+    -- goes with it.
+    function c.releaseAim()
+        if not c.padAim then return end
+        if c.attackPending then c.attackPending = nil; host.aim(nil) end
+        clearAim()
+        c.padAim = nil; host.padAims(false)
+    end
+    -- Whether the pad's aim is the scanner's object.
+    function c.scannerAims() return c.padAim == true and c.aim ~= nil end
+    -- The pad's A on its target (a11y-world): the game's reason when it will not.
     function c.padConfirm()
         if not c.armed or notMyTurn() then return end
         local p = host.preview()

@@ -150,6 +150,18 @@ f.tick(0.1)
 check(f.last() == "85% to hit", "the preview follows the name: " .. f.last())
 check(f.combat.action("aimDetails") and f.last() == "Main Hand Attack, Imp, 85% to hit, advantage: Hidden",
     "O gives the breakdown: " .. f.last())
+-- On the pad the scanner's step takes the aim, until the stick or the game's own target does.
+do
+    local flag
+    local g = fixture({ padAims = function(on) flag = on end })
+    g.armed = { key = "FB", name = "Fire Bolt", spell = "Projectile_FireBolt" }; g.tick()
+    g.combat.review(imp, true)
+    check(flag == true and g.combat.scannerAims() and g.aimed[#g.aimed] == "IMP", "the scanner's object is the pad's aim")
+    g.combat.releaseAim()
+    check(flag == false and not g.combat.scannerAims() and g.aimed[#g.aimed] == false, "given back to the game")
+    g.combat.review(imp, true); g.combat.review(imp, false)
+    check(flag == false and not g.combat.scannerAims(), "the game's own target takes it back too")
+end
 -- The preview is read once the game's preview task names the aimed target and the readied
 -- action, a tick after it first does; an old target's numbers are never read (2026-12-05:
 -- Command on Mari with the ranged attack's damage). A second without it says so.
@@ -1630,6 +1642,19 @@ do
     keyboardMode = false
     h.aim(me); postUpdate()
     check(hovers[3] and hovers[3].e == nil and hovers[3].p[1] == 4, "on the pad an entity aim leaves the stepped point in place")
+    -- The scanner's step aims on the pad as well, until the aim is given back.
+    h.aimPoint(nil)
+    do
+    local before = hovers
+    h.padAims(true); h.aim(me); hovers = {}; postUpdate()
+    check(#hovers == 1 and hovers[1].e == me, "the scanner's object is hovered on the pad")
+    h.aim(nil); h.aimArea({ 7, 8, 9 }); hovers = {}; postUpdate()
+    check(#hovers == 1 and hovers[1].p[1] == 7 and hovers[1].e == nil, "a cone goes to its place")
+    h.aimArea(nil); h.padAims(false); h.aim(me); hovers = {}; postUpdate()
+    check(#hovers == 0 and h.aimArea({ 7, 8, 9 }) == false, "given back, the game aims alone: " .. #hovers .. " " .. tostring(hovers[1] and (hovers[1].e or hovers[1].p[1])))
+    hovers = before
+    check(h.useOn(me) == false, "and the layer taps no A")
+    end
     keyboardMode = true
     -- A click is the game's own Action1 event, pressed and a frame later released, on what the
     -- hover names; no raw click is injected (it dies while the keyboard and mouse belong to no

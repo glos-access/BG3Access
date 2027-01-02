@@ -1121,9 +1121,18 @@ function M.new()
         -- On the pad, the creature or object the game's own target cycle (the d-pad) has
         -- selected: GetPickingHelper(1).Selection.field_0_Entity, its place in the cycle in
         -- field_8_TurnOrder (read live by the old reader since 2026-08).
-        local target,hovered,selectable,confirm
+        local target,hovered,selectable,confirm,pick
         if not keyboard then
-            local pick=soft(function()
+            -- Where the stick's selector, or the cursor mode's, really is: the game aims along the
+            -- camera's line of sight, on level floor 2.0 m past the spot under the look-at point
+            -- (read 2027-01-01). A creature stands at its own place, not where the line meets it.
+            -- False while the game has none.
+            local combatHost=(selector or aim) and _G.WorldUI and _G.WorldUI.combatHost
+            if combatHost and combatHost.selectorPick then
+                local spot=combatHost.selectorPick()
+                pick=spot and {at=spot.creature and _G.Nav.positionOf(spot.creature) or spot.point,point=spot.point,entity=spot.entity} or false
+            end
+            local cycle=soft(function()
                 local ph=Ext.ClientUI.GetPickingHelper(1)
                 if not ph then return nil end
                 local out={target=ph.Selection and ph.Selection.field_0_Entity}
@@ -1146,17 +1155,17 @@ function M.new()
                 end
                 return out
             end) or {}
-            target=pick.target
+            target=cycle.target
             -- What the game hovers while an action is readied: a cycle of one holds its target
             -- there, with no Selection (Mage Armour by Gale, 2026-12-04); a11y-world says it.
-            hovered=pick.hovered
-            selectable=pick.selectable
+            hovered=cycle.hovered
+            selectable=cycle.selectable
             -- The game's A with an action readied, for a11y-world to say a refusal.
             confirm=pressedA and hud.armed and true or nil
         end
         part("picking")
         h.actor={entity=entity,id=id,position=p,name=_G.Nav.nameOf(entity) or h.translate("h96f6b1b9g8bb5g41ccgaac1g8d71aebf1095", "Character"),
-            context=scene,keyboard=keyboard,map=mapMode or nil,mapLookat=mapLookat,plain=plain,aim=aim,selector=selector,yaw=yaw,target=target,hovered=hovered,selectable=selectable,confirm=confirm,stick=not keyboard and _G.Pad and _G.Pad.leftStickPushed and _G.Pad.leftStickPushed() or nil,armed=hud.armed,radials=hud.radials==true,combat=combat and soft(function() return combat.CombatHandle end)~=nil,movement=movement(entity),
+            context=scene,keyboard=keyboard,map=mapMode or nil,mapLookat=mapLookat,plain=plain,aim=aim,selector=selector,pick=pick,yaw=yaw,target=target,hovered=hovered,selectable=selectable,confirm=confirm,stick=not keyboard and _G.Pad and _G.Pad.leftStickPushed and _G.Pad.leftStickPushed() or nil,armed=hud.armed,radials=hud.radials==true,combat=combat and soft(function() return combat.CombatHandle end)~=nil,movement=movement(entity),
             stepHeight=tonumber((soft(function() return entity.ClientCharacter.Template.MovementStepUpHeight end))) or 0.6}
         h.actor.climbHeight=climbHeight(entity,h.actor)
         part("actor")

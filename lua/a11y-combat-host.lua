@@ -1199,8 +1199,23 @@ function M.new()
     -- with nothing aimed before).
     local aimTarget, aimIsPoint, aimUntil, aimSub, aimNoted
     local trace
+    -- What the game's own selector is on (the pad): whoever its line of sight from the camera meets,
+    -- and the point there. The game works it out anew each frame, before our hover is written over it.
+    local gamePick
+    local function readPick()
+        local inner = soft(function() return Ext.ClientUI.GetPickingHelper(1).Inner end)
+        local p = inner and soft(function() return inner.Position end)
+        -- All zero is no pick: while the character walks, or a menu lies over the world (2027-01-01).
+        if type(p) ~= "table" or not tonumber(p[1]) or p[1] == 0 and p[2] == 0 and p[3] == 0 then return nil end
+        local hit = soft(function() return inner.Inner[1] end)
+        local creature = hit and (soft(function() return hit.Character end) or soft(function() return hit.DeadCharacter end))
+        return { point = { p[1], p[2], p[3] }, creature = creature,
+            entity = creature or hit and soft(function() return hit.Item end) }
+    end
+    function h.selectorPick() if aimTarget then return gamePick end; return readPick() end
     local function writeAim()
         if not aimTarget then return end
+        if padMode() then gamePick = readPick() end
         if aimUntil and h.time() > aimUntil then
             aimTarget, aimUntil = nil, nil
             local ph = Ext.ClientUI.GetPickingHelper(1)
@@ -1246,10 +1261,14 @@ function M.new()
             soft(function() Ext.ClientUI.GetPickingHelper(1).TargetOverride = nil end)
         end
     end
-    -- On the pad the game aims; only an entity aim left from the keyboard goes, never the
-    -- stepped cursor's point below.
+    -- On the pad the game aims, until the player steps the scanner (a11y-combat's review): then
+    -- the hover is the scanner's object, as on the keyboard, or whoever the stick came to rest on,
+    -- until something else is said or the action is over (c.releaseAim).
+    local scannerAims = false
+    function h.padAims(on) scannerAims = on == true end
+    -- Otherwise only an entity aim left from before goes, never the stepped cursor's point below.
     function h.aim(entity)
-        if not padMode() then setAim(entity, false, nil)
+        if not padMode() or scannerAims then setAim(entity, false, nil)
         elseif aimTarget and not aimIsPoint then setAim(nil, false, nil) end
     end
     -- The pad's stepped cursor in a fight (a11y-world, B + a stick flick): the hover names the
@@ -1259,8 +1278,16 @@ function M.new()
     -- An area spell aimed where the keyboard's cursor rests: the hover names the point, as the
     -- mouse resting there would, so the game's preview (and its outline set) is for it. nil
     -- gives back only a point aimed this way. The pad's cursor is the game's own already.
+    local padArea
     function h.aimArea(point)
-        if padMode() then return false end
+        if padMode() then
+            -- A cone at the scanner's object; nil never takes back a stepped cursor's point.
+            if point and not scannerAims then return false end
+            if point then padArea = { point[1], point[2], point[3] }; setAim(padArea, true, nil); return true end
+            if padArea and aimTarget == padArea then setAim(nil) end
+            padArea = nil
+            return true
+        end
         if point then setAim({ point[1], point[2], point[3] }, true, nil); return true end
         if aimIsPoint then setAim(nil) end
         return true
@@ -1451,9 +1478,11 @@ function M.new()
         end)
         return true
     end
-    -- A readied action used on the pad is the player's own A; the layer clicks for the keyboard.
+    -- A readied action used on the pad is the player's own A; the layer clicks for the keyboard,
+    -- and taps A for what it aims at itself: an attack with nothing readied, or a scanner's object
+    -- the action was readied after.
     local function click(target, isPoint, settled)
-        if padMode() then return false, h.translate("CombatPadUsesA", "On the pad, A uses the readied action") end
+        if padMode() and not scannerAims then return false, h.translate("CombatPadUsesA", "On the pad, A uses the readied action") end
         return fireOn(target, isPoint, "Action1", "A", "click", settled)
     end
     -- The game's own menu for an entity (Examine, Talk, Pick up...): its ContextMenu event on the
@@ -1603,7 +1632,7 @@ function M.new()
         end)
     end
     -- A short hover with nothing readied, so the game previews its default attack.
-    function h.hover(entity) if entity and not padMode() then setAim(entity, false, h.time() + CLICK_HOLD + 0.5) end end
+    function h.hover(entity) if entity and (not padMode() or scannerAims) then setAim(entity, false, h.time() + CLICK_HOLD + 0.5) end end
     -- The game's own answer for using what stands under that hover, for the world's Enter:
     -- done(preview) once the preview task names this very thing (each task under its own field)
     -- and neither its answer nor the HUD's copy changes any more; done(nil) when the game gives

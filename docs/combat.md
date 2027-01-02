@@ -407,7 +407,25 @@ said first, before the hit chance, so a target that cannot be hit is known at th
     large as the blast or smaller in 145 of 150 spells with both, and the player knows the spell.
 - Later: for area spells, period cycles the best aiming spots (most enemies, fewest allies).
 
-On the pad the game's own target cycle is the list. Each d-pad step to a new target is said by
+On the pad the game's own target cycle is the first list. It is empty for every action out of a
+fight: there the game builds none while an action is aimed (0x141c473d0 returns early for a cast
+with `IsPreview` and without `IsHoverPreview`; 93 presses of 93 in the logs of 2026-12-04 to
+12-08), and in a fight for Revivify, whose body it checks by the rule for the place. With no target
+of the game's the d-pad stays the scanner it is without an action readied, in the list it was in.
+With some, up and down go on to the scanner's lists, and past their end back to the game's
+targets. The object a scanner step names is the aim, by the keyboard's own code (`c.review`,
+`h.padAims`), and the game's own A acts on it, until something else is said; the game's own target
+takes the aim back. The stick moves the game's own selector, with an action readied or not, and the
+cursor follows it. Where it points the game says itself (`h.selectorPick`, the picking helper's own
+answer, read each frame before our hover is written over it): a creature it is on, by its place,
+else the point its line of sight from the camera meets. That is not the floor under the camera's
+look-at point: on level floor at the default view it lies 2.0 m further (read 2027-01-01; until
+then the cursor stood short of where A walked). Its speed is the game's option Left Stick Sensitivity: 9.6 m/s at 100, 4.5 at 50,
+the slowest and the speed of W, A, S, D (measured 2027-01-01). A creature named where the stick
+rests is the target itself, as one under the cursor is for Enter on the keyboard (`c.takesUnder`);
+the stick alone takes no target away.
+
+Each d-pad step to a new target is said by
 the world layer exactly as period says it, preview included; a target that stays is not said
 again unless a press asked for it. The cycle offers what the party sees, as a sighted player
 sees it, while the scanner lists what the acting character sees; a target the scanner does not
@@ -686,12 +704,14 @@ selector over the ground, the preview task is `MoveTo` with its cost, and the ch
 where it is until A, when `MoveTo` runs and it walks. On an enemy's turn `SelectMode` goes off
 again. So the stick is the pad's first Delete, the plan, and A its second, the walk.
 
-The pad's cursor follows that selector on our turn (the camera's look-at point), so the stick
+The pad's cursor follows that selector on our turn (`actor.pick`, the game's own aim point), so the stick
 plays the wall tones and sonar as W, A, S, D do. The camera is read every 0.2 s, so the cursor
 counts as moving until it has stood still for 0.45 s; then the keyboard's resting line is said
 once, "Path length", what it costs where that differs and what is left after, in place of the game's cursor text; resting on the
 character itself asks for no path, as there is nowhere to walk (the game finds no route to the
-ground it stands on, which was said as "No path to cursor", 2026-12-04). Readying an action
+ground it stands on, which was said as "No path to cursor", 2026-12-04). Whoever the cursor rests on
+is named at every rest, the line follows the name, and that no path leads onto a creature is not
+said. Readying an action
 or picking a target makes the game jump its selector onto the creature; as the keyboard's cursor
 stays put while period and comma choose, the pad's does not follow those jumps while an action
 is readied. A move the left stick makes with the action readied and the radial shut is
@@ -711,7 +731,10 @@ B and a flick of the left stick step the cursor one cell, the keyboard's Shift+W
 the same readout (`docs/world-navigation.md`, "On the pad"). A stepped cursor stays where it was
 stepped until the game's own spot, its d-pad target or the character moves. In a fight, on our
 turn, the game's hover is put on the stepped cell (the combat host's aim override, as B + X
-uses it), so the game's own A acts there: walks there, or casts a readied action at it. After a
+uses it), so the game's own A acts there: walks there, or casts a readied action at it. Where the
+stick or a step came to rest on someone with nothing readied, A is the layer's and does what Enter
+does, an enemy by the scanner's way (`restsOn`): the hover on the cell had named the floor beside a
+spider 0.6 m off, and Wyll walked (2027-01-01). After a
 step the resting path line follows the cell readout instead of cutting it off, on the keyboard
 too. The steps are `pad-step` records in the world diagnostics.
 
