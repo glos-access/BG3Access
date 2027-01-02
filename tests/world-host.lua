@@ -1693,6 +1693,42 @@ do
     h.storyItems=nil; _G.Nav=nav; _G.QuestTriggers=nil; _G.QuestData.steps=nil; entities.captive=nil; entities.book=nil; entities.later=nil
     entities.guard=nil; entities.stranger=nil; entities.lockbox=nil
 end
+-- A local fallback fills an active objective only when the game has no target.
+do
+    local data,markers,scene,marks=_G.QuestData,h.questMarkers,h.scene,_G.Nav.questMarks
+    _G.QuestData=assert(loadfile(root.."/lua/a11y-questdata.lua"))()
+    _G.Nav.questMarks=function() return {} end
+    local quest="HAG_HagSpawn"
+    local objective=_G.QuestData.obj.HAG_HagSpawn_RescueMayrina[2]
+    local title=_G.QuestData.q[quest][1]
+    local entry={handle=objective}
+    local map={}
+    h.questMarkers=function() return map,{{title=title,objectives={entry}}} end
+    h.scene="WLD_Main_A/player"
+    local function targets(help,position)
+        local out={}
+        h.questRows(out,{questHelp=help},{position=position or {-328.25,16.07,544.25}})
+        return out[1].targets
+    end
+    local fallback=targets("guide")[1]
+    check(fallback and fallback.questMarker and fallback.near==3 and fallback.position[1]==-412.1
+        and h.resolve(fallback.id,{context=h.scene})==fallback,"the rescue objective supplies a resolvable local guide destination")
+    check(#targets("lead")==1 and #targets("hints")==0 and #targets("off")==0,
+        "the fallback is only for the two guide settings")
+    check(#targets("guide",{0,0,0})==0,"the fallback is absent outside its approach area")
+    h.scene="SCL_Main_A/player"
+    check(#targets("guide")==0,"the fallback is absent on another level")
+    h.scene="WLD_Main_A/player"
+    map={{title=title,handle=objective,position={-340,16,560},name="Map target"}}
+    check(#targets("guide")==1 and targets("guide")[1].name=="Map target","the game marker takes precedence")
+    map={}
+    entry.done=true
+    check(#targets("guide")==0,"the fallback is absent when the objective is done")
+    entry.done=nil
+    entry.handle=_G.QuestData.obj.HAG_HagSpawn_ConfrontEthel[2]
+    check(#targets("guide")==0,"another objective in the same quest does not use it")
+    _G.QuestData,h.questMarkers,h.scene,_G.Nav.questMarks=data,markers,scene,marks
+end
 -- Goal 4 (2026-11-30): a quest whose target stands on another level. The journal's marker names
 -- the level; a found shrine there is the way, else the nearest unexplored opening here, and
 -- the area is named only once the party has been there.

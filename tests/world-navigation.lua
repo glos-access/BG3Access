@@ -3182,4 +3182,32 @@ do
     g.actor({context="A/player",position={0,0,first.position[3]},entity="player",name="Player",combat=false}); g.tick(0.1); g.tick(0.1)
     check(g.acted[#g.acted].position[3]>first.position[3]+10,"the next stage goes on toward them: "..g.acted[#g.acted].position[3]..", "..tostring(g.spoken[#g.spoken]))
 end
+-- A jump uses the takeoff point and allows the final position to settle.
+do
+    local function replay(endpoint, shortOfEdge, neverArrives)
+        local cast=false
+        local f=fixture({action=function() return false end, useAtPoint=function() cast=true; return true end})
+        f.nav.config.autoJump=true
+        f.host.path=function() return {reached=false} end
+        f.host.jumpToward=function()
+            return {takeoff={0,0,12},landing={0,0,16},gap=4,walk={reached=true,cost=12,destination={0,0,endpoint}}}
+        end
+        f.host.walkEnded=function() return true end
+        f.tick(1); f.nav.cursor={0,0,40}; f.nav.action("move"); f.tick()
+        check(f.nav.walkWatch and f.nav.walkWatch.jump,"jump approach started")
+        local function at(z)
+            f.actor({context="A/player",position={0,0,z},entity="player",name="Player",combat=false})
+            f.tick(0.1)
+        end
+        if shortOfEdge then at(11.25); f.tick(1.1) end
+        if neverArrives then f.tick(0.5) else at(11.73); f.tick(1.1) end
+        return cast, f.spoken[#f.spoken]
+    end
+    for _,case in ipairs({{12,false},{11,false},{12,true}}) do
+        local cast,said=replay(table.unpack(case))
+        check(cast,"jump should start when takeoff is reached: "..said)
+    end
+    local cast,said=replay(12,true,true)
+    check(not cast and said:find("short of the jump point",1,true),"a real short stop cannot jump: "..said)
+end
 print("World navigation: "..checks.." cursor, floor, scanner, action, audio and binding checks passed")

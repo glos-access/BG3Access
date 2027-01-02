@@ -3789,6 +3789,17 @@ function M.new()
         end
         return false
     end
+    -- Add a row here when an active objective needs a local destination and the game
+    -- supplies none. The approach area keeps the target within the part of the level
+    -- where it is useful. Coordinates are in game order: X, height, Y.
+    local questFallbacks={
+        HAG_HagSpawn={
+            HAG_HagSpawn_RescueMayrina={
+                level="WLD_Main_A", origin={-328.25,16.07,544.25}, range=105,
+                position={-412.1,-5.8,566.6},
+            },
+        },
+    }
     function h.questRows(out,options,actor)
         local help=options and options.questHelp or "hints"
         local more=help=="guide" or help=="lead"
@@ -3973,6 +3984,20 @@ function M.new()
                     if open and p and allowed(p) then
                         target(r,{id="trigger/"..id,position=copy(p),trigger=true,act=act,storyTarget=storyTarget==true,
                             body=body,name=name})
+                    end
+                end
+            end
+            for _,r in ipairs(rows) do
+                local fallbacks=questFallbacks[r.questId]
+                if fallbacks and not r.finished and #r.targets==0 and actor and actor.position then
+                    for _,handle in ipairs(r.objectives or {}) do
+                        local oid=qdata and qdata.oh and qdata.oh[handle]
+                        local fallback=fallbacks[oid]
+                        if fallback and fallback.level==levelNow and distance(actor.position,fallback.origin)<=fallback.range then
+                            target(r,{id="questfallback/"..r.questId.."/"..oid,position=copy(fallback.position),
+                                name=h.translate("h036798aag09c4g43abg9d5dg1e2c5153d973","target")})
+                            break
+                        end
                     end
                 end
             end

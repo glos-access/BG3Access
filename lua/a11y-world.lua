@@ -743,6 +743,8 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- jump that was not made; the walk goes on JUMP_SETTLE s after, once a scan has run there.
     local JUMP_SPELL="Projectile_Jump"
     local MAX_JUMPS,JUMP_LANDED,JUMP_STILL,JUMP_WAIT,JUMP_SETTLE=4,3,0.5,12,1
+    -- The controller can snap the approach half a metre away and slightly above the takeoff.
+    local JUMP_TAKEOFF_NEAR=0.55
     -- A walk in hops goes on hop after hop while each gets it HOP_GAIN m closer, HOP_CHAIN at most.
     local HOP_GAIN,HOP_CHAIN=5,20
     -- Straight toward the goal first, then fanned out HOP_FAN degrees to each side: live
@@ -1077,7 +1079,7 @@ function M.new(host,keys,audio,combat,field,minigames)
                     journal("jump",{target=onward.item.name,gap=jump.gap,count=onward.count})
                     speak(F("JumpingAcross","Jumping across, %s",ahead))
                 end
-                if distance(n.actor.position,jump.takeoff)<=0.5 then journal("walk",what); atEdge(); release(); return end
+                if distance(n.actor.position,jump.takeoff)<=JUMP_TAKEOFF_NEAR then journal("walk",what); atEdge(); release(); return end
                 local walkRoute=jump.walk
                 order(walkRoute,walkRoute.destination or jump.takeoff,function(ok,stop,reason,leg,number)
                     what.metres=walkRoute.cost and math.floor(walkRoute.cost+0.5) or nil; what.leg=leg
@@ -1383,6 +1385,7 @@ function M.new(host,keys,audio,combat,field,minigames)
     -- not its end: a leg ordered then waits behind it (seven in 0.31 s, 2026-12-26). WALK_UNKNOWN
     -- s of standing is the exit for a word that never comes.
     local WALK_OVER,WALK_UNKNOWN,WALK_STUCK=1,4,10
+    local JUMP_SETTLE=0.45
     local function watchWalk(now)
         local w=n.walkWatch
         -- While the server is asked for the walk or its next leg there is nothing to judge yet.
@@ -1417,20 +1420,31 @@ function M.new(host,keys,audio,combat,field,minigames)
                 end
             end
         end
-        -- A jump needs a closer approach than an ordinary walk.
-        local tolerance=w.jump and not w.final and 0.5 or 2
-        if ended then result=left<=tolerance and "arrived" or "stopped"
-        elseif left<=tolerance and not w.server then result="arrived"
-        elseif distance(here,w.last)>0.2 then w.still=now; w.last=copy(here)
+        local moreLegs=w.final and distance(here,w.final)>2.5
+        local takeoffLeft=w.jump and distance(here,w.takeoff)
+        local atTakeoff=takeoffLeft and takeoffLeft<=JUMP_TAKEOFF_NEAR
+        local finalJump=w.jump and not moreLegs
+        -- The walk endpoint can be on a different tile from takeoff.
+        local reached=left<=2
+        if finalJump then reached=atTakeoff end
+        local over
+        if ended then result=reached and "arrived" or "stopped"
+        elseif reached and not w.server then result="arrived"
+        elseif distance(here,w.last)>(finalJump and 0.02 or 0.2) then
+            w.still=now; w.last=copy(here); w.jumpStopSince=nil
         elseif w.server then
-            if now-w.still>=WALK_UNKNOWN then result=left<=tolerance and "arrived" or "stopped" end
+            if now-w.still>=WALK_UNKNOWN then result=reached and "arrived" or "stopped" end
         else
-            local over=host.walkEnded and host.walkEnded(n.actor)
-            if now-w.still>=(over and WALK_OVER or over==false and WALK_STUCK or WALK_UNKNOWN) then result="stopped" end
+            over=host.walkEnded and host.walkEnded(n.actor)
+            if now-w.still>=(over and WALK_OVER or over==false and WALK_STUCK or WALK_UNKNOWN) then
+                -- The task can end before the final position reaches the client.
+                if finalJump then w.jumpStopSince=w.jumpStopSince or now end
+                if not finalJump or now-w.jumpStopSince>=JUMP_SETTLE then result="stopped" end
+            else w.jumpStopSince=nil end
         end
         -- The next leg: a fresh route from here to the end, ordered the same way. Not in a fight
         -- (the fight's own moves take over) and not past 60 legs.
-        if result=="arrived" and w.final and distance(here,w.final)>2.5 then
+        if result=="arrived" and moreLegs then
             local route=not n.actor.combat and w.legs<60 and reach(here,w.final,n.actor.entity,nil,1)
             local function nextLeg(ok,stop,_,leg,number)
                 local at=host.time()
@@ -1482,8 +1496,10 @@ function M.new(host,keys,audio,combat,field,minigames)
             return
         elseif w.jump and result then
             -- A short server leg can finish near its end but still short of the takeoff.
-            left=distance(here,w.takeoff)
-            if result=="arrived" and left<=0.5 then w.jump()
+            left=takeoffLeft
+            if host.diagnostic then host.diagnostic("jump-approach",{result=result,position=here,endpoint=w.position,
+                takeoff=w.takeoff,left=left,controllerEnded=over,serverEnded=ended and ended.how}) end
+            if result=="arrived" and atTakeoff then w.jump()
             else
                 result="stopped"
                 speak(F("JumpApproachStopped","Stopped %s short of the jump point",length(left)))
