@@ -651,4 +651,62 @@ do
     check(Host.perform(camp.context, camp.back, "activate") and activated[#activated] == campClose,
         "Escape invokes the native camp panel close button")
 end
+-- Noesis can expose the whole filtered collection while creating only the cells in view.
+do
+    canvas.children = { hud, widget }
+    sheet.props.Visibility = "Visible"
+    widget.children[7].props.Visibility = "Collapsed"
+    now = now + 2000
+    local missed = item("Rune of the Wolf", { uuid = "rune", description = "A carved rune." })
+    local missedSlot = node("ls.VMInventorySlot", { Index = 110, Object = missed })
+    local filter = node("ls.FilteringContainer", { Name = "FilteringContainerHolder",
+        GeneratedItemsList = { missedSlot, slots[1] } })
+    table.insert(sheet.children, filter)
+    local full = assert(Host.snapshot())
+    check(full.initialKey == "item/rune" and entry(full, "item/potion") and not entry(full, "item/dagger"),
+        "the filtered model supplies order and membership, including items without cells")
+    local card = assert(Host.tooltip(full.context, "item/rune"))
+    check(card.lines[1].text:find("A carved rune.", 1, true), "Space can read an item without a cell")
+    check(Host.perform(full.context, "item/rune", "activate") and used[#used] == missed,
+        "Enter uses the game item directly when there is no cell")
+    local openedBefore = #opened
+    check(Host.perform(full.context, "item/rune", "secondary") and #opened == openedBefore
+        and scrolled[#scrolled].owner == list and scrolled[#scrolled].item == missedSlot,
+        "Backspace requests the right cell and waits for its creation")
+    check(Host.snapshot().key == "Inventory", "the request waits while the cell is missing")
+    local missedCell, missedBase = cell(missedSlot, { { "Examine" } })
+    list.children[#list.children + 1] = missedCell
+    local menu = assert(Host.snapshot())
+    check(menu.key == "InventoryMenu" and menu.title == "Rune of the Wolf" and opened[#opened] == missedBase,
+        "the native menu opens on the newly generated cell")
+    check(Host.perform(menu.context, menu.back, "activate"), "Escape closes the new cell's menu")
+    table.remove(list.children)
+    full = assert(Host.snapshot())
+    check(Host.perform(full.context, "item/rune", "secondary"), "a second request can wait for the cell")
+    local speechBeforeExpiry = #spoken
+    now = now + 2000
+    list.children[#list.children + 1] = missedCell
+    check(Host.snapshot().key == "Inventory" and #opened == openedBefore + 1,
+        "an expired request cannot open a menu when a cell later appears")
+    check(#spoken == speechBeforeExpiry + 1 and last() == "unavailable", "a cell wait announces its timeout once")
+    table.remove(list.children)
+
+    nav = Nav.new(Host, K)
+    nav.start(); tick(nav)
+    check(nav.status().focus == "item/rune", "focus starts on the item without a cell")
+    key(nav, "BACKSPACE")
+    tick(nav)
+    list.children[#list.children + 1] = missedCell
+    key(nav, "ESCAPE")
+    check(nav.status().screen == "Inventory" and not missedBase.menu.props.IsOpen and #opened == openedBefore + 1,
+        "Escape cancels the request even when its cell appears on that tick")
+    tick(nav)
+    check(not missedBase.menu.props.IsOpen, "the cancelled request stays closed")
+    nav.stop()
+
+    table.remove(list.children)
+    table.remove(sheet.children)
+    now = now + 2000
+end
+
 print("graph-inventory: " .. checks .. " checks passed")

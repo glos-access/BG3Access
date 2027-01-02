@@ -1721,6 +1721,9 @@ local inputAt, padSeen, padAt, shownWidget, shownAt
 local pressUnread = false -- a press, or what the graph did for it, no whole read has followed yet
 -- A key or pad chord reached the graph (a11y-graph-nav, before it scans).
 function H.inputSeen(at) inputAt, pressUnread = at, true end
+function H.cancelInventoryMenuWait(context)
+    return inventoryAdapter and inventoryAdapter.cancelMenuWait(context)
+end
 -- Whether the player is pressing: a key the graph took, or anything on the pad (any button or
 -- stick, either way), within INPUT_SETTLE_MS. Called on every scan, to see the pad change.
 local function settling(now)

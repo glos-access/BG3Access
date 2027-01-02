@@ -21,11 +21,12 @@
 --                         which opens the available-equipment popup; double click:
 --                         UnequipItemCommand(slot); its root Grid has a ContextMenuFillBehavior
 --                         (Context Equipment).
---     CharacterInventoryTemplate  ListBox InventoryHolder over the filtered slots
---                         (VMInventorySlot: Index, Object = ls.VMItem). The item container style
+--     CharacterInventoryTemplate  FilteringContainerHolder.GeneratedItemsList supplies the
+--                         filtered slots (VMInventorySlot: Index, Object = ls.VMItem) to
+--                         InventoryHolder. The grid can leave off-screen cells unrealized.
+--                         The item container style
 --                         runs UseGameObject(Object) on double click and carries the item
---                         ContextMenuFillBehavior (Context Inventory). The panel is an LSGrid,
---                         not virtualized.
+--                         ContextMenuFillBehavior (Context Inventory).
 --     PopOutInventoryTemplate  ListBox PopOutInventoryHolder; each item is an LSButton running
 --                         UseGameObject(Object) on a single click (equips it); the popup's
 --                         SmallCloseButton runs HideAvailableEquipmentCommand.
@@ -540,19 +541,44 @@ function M.new(host)
         return out, true
     end
 
+    local function openItemMenu(source)
+        local api = host.api()
+        if not source or not api.OpenContextMenu then return false end
+        local cell = find(source, function(object) return read(object, "ContextMenu") ~= nil end, 600) or source
+        local handled, target = api.OpenContextMenu(cell)
+        if host.log then host.log("context menu opening handled=" .. tostring(handled) .. " target=" .. tostring(target)) end
+        if handled then return true end
+        local menu = target and read(target, "ContextMenu")
+        return menu ~= nil and api.SetControlValue(menu, "PlacementTarget", target)
+            and api.SetControlValue(menu, "IsOpen", true)
+    end
+
+    local function menuUnavailable()
+        menuRequest = nil
+        host.speak(host.translate("Unavailableba691ba0", "unavailable"))
+    end
+
+    function S.cancelMenuWait(context)
+        if not menuRequest or not menuRequest.waitingForCell or menuRequest.context ~= context then return false end
+        menuRequest = nil
+        return true
+    end
+
     local function menuFor(widget, key, owner, title)
         if not menuRequest or menuRequest.key ~= key then return end
+        if menuRequest.waitingForCell then
+            if not owner or not openItemMenu(owner) then return end
+            menuRequest.waitingForCell = nil
+            menuRequest.deadline = now() + MENU_WAIT
+        end
         local menu = owner and openMenu(owner)
         if menu then
             if not menuRequest.opened then menusOpened = menusOpened + 1 end
             menuRequest.opened = true
             return menuSnapshot(widget, menu, title, key)
         end
-        if menuRequest.opened or now() > menuRequest.deadline then
-            -- One that never came was silence (2026-12-26, Backspace on a slot).
-            if not menuRequest.opened then host.speak(host.translate("Unavailableba691ba0", "unavailable")) end
-            menuRequest = nil
-        end
+        if menuRequest.opened then menuRequest = nil
+        elseif now() >= menuRequest.deadline then menuUnavailable() end
     end
 
     -- A reaction's price in words (ls:VMInterrupt Costs, ls:VMActionResource each): the
@@ -1268,6 +1294,7 @@ function M.new(host)
                 return true
             end
             if name == "InventoryHolder" then inventory.list = object; owner[id(object)] = "inventory"; return end
+            if name == "FilteringContainerHolder" and area ~= "popup" then inventory.filter = object; return true end
             if name == "EquipmentInvHolder" then popup.root = object; owner[id(object)] = "popup"; return end
             if area == "popup" then
                 if name == "PopOutInventoryHolder" then popup.list = object; return end
@@ -1295,6 +1322,10 @@ function M.new(host)
         local onSheet = page == 1 and sheetView and sheet ~= nil
         local context = table.concat({ widget.name, id(root), id(model), id(character), tostring(page),
             onSheet and "sheet" or "" }, ":")
+        if menuRequest and menuRequest.context then
+            if menuRequest.context ~= context or popup.root then menuRequest = nil
+            elseif menuRequest.waitingForCell and now() >= menuRequest.deadline then menuUnavailable() end
+        end
 
         -- A context menu Backspace asked for owns the screen while it is open.
         local entriesByKey = {}
@@ -1335,11 +1366,6 @@ function M.new(host)
             end
         end
 
-        -- The grid generates its cells a frame after the panel opens: wait, so the first item
-        -- gets the initial focus (otherwise the screen opens on an equipment slot).
-        if page == 1 and not onSheet and inventory.list and #inventory.containers == 0 and read(inventory.list, "HasItems") == true then
-            return nil, "character panel opening"
-        end
         if onSheet then
             sheetRows(sheet, add, snapshot, texts.level, root)
         elseif page == 1 then
@@ -1426,23 +1452,36 @@ function M.new(host)
             end
 
             local items, pressed = 0, nil
-            for i, row in ipairs(inventory.containers) do
-                local item = read(row.slot, "Object")
+            local itemSlots, available = list(inventory.filter, "GeneratedItemsList", 20000)
+            local containers = {}
+            for _, row in ipairs(inventory.containers) do
+                containers[id(row.slot)] = row.container
+                if not available then itemSlots[#itemSlots + 1] = row.slot end
+            end
+            if #itemSlots == 0 and inventory.list and read(inventory.list, "HasItems") == true then
+                return nil, "character panel opening"
+            end
+            for i, slot in ipairs(itemSlots) do
+                local item = read(slot, "Object")
                 if item then
                     items = items + 1
-                    local uuid = tostring(read(item, "EntityUUID") or read(row.slot, "Index") or i)
+                    local container = containers[id(slot)]
+                    local uuid = tostring(read(item, "EntityUUID") or read(slot, "Index") or i)
                     if asked and asked.item == uuid then pressed = item end
                     local key = "item/" .. uuid
-                    local menu, menuBindings = menuFor(widget, key, row.container, itemName(item))
-                    if menu then return menu, menuBindings end
                     key = add({ key = key, label = itemLabel(item), stop = "items", reason = M.marks(host, item, itemStates(item)),
                         marks = true, activate = true, secondary = true },
-                        { item = item, owner = model, container = row.container, list = inventory.list,
-                          model = row.slot, description = itemDetails(item),
-                          findTooltip = tooltipFinder(row.container), visited = visited(model, "ClearItemNewFlag", item),
+                        { item = item, owner = model, container = container, list = inventory.list, context = context,
+                          model = slot, description = detailsOnDemand(item),
+                          findTooltip = container and tooltipFinder(container) or nil, visited = visited(model, "ClearItemNewFlag", item),
                           wear = wear(item, character) })
+                    local menu, menuBindings = menuFor(widget, key, container, itemName(item))
+                    if menu then return menu, menuBindings end
                     snapshot.initialKey = snapshot.initialKey or key
                 end
+            end
+            if menuRequest and menuRequest.context == context and not entriesByKey[menuRequest.key] then
+                menuRequest = nil
             end
             answerWear(pressed, character)
             if items == 0 then
@@ -1723,6 +1762,7 @@ function M.new(host)
             return api.ClickControl(item)
         end
         if action == "focus" then
+            if menuRequest and menuRequest.waitingForCell and menuRequest.key ~= key then menuRequest = nil end
             if binding.list and binding.model then api.ScrollItemIntoView(binding.list, binding.model) end
             -- The row says "new" from the read before this, and once.
             local seen = binding.visited
@@ -1731,21 +1771,16 @@ function M.new(host)
         end
         if action == "secondary" then
             local source = binding.container or binding.control
-            if not source and binding.menuOnEnter and binding.list and binding.model then
-                api.ScrollItemIntoView(binding.list, binding.model)
+            local waitingForCell = not source and binding.context and api.OpenContextMenu
+                and binding.list and binding.model and api.ScrollItemIntoView(binding.list, binding.model)
+            if not waitingForCell and not openItemMenu(source) then
+                if not source and binding.menuOnEnter and binding.list and binding.model then
+                    api.ScrollItemIntoView(binding.list, binding.model)
+                end
+                return false
             end
-            if not source or not api.OpenContextMenu then return false end
-            -- The cell under the pointer: the deepest element with a ContextMenu, else the row.
-            local cell = find(source, function(object) return read(object, "ContextMenu") ~= nil end, 600) or source
-            local handled, target = api.OpenContextMenu(cell)
-            if host.log then host.log("context menu opening handled=" .. tostring(handled) .. " target=" .. tostring(target)) end
-            if not handled then
-                local menu = target and read(target, "ContextMenu")
-                if not menu then return false end
-                if not api.SetControlValue(menu, "PlacementTarget", target) then return false end
-                if not api.SetControlValue(menu, "IsOpen", true) then return false end
-            end
-            menuRequest = { key = key, deadline = now() + MENU_WAIT }
+            menuRequest = { key = key, deadline = now() + MENU_WAIT, context = binding.context,
+                waitingForCell = waitingForCell }
             return true
         end
         -- An alchemy group opens and closes with its ExpandToggle, whose IsChecked shows its list:

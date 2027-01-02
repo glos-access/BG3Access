@@ -1350,6 +1350,11 @@ function M.new(host, K, T, P)
             if key or #pads > 0 or now - n.lastScan >= 100 then
                 -- A press reads the screen whole, now and while the game answers it (host.snapshot).
                 if (key or #pads > 0) and host.inputSeen then host.inputSeen(now) end
+                -- Cancel before inspection can open a menu on a cell created this frame.
+                if key == "ESCAPE" and n.active and context == n.context and host.cancelInventoryMenuWait
+                    and host.cancelInventoryMenuWait(n.snapshot.context) then
+                    key = nil
+                end
                 local snapshot, reason = host.snapshot()
                 n.lastScan = now
                 if not snapshot then detach(reason); return end
