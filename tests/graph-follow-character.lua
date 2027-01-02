@@ -327,6 +327,20 @@ tick(); tick(); tick()
 check(#spoken == heardBefore + 2 and last():find("^Karlach"), "a value the game turns a frame after the press is said once: " .. last())
 padSerial = 3; tick(); tick()
 check(#spoken == heardBefore + 3 and last():find("Karlach", 1, true), "a press at the end of the carousel still says the row again")
+-- The press is answered on the frame the game turns the value, not at the next regular scan.
+local function frame() now = now + 16; tickFn() end
+tick(); tick(); heardBefore = #spoken
+padSerial = 4; frame(); frame()
+check(#spoken == heardBefore, "a press the game has not answered yet says nothing")
+model.props.SelectedOrigin, originCarousel.props.SelectedItem, originCarousel.props.SelectedIndex = astarion, astarion, 0
+originText.props.Text = "Astarion"
+frame(); frame()
+check(#spoken == heardBefore + 1 and last():find("^Astarion"), "the new value is said within two frames: " .. last())
+for _ = 1, 20 do frame() end
+check(#spoken == heardBefore + 1, "and once")
+model.props.SelectedOrigin, originCarousel.props.SelectedItem, originCarousel.props.SelectedIndex = karlach, karlach, 1
+originText.props.Text = "Karlach"
+tick(); tick()
 Host.padNavPress = nil
 cc.props.FocusedElement = customBase
 tick()

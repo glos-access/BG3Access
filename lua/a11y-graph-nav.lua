@@ -39,6 +39,8 @@ local SKILLS_OPEN_KEYS = { "ESCAPE" }
 -- and right as its Home and End; everything else stays the game's.
 local READER_KEY = { LEFT = "HOME", RIGHT = "END" }
 
+-- How often a screen is looked at with nothing pressed, in milliseconds.
+local SCAN_MS = 100
 local PAD_STEP = { UP = -1, LEFT = -1, DOWN = 1, RIGHT = 1 }
 function M.new(host, K, T, P)
     T = T or _G.Tooltips
@@ -800,15 +802,15 @@ function M.new(host, K, T, P)
             announce(oldKey)
         end
         -- A d-pad press the game answers without moving its focus (one element, an end it does
-        -- not wrap past; it still clicks) says the element again. The press is weighed on the
-        -- frame after the one that saw it, so a focus the game moves a frame late is a move.
+        -- not wrap past; it still clicks) says the element again. The press is weighed SCAN_MS
+        -- after it was seen, so a focus the game moves a few frames late is a move.
         if snapshot.follow and host.padNavPress then
             local serial, button = host.padNavPress()
             if changed then n.padPressSeen, n.padPressFrom = serial, nil
             elseif serial ~= n.padPressSeen then
                 n.padPressSeen, n.padPressFrom = serial, (oldKey == key) and key or nil
-                n.padPressButton = button
-            elseif n.padPressFrom then
+                n.padPressButton, n.padPressAt = button, host.time()
+            elseif n.padPressFrom and host.time() - n.padPressAt >= SCAN_MS then
                 local from = n.padPressFrom
                 n.padPressFrom = nil
                 if from == key and oldKey == key and snapshot.focusElsewhere then
@@ -1342,12 +1344,21 @@ function M.new(host, K, T, P)
         return events
     end
 
+    -- A d-pad press the game answers itself: the screen is looked at on every frame until the
+    -- game's cursor has moved or the press is weighed, as a key on the keyboard looks at once. It
+    -- waited for the next regular scan, up to SCAN_MS later (the player, 2027-01-01).
+    local function padAnswerDue(now)
+        if not (n.active and n.snapshot and n.snapshot.follow and host.padNavPress) then n.padWatch = nil; return false end
+        local serial = host.padNavPress()
+        if not n.padWatch or n.padWatch.serial ~= serial then n.padWatch = { serial = serial, at = now } end
+        return now - n.padWatch.at < 2 * SCAN_MS and (serial ~= n.padPressSeen or n.padPressFrom ~= nil)
+    end
     function n.tick()
         local ok, err = pcall(function()
             local context, key, shift, ctrl, letter = host.poll()
             local pads = padDrain()
             local now = host.time()
-            if key or #pads > 0 or now - n.lastScan >= 100 then
+            if key or #pads > 0 or now - n.lastScan >= SCAN_MS or padAnswerDue(now) then
                 -- A press reads the screen whole, now and while the game answers it (host.snapshot).
                 if (key or #pads > 0) and host.inputSeen then host.inputSeen(now) end
                 local snapshot, reason = host.snapshot()
